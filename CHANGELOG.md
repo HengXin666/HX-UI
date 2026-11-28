@@ -4,7 +4,15 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## Unreleased
+## 2.8.0
+
+新增 MixChart 混合走势图 (#68, 来自 HX-AIOA GitHub 走势卡). 包的 API 无破坏性变化.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.8.0/hx-ui-2.8.0.tgz
+```
 
 ### 新增
 
