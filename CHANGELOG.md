@@ -4,6 +4,20 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.9.0
+
+HeatCalendar 可铺满宽度. 包的 API 无破坏性变化.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.9.0/hx-ui-2.9.0.tgz
+```
+
+### 新增
+
+- `HeatCalendar` 新增 `fit`: 格子铺满容器宽度 (正方形随宽度放大), 宽卡片里不再只占左边一小块 (来自 HX-AIOA 开发看板)
+
 ## 2.8.0
 
 新增 MixChart 混合走势图 (#68, 来自 HX-AIOA GitHub 走势卡). 包的 API 无破坏性变化.

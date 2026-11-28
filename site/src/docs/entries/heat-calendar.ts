@@ -29,6 +29,7 @@ export const heatCalendar: DocEntry = {
     { name: "values", type: "Record<YYYY-MM-DD, number>", description: "每天的数值，缺的天按 0。" },
     { name: "end / weeks", type: "Date / number", default: "今天 / 26", description: "结束日和显示的周数。" },
     { name: "levels / color", type: "number / string", default: "4 / var(--chart-1)", description: "色阶档数和主色。" },
+    { name: "fit", type: "boolean", default: "false", description: "格子铺满容器宽度, 正方形随宽度放大; 宽卡片里用它, 不留空白。" },
     { name: "unit / label", type: "string", default: '"" / 每日热力', description: "读数单位和汇总说明。" },
   ],
 };

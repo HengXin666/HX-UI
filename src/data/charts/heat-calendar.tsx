@@ -17,6 +17,8 @@ interface HeatCalendarProps {
   levels?: number;
   unit?: string;
   label?: string;
+  /** 格子铺满容器宽度 (正方形随宽度放大), 不再固定 12px; 宽卡片里用它, 不留空白 */
+  fit?: boolean;
   className?: string;
 }
 
@@ -24,7 +26,7 @@ const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const WEEK = ["一", "", "三", "", "五", "", "日"];
 
 /** 热力日历: 每天一个格子, 颜色深浅 = 数值 (提交, 订单, 活跃). 周一起, 中文月份. 悬停或聚焦格子读数. 格子按日期做键: 往后推一天时新格子长出来, 跨周时整片左移, 数值变化时颜色过渡. */
-export function HeatCalendar({ values, end = new Date(), weeks = 26, color = "var(--chart-1)", levels = 4, unit = "", label = "每日热力", className }: HeatCalendarProps) {
+export function HeatCalendar({ values, end = new Date(), weeks = 26, color = "var(--chart-1)", levels = 4, unit = "", label = "每日热力", fit = false, className }: HeatCalendarProps) {
   const reduced = useReducedMotion();
   // 首次出现按周从右往左依次铺开; 之后新加的日子不再排队, 立即长出来
   const mounted = useRef(false);
@@ -73,24 +75,24 @@ export function HeatCalendar({ values, end = new Date(), weeks = 26, color = "va
   return (
     <figure className={cn("w-full", className)}>
       <div ref={scroller} onScroll={syncFade} data-fade={fade} className="scrollbar-thin scroll-fade-x overflow-x-auto overscroll-x-contain rounded-md pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring" tabIndex={0} role="group" aria-label={`${label}，可左右滚动，默认显示最近几周`}>
-        <div role="img" aria-label={`${label}，近 ${weeks} 周共 ${total.toLocaleString("zh-CN")}${unit}，最高单日 ${max.toLocaleString("zh-CN")}${unit}`} className="inline-grid gap-1" style={{ gridTemplateColumns: `auto repeat(${weeks}, 12px)` }}>
+        <div role="img" aria-label={`${label}，近 ${weeks} 周共 ${total.toLocaleString("zh-CN")}${unit}，最高单日 ${max.toLocaleString("zh-CN")}${unit}`} className={cn(fit ? "grid w-full gap-[3px]" : "inline-grid gap-1")} style={{ gridTemplateColumns: fit ? `auto repeat(${weeks}, minmax(0, 1fr))` : `auto repeat(${weeks}, 12px)` }}>
           <span />
           {cols.map((_, w) => <span key={w} className="h-4 text-[10px] whitespace-nowrap text-muted-foreground">{months.find((x) => x.col === w)?.text ?? ""}</span>)}
           {WEEK.map((wd, i) => (
             <div key={i} className="contents">
-              <span className="pr-1.5 text-[10px] leading-3 text-muted-foreground">{wd}</span>
+              <span className={cn("pr-1.5 text-[10px] text-muted-foreground", fit ? "self-center" : "leading-3")}>{wd}</span>
               {cols.map((col, w) => {
                 const c = col[i]; const l = level(c.v);
                 // 按日期做键: 结束日往后推, 整周左移时格子带着颜色滑过去, 而不是原地换色
                 return (
-                  <m.span key={c.d} data-d={c.d} layout={reduced ? false : "position"} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="relative size-3">
+                  <m.span key={c.d} data-d={c.d} layout={reduced ? false : "position"} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className={cn("relative", fit ? "aspect-square w-full" : "size-3")}>
                     <AnimatePresence>
                       {!c.future && (
                         <m.span title={`${c.d} ${c.v}${unit}`}
                           initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
                           transition={{ duration: 0.2, delay: reduced || mounted.current ? 0 : (weeks - 1 - w) * 0.012 }}
                           onPointerEnter={() => setHover(c)} onPointerLeave={() => setHover(null)}
-                          className="absolute inset-0 rounded-[3px] ring-foreground/40 transition-[box-shadow,background-color] duration-200 hover:ring-1"
+                          className={cn("absolute inset-0 ring-foreground/40 transition-[box-shadow,background-color] duration-200 hover:ring-1", fit ? "rounded-[22%]" : "rounded-[3px]")}
                           style={{ background: l ? `color-mix(in oklch, ${color} ${25 + (l / levels) * 75}%, transparent)` : "var(--muted)" }} />
                       )}
                     </AnimatePresence>
