@@ -6,7 +6,7 @@ React 19 + Tailwind v4 + shadcn/ui + Motion 的组件库: 基础件, 图表, 蓝
 - 安装与调用: [docs/guide.md](./docs/guide.md); 给 AI 的速查: [llms.txt](./llms.txt)
 
 ```bash
-pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.10.0/hx-ui-2.10.0.tgz
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.11.0/hx-ui-2.11.0.tgz
 ```
 
 ```ts

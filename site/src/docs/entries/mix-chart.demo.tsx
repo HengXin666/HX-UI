@@ -15,6 +15,8 @@ export default function Demo() {
     <MixChart
       data={data}
       x="day"
+      highlightLast="今天"
+      strip="commits"
       series={[
         { key: "commits", label: "提交", style: "area", axis: "right", color: "var(--chart-1)" },
         { key: "prOpened", label: "PR 新开", style: "line", color: "var(--chart-4)" },

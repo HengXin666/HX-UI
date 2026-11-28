@@ -4,6 +4,25 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.11.0
+
+图表换成卡片式读数风格 (来自 HX-AIOA GitHub 卡). 包的 API 无破坏性变化.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.11.0/hx-ui-2.11.0.tgz
+```
+
+### 新增
+
+- `StatTile` 统计块 (`@hx/ui/data`): 图标 + 等宽大数字 + 底部迷你柱
+- `MixChart`: `highlightLast` 给最后一格 (今天) 铺淡底, `strip` 在图下加每格小方块条
+
+### 变更
+
+- `MixChart`: 图例改成方块 + 等宽粗体合计 (不再是胶囊), 网格点状虚线, 刻度等宽字体
+
 ## 2.10.0
 
 图表观感精修 (来自 HX-AIOA 开发看板). 包的 API 无破坏性变化.
