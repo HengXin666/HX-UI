@@ -4,6 +4,21 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.10.0
+
+图表观感精修 (来自 HX-AIOA 开发看板). 包的 API 无破坏性变化.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.10.0/hx-ui-2.10.0.tgz
+```
+
+### 变更
+
+- `MixChart`: 细线 (1.75) 圆头, 面积改为自上而下淡出, 柱更窄 (最宽 10) 带间距, 点只画非零并加底色描边, 悬停点描边, 虚线游标, 刻度 11px 且约 4 档, 图例改成描边胶囊
+- `AreaTrend` / `ComboChart`: 网格改为实线淡描边, 刻度 11px
+
 ## 2.9.0
 
 HeatCalendar 可铺满宽度. 包的 API 无破坏性变化.

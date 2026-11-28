@@ -30,8 +30,8 @@ export function ComboChart({ data, x, bars, lines, stacked, dualAxis = true, bar
   return (
     <ChartContainer config={toConfig(all)} className={cn("w-full", className)} style={{ height }}>
       <ComposedChart data={data} margin={{ left: 4, right: 8, top: 8 }}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={8} />
+        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.7} />
+        <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={10} tick={{ fontSize: 11 }} />
         <YAxis yAxisId="l" tickLine={false} axisLine={false} width={48} tickFormatter={barFormatter ?? formatCompact} />
         {dualAxis && <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={44} tickFormatter={lineFormatter ?? formatCompact} />}
         <ChartTooltip cursor={{ fill: "var(--muted)", opacity: 0.5 }} content={<ChartTooltipContent />} />

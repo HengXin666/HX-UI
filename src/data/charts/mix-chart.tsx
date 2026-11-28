@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Area, Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ export interface MixChartProps {
   animation?: ChartAnimationOptions;
 }
 
-const BAR_MAX = 18;
+const BAR_MAX = 10;
 const DASH = "5 4";
 
 function Swatch({ style, color }: { style: MixStyle; color: string }) {
@@ -56,6 +56,7 @@ export function MixChart({ data, x, series, hidden: hiddenProp, onHiddenChange, 
     if (hiddenProp === undefined) setOwn(next);
     onHiddenChange?.(next);
   };
+  const uid = useId().replace(/:/g, "");
   const anim = useChartAnimation({ match: "index", ...animation }, data.length);
   const colored = series.map((s, i) => ({ ...s, style: s.style ?? "line", color: s.color ?? `var(--chart-${(i % 5) + 1})` }));
   const totals = useMemo(() => Object.fromEntries(series.map((s) => [s.key, data.reduce((n, d) => n + (Number((d as Record<string, unknown>)[s.key]) || 0), 0)])), [data, series]);
@@ -68,12 +69,12 @@ export function MixChart({ data, x, series, hidden: hiddenProp, onHiddenChange, 
   return (
     <div className={cn("flex w-full flex-col gap-2", className)}>
       {legend && (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {colored.map((s) => {
             const off = hidden.includes(s.key);
             return (
               <button key={s.key} type="button" aria-pressed={!off} onClick={() => toggle(s.key)}
-                className={cn("flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-[opacity,background-color] hover:bg-muted", off && "opacity-40")}>
+                className={cn("flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-0.5 text-[11px] transition-[opacity,background-color] hover:bg-muted", off && "opacity-40")}>
                 <Swatch style={s.style} color={s.color} />
                 <span className="text-muted-foreground">{s.label}</span>
                 <span className="font-medium tabular-nums text-foreground">{totalFormatter(totals[s.key] ?? 0)}</span>
@@ -83,26 +84,37 @@ export function MixChart({ data, x, series, hidden: hiddenProp, onHiddenChange, 
         </div>
       )}
       <ChartContainer config={toConfig(colored)} className="w-full" style={{ height }}>
-        <ComposedChart data={data} margin={{ left: 4, right: hasRight ? 4 : 12, top: 8 }}>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
-          <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} tickFormatter={xFormatter} />
-          <YAxis yAxisId="l" tickLine={false} axisLine={false} width={36} allowDecimals={false} tickFormatter={leftFormatter ?? formatCompact} />
+        <ComposedChart data={data} margin={{ left: 0, right: hasRight ? 0 : 8, top: 10, bottom: 0 }} barCategoryGap="28%" barGap={2}>
+          <defs>
+            {shown.filter((s) => s.style === "area").map((s) => (
+              <linearGradient key={s.key} id={`${uid}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={`var(--color-${s.key})`} stopOpacity={0.32} />
+                <stop offset="100%" stopColor={`var(--color-${s.key})`} stopOpacity={0} />
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.7} />
+          <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={10} minTickGap={16} tick={{ fontSize: 11 }} tickFormatter={xFormatter} />
+          <YAxis yAxisId="l" tickLine={false} axisLine={false} width={32} tickCount={4} allowDecimals={false} tick={{ fontSize: 11 }} tickFormatter={leftFormatter ?? formatCompact} />
           {hasRight && (
-            <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={36} allowDecimals={false}
-              tick={sameRight ? { fill: rightColor } : undefined} tickFormatter={rightFormatter ?? formatCompact} />
+            <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={32} tickCount={4} allowDecimals={false}
+              tick={{ fontSize: 11, ...(sameRight ? { fill: rightColor } : {}) }} tickFormatter={rightFormatter ?? formatCompact} />
           )}
-          <ChartTooltip cursor={{ stroke: "var(--border)", strokeWidth: 1 }} content={<ChartTooltipContent labelFormatter={xFormatter ? (v) => xFormatter(String(v)) : undefined} />} />
+          <ChartTooltip cursor={{ stroke: "var(--muted-foreground)", strokeOpacity: 0.35, strokeDasharray: "3 3" }}
+            content={<ChartTooltipContent indicator="dot" className="min-w-40" labelFormatter={xFormatter ? (v) => xFormatter(String(v)) : undefined} />} />
           {shown.map((s) => {
             const y = axisOf(s);
             const stroke = `var(--color-${s.key})`;
-            if (s.style === "bar") return <Bar key={s.key} yAxisId={y} dataKey={s.key} fill={stroke} radius={[4, 4, 0, 0]} maxBarSize={BAR_MAX} {...anim} />;
+            const active = { r: 4, fill: stroke, stroke: "var(--card)", strokeWidth: 2 };
+            if (s.style === "bar") return <Bar key={s.key} yAxisId={y} dataKey={s.key} fill={stroke} fillOpacity={0.9} radius={[3, 3, 0, 0]} maxBarSize={BAR_MAX} {...anim} />;
             if (s.style === "area")
-              return <Area key={s.key} yAxisId={y} dataKey={s.key} type="monotone" stroke={stroke} strokeWidth={2} fill={stroke} fillOpacity={0.14} dot={false} activeDot={{ r: 4 }} {...anim} />;
+              return <Area key={s.key} yAxisId={y} dataKey={s.key} type="monotone" stroke={stroke} strokeWidth={1.75} fill={`url(#${uid}-${s.key})`} dot={false} activeDot={active} {...anim} />;
             if (s.style === "dots")
-              return <Line key={s.key} yAxisId={y} dataKey={s.key} stroke="transparent" strokeWidth={0} dot={{ r: 3.5, fill: stroke, strokeWidth: 0 }} activeDot={{ r: 5, fill: stroke }} legendType="circle" {...anim} />;
+              return <Line key={s.key} yAxisId={y} dataKey={s.key} stroke="transparent" strokeWidth={0} dot={(p: { cx?: number; cy?: number; value?: number; index?: number }) =>
+                p.value ? <circle key={p.index} cx={p.cx} cy={p.cy} r={3} fill={stroke} stroke="var(--card)" strokeWidth={1.5} /> : <g key={p.index} />} activeDot={active} legendType="circle" {...anim} />;
             return (
-              <Line key={s.key} yAxisId={y} dataKey={s.key} type="monotone" stroke={stroke} strokeWidth={2} strokeDasharray={s.style === "dashed" ? DASH : undefined}
-                dot={false} activeDot={{ r: 4, strokeWidth: 0, fill: stroke }} {...anim} />
+              <Line key={s.key} yAxisId={y} dataKey={s.key} type="monotone" stroke={stroke} strokeWidth={1.75} strokeLinecap="round" strokeDasharray={s.style === "dashed" ? DASH : undefined}
+                dot={false} activeDot={active} {...anim} />
             );
           })}
         </ComposedChart>

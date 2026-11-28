@@ -39,8 +39,8 @@ export function AreaTrend({ data, x, series, stacked, height = 260, className, v
             </linearGradient>
           ))}
         </defs>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        {showAxis && <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />}
+        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.7} />
+        {showAxis && <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={10} tick={{ fontSize: 11 }} minTickGap={24} />}
         {showAxis && <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={valueFormatter ?? formatCompact} />}
         <ChartTooltip cursor={{ strokeDasharray: "4 4" }} content={<ChartTooltipContent indicator="line" />} />
         {series.map((s) => (
