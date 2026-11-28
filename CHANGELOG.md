@@ -4,6 +4,12 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+### 新增
+
+- `MixChart` 混合走势图 (`@hx/ui/data`): 每条系列各选画法 (柱 / 实线 / 虚线 / 点 / 面积) 与左右轴, 图例点选显隐并带合计, 左轴全隐藏时自动单轴 (来自 HX-AIOA GitHub 走势卡)
+
 ## 2.7.0
 
 新增 9 个基础件 (#58 到 #66, 来自 HX-AIOA Web 端对齐安卓的需求), 展开 / 收起动效 Unfold, 全局自定义滚动条; 仓库布局改为 2.x 在根目录. 包的 API 无破坏性变化.
