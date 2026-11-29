@@ -18,7 +18,7 @@ import { useAgentSession } from "./orchestra/session-context";
 import { CopyIconButton, IconButton } from "./parts/copy";
 import { formatDuration } from "./parts/format";
 import { TurnDuration, WorkingIndicator } from "./status";
-import type { ActivityMode } from "./tool/context";
+import { useAgentUI, type ActivityMode } from "./tool/context";
 
 /* ---------------- 用户 ---------------- */
 
@@ -192,6 +192,8 @@ export interface MessageListProps {
  */
 export function MessageList({ messages: all, mode, onRetry, onEdit, empty, className }: MessageListProps) {
   const { agents } = useAgentSession();
+  // 完成后自动收起关掉时, 之前的轮也不折
+  const { display } = useAgentUI();
   const messages = React.useMemo(() => threadMessages(all, agents), [all, agents]);
   if (!messages.length) return <>{empty}</>;
   let lastUser = -1;
@@ -203,7 +205,7 @@ export function MessageList({ messages: all, mode, onRetry, onEdit, empty, class
         const style = far ? ({ contentVisibility: "auto", containIntrinsicSize: "auto 240px" } as React.CSSProperties) : undefined;
         return (
           <div key={m.id} style={style} className="group/item min-w-0">
-            {m.role === "user" ? <UserMessage message={m} onEdit={onEdit} /> : m.role === "system" ? <Notice kind="info" text={textOfParts(m.parts)} /> : <AssistantMessage message={m} mode={mode} onRetry={onRetry} defaultFolded={i < lastUser} />}
+            {m.role === "user" ? <UserMessage message={m} onEdit={onEdit} /> : m.role === "system" ? <Notice kind="info" text={textOfParts(m.parts)} /> : <AssistantMessage message={m} mode={mode} onRetry={onRetry} defaultFolded={display?.collapseWhenDone !== false && i < lastUser} />}
           </div>
         );
       })}

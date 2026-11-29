@@ -41,7 +41,7 @@ export {
   type QuestionItem,
   type QuestionOption,
 } from "./tool/views";
-export type { ToolView, ToolViews, ToolViewProps, AgentActions, ActivityKind, ActivityMode, PlanCallDisplay } from "./tool/context";
+export type { ToolView, ToolViews, ToolViewProps, AgentActions, ActivityKind, ActivityMode, PlanCallDisplay, AgentDisplay } from "./tool/context";
 export { AgentProvider, AgentParts, ActivityGroup, Notice, type AgentProviderProps, type AgentPartsProps, type ActivityGroupProps } from "./agent-parts";
 export { Disclosure, StatusPill, type DisclosureProps } from "./parts/disclosure";
 

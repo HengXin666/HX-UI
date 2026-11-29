@@ -4,6 +4,20 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.14.0
+
+过程的展开策略可配置 (对标 DSH 显示设置, 来自 HX-AIOA #194). 不传时行为不变.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.14.0/hx-ui-2.14.0.tgz
+```
+
+### 新增
+
+- `AgentProvider` 的 `display` (`AgentDisplay`): `openWhileStreaming` 生成中展开过程分组与思考, `collapseWhenDone` 完成后自动收起 (关掉后分组, 思考, 之前的轮都保持展开), `keepReasoningOpen` 思考链一直展开
+
 ## 2.13.0
 
 轨迹视图补上 DSH Trajectory 的总览条与检查器 (来自 HX-AIOA #180). 包的 API 无破坏性变化.
