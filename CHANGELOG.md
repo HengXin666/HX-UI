@@ -4,6 +4,22 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.12.1
+
+修三处 HX-AIOA Agent 工作台里看到的问题. 包的 API 无破坏性变化.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.12.1/hx-ui-2.12.1.tgz
+```
+
+### 修复
+
+- `Tree` (以及所有用 `useUnfold` 的列表): 只收起 (没有新行进来) 时离开的行不播动画也不移除, 一直留着且 inert, 看上去没收起又点不动 (#80)。签名现在带上 "哪些行在离开", 收尾定时器在渲染与提交之间触发时也不会丢
+- token 计数统一用 K / M / B (`formatTokens`: 1.2K, 30.7M), 不再显示 "万" (#79)
+- Agent 回复里的 Markdown 表格按内容定宽, 不拉满整行, 流式来新行时列宽不跟着整行重排; 正文 13px, 单元格行距收紧 (#82)
+
 ## 2.12.0
 
 新增右键菜单 (来自 HX-AIOA 网盘与侧栏). 包的 API 无破坏性变化.

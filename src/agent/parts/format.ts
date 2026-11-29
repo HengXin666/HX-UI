@@ -18,6 +18,7 @@ export function formatBytes(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-const compact = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 });
-/** token 数 -> "820" / "1.2万" */
+// token 计数一律 K / M / B (与 Codex, DSH, dsh-context 一致), 不用 "万"
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+/** token 数 -> "820" / "1.2K" / "30.7M" / "1.1B" */
 export const formatTokens = (n: number) => (n < 1000 ? String(n) : compact.format(n));
