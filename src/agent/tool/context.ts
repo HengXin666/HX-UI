@@ -53,6 +53,17 @@ export interface AgentActions {
 /** 对话流里待办调用的画法 */
 export type PlanCallDisplay = "hidden" | "line" | "card";
 
+/**
+ * 过程的展开策略 (对标 DSH 的显示设置), 都不给时保持原来的默认:
+ * openWhileStreaming 生成中展开过程分组与思考 (默认分组展开, 思考收起); collapseWhenDone 完成后自动收起 (默认 true);
+ * keepReasoningOpen 思考链一直展开 (默认 false)
+ */
+export interface AgentDisplay {
+  openWhileStreaming?: boolean;
+  collapseWhenDone?: boolean;
+  keepReasoningOpen?: boolean;
+}
+
 export interface AgentUIConfig {
   toolViews: ToolViews;
   actions: AgentActions;
@@ -66,6 +77,8 @@ export interface AgentUIConfig {
    * line 每次更新都留一行很淡的变更摘要 "更新计划 · 完成 X · 3/9"; card 是没有 PlanPanel 时的回退: 最新一步画整张实时计划卡, 更早的收成可展开的一行.
    */
   planCalls?: PlanCallDisplay;
+  /** 过程的展开策略 */
+  display?: AgentDisplay;
   /** 子 Agent 的嵌套时间线由 AgentParts 注入, 避免模块循环 */
   renderParts?: (parts: AgentPart[], opts: { streaming: boolean }) => React.ReactNode;
 }

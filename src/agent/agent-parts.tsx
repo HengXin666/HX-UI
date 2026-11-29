@@ -27,7 +27,7 @@ import { Disclosure } from "./parts/disclosure";
 import { useElapsed } from "./parts/elapsed";
 import { formatBytes, formatDuration } from "./parts/format";
 import { Reasoning } from "./reasoning";
-import { AgentUIContext, useAgentUI, type ActivityMode, type AgentActions, type AgentMarkdownDefaults, type AgentUIConfig, type PlanCallDisplay, type ToolViews } from "./tool/context";
+import { AgentUIContext, useAgentUI, type ActivityMode, type AgentActions, type AgentDisplay, type AgentMarkdownDefaults, type AgentUIConfig, type PlanCallDisplay, type ToolViews } from "./tool/context";
 import { ToolCall } from "./tool/tool-call";
 import { defaultToolViews, resolveToolView } from "./tool/views";
 
@@ -53,14 +53,16 @@ export interface AgentProviderProps {
   orchestraView?: OrchestraView;
   /** 对话里的待办调用: line (默认, 一行变更摘要, 完整计划看 PlanPanel) / card (没放 PlanPanel 时回退成内联计划卡) */
   planCalls?: PlanCallDisplay;
+  /** 过程的展开策略: 生成中是否展开, 完成后是否收起, 思考链是否一直展开 */
+  display?: AgentDisplay;
   children: React.ReactNode;
 }
 
-export function AgentProvider({ toolViews, actions, cwd, markdown, mode = "grouped", agents, messages, openAgentId, onOpenAgent, orchestraView, planCalls = "hidden", children }: AgentProviderProps) {
+export function AgentProvider({ toolViews, actions, cwd, markdown, mode = "grouped", agents, messages, openAgentId, onOpenAgent, orchestraView, planCalls = "hidden", display, children }: AgentProviderProps) {
   const views = React.useMemo(() => ({ ...defaultToolViews, ...toolViews }), [toolViews]);
   const value = React.useMemo<AgentUIConfig>(
-    () => ({ toolViews: views, actions: actions ?? {}, cwd, markdown, mode, planCalls, renderParts: (parts, o) => <AgentParts parts={parts} streaming={o.streaming} nested /> }),
-    [views, actions, cwd, markdown, mode, planCalls],
+    () => ({ toolViews: views, actions: actions ?? {}, cwd, markdown, mode, planCalls, display, renderParts: (parts, o) => <AgentParts parts={parts} streaming={o.streaming} nested /> }),
+    [views, actions, cwd, markdown, mode, planCalls, display],
   );
   return (
     <AgentUIContext.Provider value={value}>
@@ -139,12 +141,12 @@ function FollowBody({ live, children }: { live: boolean; children: React.ReactNo
  * 没有在跑的工具时 "正在分析"; 结束收成 "已处理 8 秒 · 运行了 2 条命令, 修改了 3 个文件".
  */
 export const ActivityGroup = React.memo(function ActivityGroup({ parts, streaming = false, defaultOpen, className }: ActivityGroupProps) {
-  const { toolViews } = useAgentUI();
+  const { toolViews, display } = useAgentUI();
   const span = activitySpan(parts);
   const live = span.live || streaming;
   const ms = useElapsed(span.start, span.end, live);
   const [touched, setTouched] = React.useState<boolean | null>(null);
-  const open = touched ?? defaultOpen ?? live;
+  const open = touched ?? defaultOpen ?? (live ? display?.openWhileStreaming !== false : display?.collapseWhenDone === false);
   const tools = parts.flatMap((p) => (p.type === "tool" ? [p.call] : []));
   const kinds = tools.map((c) => resolveToolView(c.name, toolViews).kind ?? "other");
   const failed = tools.filter((c) => c.status === "error").length;
@@ -178,12 +180,22 @@ export const ActivityGroup = React.memo(function ActivityGroup({ parts, streamin
 /* ---------------- 单个 part ---------------- */
 
 const PartView = React.memo(function PartView({ part }: { part: AgentPart }) {
-  const { markdown } = useAgentUI();
+  const { markdown, display } = useAgentUI();
   switch (part.type) {
     case "text":
       return <Markdown streaming={part.streaming} {...markdown}>{part.text}</Markdown>;
     case "reasoning":
-      return <Reasoning text={part.text} streaming={part.streaming} startedAt={part.startedAt} endedAt={part.endedAt} markdown={markdown} />;
+      return (
+        <Reasoning
+          text={part.text}
+          streaming={part.streaming}
+          startedAt={part.startedAt}
+          endedAt={part.endedAt}
+          markdown={markdown}
+          openWhileStreaming={!!display?.keepReasoningOpen || !!display?.openWhileStreaming}
+          defaultOpen={!!display?.keepReasoningOpen || display?.collapseWhenDone === false}
+        />
+      );
     case "tool":
       return <ToolCall call={part.call} />;
     case "notice":
