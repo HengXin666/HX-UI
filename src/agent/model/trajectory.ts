@@ -32,8 +32,13 @@ export interface TrajectoryRow {
   think?: number;
   /** 助手行: 首 token 延迟 (计时条上分成 "等首 token" 与 "生成" 两段) */
   ttftMs?: number;
+  /** 检查器里看的全文: 工具参数 / 用户消息 (input), 工具结果 / 回答 / 思考 (output) */
+  detail?: { input?: string; output?: string };
   children?: TrajectoryRow[];
 }
+
+/** 结构化值转成检查器里读的文字: 字符串原样, 其余缩进 JSON */
+const pretty = (v: unknown): string | undefined => (v == null || v === "" ? undefined : typeof v === "string" ? v : JSON.stringify(v, null, 2));
 
 export interface TrajectoryTurn {
   index: number;
@@ -55,13 +60,14 @@ const toolStatus = (s: string): TrajectoryRow["status"] =>
 function partRows(parts: readonly AgentPart[], sub: boolean): TrajectoryRow[] {
   const out: TrajectoryRow[] = [];
   for (const p of parts) {
-    if (p.type === "reasoning") out.push({ id: p.id, kind: "reasoning", text: firstLine(p.text, 120), start: p.startedAt, end: p.endedAt, live: !!p.streaming });
-    else if (p.type === "text" && p.text.trim()) out.push({ id: p.id, kind: "text", text: plainLine(p.text), live: !!p.streaming });
-    else if (p.type === "notice") out.push({ id: p.id, kind: "notice", text: p.text, live: false, status: p.kind === "error" ? "error" : undefined });
+    if (p.type === "reasoning") out.push({ id: p.id, kind: "reasoning", text: firstLine(p.text, 120), start: p.startedAt, end: p.endedAt, live: !!p.streaming, detail: { output: p.text } });
+    else if (p.type === "text" && p.text.trim()) out.push({ id: p.id, kind: "text", text: plainLine(p.text), live: !!p.streaming, detail: { output: p.text } });
+    else if (p.type === "notice") out.push({ id: p.id, kind: "notice", text: p.text, live: false, status: p.kind === "error" ? "error" : undefined, detail: { output: [p.text, p.detail].filter(Boolean).join("\n\n") } });
     else if (p.type === "tool") {
       const c = p.call;
       const children = c.children?.length ? partRows(c.children, true) : undefined;
-      out.push({ id: p.id, kind: sub ? "subtool" : "tool", label: c.name, text: toolText(c.args), start: c.startedAt, end: c.endedAt, live: !TOOL_DONE.has(c.status), status: toolStatus(c.status), children });
+      const detail = { input: pretty(c.args), output: c.error ?? c.output ?? pretty(c.result) };
+      out.push({ id: p.id, kind: sub ? "subtool" : "tool", label: c.name, text: toolText(c.args), start: c.startedAt, end: c.endedAt, live: !TOOL_DONE.has(c.status), status: toolStatus(c.status), detail, children });
     }
   }
   return out;
@@ -85,6 +91,7 @@ function agentRow(messages: readonly AgentMessage[], tree: AgentTree, id: string
     input: used.inputTokens,
     output: used.outputTokens,
     think: used.reasoningTokens,
+    detail: { input: n.task, output: n.summary },
     children: partRows(partsOfAgent(messages, tree, id), true),
   };
 }
@@ -106,7 +113,7 @@ export function buildTrajectory(messages: readonly AgentMessage[], tree: AgentTr
     }
     if (m.role === "user") {
       const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ");
-      turn.rows.push({ id: m.id, kind: "user", text: plainLine(text), start: m.createdAt, end: m.createdAt, live: false });
+      turn.rows.push({ id: m.id, kind: "user", text: plainLine(text), start: m.createdAt, end: m.createdAt, live: false, detail: { input: text } });
       continue;
     }
     const timing = messageTiming(m);
@@ -124,6 +131,7 @@ export function buildTrajectory(messages: readonly AgentMessage[], tree: AgentTr
       output: m.usage?.outputTokens ?? (m.meter?.streamedTokens || undefined),
       think: m.usage?.reasoningTokens,
       ttftMs: timing.ttftMs,
+      detail: { output: m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n\n") || undefined },
     });
     const rows = partRows(m.parts.filter((p) => !p.agentId || p.agentId === m.agentId), false);
     // 派出的子 Agent: 挂在派发调用下; 没有调用的放在这条消息末尾

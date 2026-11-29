@@ -11,9 +11,11 @@ import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AgentTree } from "./model/agents";
-import { buildTrajectory, type TrajectoryKind, type TrajectoryRow, type TrajectoryTurn } from "./model/trajectory";
+import { buildTrajectory, flattenRows, type TrajectoryKind, type TrajectoryRow, type TrajectoryTurn } from "./model/trajectory";
 import type { AgentMessage } from "./model/types";
 import { useElapsed } from "./parts/elapsed";
+import { TrajectoryInspector } from "./trajectory-inspector";
+import { filterRows, TrajectoryOverview } from "./trajectory-overview";
 import { formatDuration, formatTokens } from "./parts/format";
 
 export interface AgentTrajectoryProps {
@@ -77,19 +79,33 @@ function TimeBar({ row, t0, span }: { row: TrajectoryRow; t0: number; span: numb
 
 const num = (n?: number) => (n ? formatTokens(n) : "");
 
+/** 选中的记录 (点一行打开检查器) */
+const SelCtx = React.createContext<{ sel: string | null; pick: (id: string) => void }>({ sel: null, pick: () => {} });
+
 function Row({ row, index, depth, t0, span, expanded, onToggle }: { row: TrajectoryRow; index: string; depth: number; t0: number; span: number; expanded: boolean; onToggle?: () => void }) {
   const k = KIND[row.kind];
   const st = row.status ? STATUS_TEXT[row.status] : undefined;
   const dur = row.start != null && row.end != null && !row.live ? formatDuration(row.end - row.start) : row.live ? "进行中" : "";
+  const { sel, pick } = React.useContext(SelCtx);
   return (
-    <div data-slot="trajectory-row" data-kind={row.kind} data-live={row.live || undefined} className={cn(GRID, "h-8 rounded-md px-2 text-[13px] transition-colors duration-150 hover:bg-accent/50")}>
+    <div
+      data-slot="trajectory-row"
+      data-kind={row.kind}
+      data-live={row.live || undefined}
+      role="button"
+      tabIndex={0}
+      aria-pressed={sel === row.id}
+      onClick={() => pick(row.id)}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick(row.id))}
+      className={cn(GRID, "h-8 cursor-pointer rounded-md px-2 text-[13px] transition-colors duration-150 hover:bg-accent/50", sel === row.id && "bg-accent")}
+    >
       <span className="text-xs text-muted-foreground tabular">{index}</span>
       <span className="min-w-0" style={{ paddingLeft: depth * INDENT }}>
         <span className={cn("inline-flex h-5 max-w-full items-center truncate rounded px-1.5 text-[11px] font-medium", k.cls)}>{k.label}</span>
       </span>
       <span className="flex min-w-0 items-center gap-1.5">
         {onToggle ? (
-          <button type="button" aria-expanded={expanded} aria-label={expanded ? "收起子调用" : "展开子调用"} onClick={onToggle} className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground">
+          <button type="button" aria-expanded={expanded} aria-label={expanded ? "收起子调用" : "展开子调用"} onClick={(e) => (e.stopPropagation(), onToggle())} className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground">
             <ChevronRight className={cn("size-3.5 transition-transform duration-200", expanded && "rotate-90")} />
           </button>
         ) : null}
@@ -111,6 +127,7 @@ function ListRow({ row, index, depth, expanded, onToggle }: { row: TrajectoryRow
   const k = KIND[row.kind];
   const st = row.status ? STATUS_TEXT[row.status] : undefined;
   const dur = row.start != null && row.end != null && !row.live ? formatDuration(row.end - row.start) : row.live ? "进行中" : "";
+  const { sel, pick } = React.useContext(SelCtx);
   const tokens = [row.input ? `入 ${formatTokens(row.input)}` : "", row.output ? `出 ${formatTokens(row.output)}` : "", row.think ? `思 ${formatTokens(row.think)}` : ""].filter(Boolean).join(" · ");
   const head = (
     <>
@@ -129,7 +146,9 @@ function ListRow({ row, index, depth, expanded, onToggle }: { row: TrajectoryRow
           <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform duration-200", expanded && "rotate-90")} />
         </button>
       ) : (
-        <span className="flex min-w-0 items-center gap-1.5">{head}</span>
+        <button type="button" onClick={() => pick(row.id)} aria-pressed={sel === row.id} className={cn("-mx-1 flex min-w-0 items-center gap-1.5 rounded px-1 text-left active:bg-accent", sel === row.id && "bg-accent")}>
+          {head}
+        </button>
       )}
       {(row.text || tokens) && (
         <span className="flex min-w-0 items-baseline gap-2 pl-[2.125rem] text-xs text-muted-foreground">
@@ -243,7 +262,17 @@ export function AgentTrajectory({ messages, agents, defaultExpanded = false, lay
   const list = layout === "list" || (layout === "auto" && narrow);
   const live = messages.some((m) => m.status === "streaming");
   const now = useElapsed(0, undefined, live) || Date.now();
-  const turns = React.useMemo(() => buildTrajectory(messages, agents, now), [messages, agents, now]);
+  const all0 = React.useMemo(() => buildTrajectory(messages, agents, now), [messages, agents, now]);
+  // 总览条上拖选的时间范围: 账本只留这段时间里活动过的记录
+  const [range, setRange] = React.useState<readonly [number, number] | null>(null);
+  const turns = React.useMemo(
+    () => (range ? all0.map((t) => ({ ...t, rows: filterRows(t.rows, range, now) })).filter((t) => t.rows.length) : all0),
+    [all0, range, now],
+  );
+  const [sel, setSel] = React.useState<string | null>(null);
+  const pick = React.useCallback((id: string) => setSel((s) => (s === id ? null : id)), []);
+  const selRow = React.useMemo(() => (sel ? all0.flatMap((t) => flattenRows(t.rows)).find((r) => r.id === sel) : undefined), [all0, sel]);
+  const ctx = React.useMemo(() => ({ sel, pick }), [sel, pick]);
   const [all, setAll] = React.useState(defaultExpanded);
   const [flip, setFlip] = React.useState<ReadonlySet<string>>(new Set());
   const open = React.useCallback((id: string) => all !== flip.has(id), [all, flip]);
@@ -256,7 +285,7 @@ export function AgentTrajectory({ messages, agents, defaultExpanded = false, lay
   return (
     <div ref={root} data-slot="agent-trajectory" data-layout={list ? "list" : "table"} className={cn("flex min-h-0 flex-col", className)}>
       <div className="flex items-center gap-2 border-b px-3 py-1.5 text-xs text-muted-foreground">
-        <span>{turns.length} 轮</span>
+        <span>{all0.length} 轮{range ? ` · 范围内 ${turns.length} 轮` : ""}</span>
         <span className={cn("flex items-center gap-1", list && "hidden")}>
           <span aria-hidden className="h-2 w-3 rounded-sm bg-muted-foreground/40" />等首 token
         </span>
@@ -267,11 +296,21 @@ export function AgentTrajectory({ messages, agents, defaultExpanded = false, lay
           {all ? "收起所有子调用" : "展开所有子调用"}
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
-        <div className={cn(list ? "pb-4" : "min-w-[720px] px-2 pb-4")}>
-          {turns.length ? turns.map((t) => <Turn key={t.index} turn={t} now={now} open={open} toggle={toggle} list={list} />) : <p className="py-10 text-center text-sm text-muted-foreground">还没有记录</p>}
+      <TrajectoryOverview turns={all0} now={now} range={range} onRange={setRange} onPick={pick} selected={sel} />
+      <SelCtx.Provider value={ctx}>
+        <div className={cn("flex min-h-0 flex-1", list && "flex-col")}>
+          <div className="min-h-0 min-w-0 flex-1 overflow-auto scrollbar-thin">
+            <div className={cn(list ? "pb-4" : "min-w-[720px] px-2 pb-4")}>
+              {turns.length ? (
+                turns.map((t) => <Turn key={t.index} turn={t} now={now} open={open} toggle={toggle} list={list} />)
+              ) : (
+                <p className="py-10 text-center text-sm text-muted-foreground">{range ? "这段时间里没有记录" : "还没有记录"}</p>
+              )}
+            </div>
+          </div>
+          {selRow && <TrajectoryInspector row={selRow} now={now} onClose={() => setSel(null)} className={list ? "max-h-[50%] border-t" : "w-[min(380px,40%)] shrink-0 border-l"} />}
         </div>
-      </div>
+      </SelCtx.Provider>
     </div>
   );
 }
