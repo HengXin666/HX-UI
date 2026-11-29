@@ -333,21 +333,21 @@ export const formatCost = (cost: number) => `$${cost < 0.01 ? cost.toFixed(4) : 
 
 /**
  * 底栏两类数字的文字, 刻意分开标签免得混淆:
- *   累计 (整段会话加起来, 只增不减): "累计 398万" — 提示侧 + 输出 token 的总和;
- *   实时上下文 (此刻主线程占了多少窗口, 会涨也会因压缩回落): "上下文 68%" + "13.6万 / 20万".
+ *   累计 (整段会话加起来, 只增不减): "累计 3.98M" — 提示侧 + 输出 token 的总和;
+ *   实时上下文 (此刻主线程占了多少窗口, 会涨也会因压缩回落): "上下文 68%" + "136K / 200K".
  * 不知道窗口时 context 为 undefined.
  */
 export interface UsageLabels {
   /** 累计 token 总数 (提示侧 + 输出) */
   totalTokens: number;
-  /** "累计 398万" */
+  /** "累计 3.98M" */
   total: string;
   context?: {
     /** 0..100 (整数, 部分占用不会四舍五入成 100) */
     percent: number;
     /** "上下文 68%" */
     label: string;
-    /** "13.6万 / 20万" */
+    /** "136K / 200K" */
     amount: string;
     /** 剩余 token */
     left: number;

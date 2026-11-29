@@ -96,15 +96,16 @@ export const markdownComponents: Components = {
   hr: (p: HastProps) => <hr className="my-6 border-t border-border" {...strip(p)} />,
   img: ({ alt, ...p }: HastProps & React.ComponentProps<"img">) => <img alt={alt ?? ""} loading="lazy" className="my-3 max-h-[480px] max-w-full rounded-lg border bg-muted object-contain" {...strip(p)} />,
   table: (p: HastProps) => (
-    <div data-slot="md-table" className="my-4 max-w-full overflow-auto rounded-lg border scrollbar-thin first:mt-0 last:mb-0">
-      <table className="w-full border-collapse text-sm" {...strip(p)} />
+    // 按内容定宽 (窄表不拉满整行, 流式来新行时列宽不跟着整行重排), 超宽才横向滚动
+    <div data-slot="md-table" className="my-4 w-fit max-w-full overflow-auto rounded-lg border scrollbar-thin first:mt-0 last:mb-0">
+      <table className="w-auto border-collapse text-[13px]" {...strip(p)} />
     </div>
   ),
   thead: (p: HastProps) => <thead className="bg-muted/50" {...strip(p)} />,
   tbody: (p: HastProps) => <tbody {...strip(p)} />,
   tr: (p: HastProps) => <tr className="border-t first:border-t-0 [thead_&]:border-t-0" {...strip(p)} />,
-  th: (p: HastProps) => <th className="border-b px-3 py-2 text-left font-medium whitespace-nowrap" {...strip(p)} />,
-  td: (p: HastProps) => <td className="px-3 py-2 align-top tabular" {...strip(p)} />,
+  th: (p: HastProps) => <th className="border-b px-3 py-1.5 text-left font-medium whitespace-nowrap" {...strip(p)} />,
+  td: (p: HastProps) => <td className="px-3 py-1.5 align-top tabular" {...strip(p)} />,
   sup: (p: HastProps) => <sup className="text-[0.75em]" {...strip(p)} />,
   sub: (p: HastProps) => <sub className="text-[0.75em]" {...strip(p)} />,
   section: ({ className, ...p }: HastProps) => <section className={cn(className?.includes("footnotes") && "mt-6 border-t pt-3 text-sm text-muted-foreground", className)} {...strip(p)} />,

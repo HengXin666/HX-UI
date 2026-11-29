@@ -61,7 +61,7 @@ export function useUnfold<T>(items: readonly T[], getKey: (item: T) => string, o
   const els = React.useRef(new Map<string, HTMLElement>());
   const refs = React.useRef(new Map<string, (el: HTMLElement | null) => void>());
   const running = React.useRef(new Map<string, Running>());
-  const committed = React.useRef<{ keys: string[]; items: Map<string, T> }>({ keys: [], items: new Map() });
+  const committed = React.useRef<{ keys: string[]; sig: string; items: Map<string, T> }>({ keys: [], sig: "", items: new Map() });
   const mounted = React.useRef(false);
   /** 播完的离开行: 下次渲染丢掉 */
   const done = React.useRef(new Set<string>());
@@ -71,10 +71,12 @@ export function useUnfold<T>(items: readonly T[], getKey: (item: T) => string, o
 
   const nextKeys = items.map(getKey);
   const merged = animate && mounted.current ? mergeUnfoldKeys(committed.current.keys, nextKeys, (k) => !done.current.has(k)) : nextKeys;
-  const sig = merged.join(SEP);
+  // 签名带上 "哪些行在离开": 只收起 (没有新行) 时 merged 与上次相同, 只用 merged 会让规划与收尾定时器都不跑, 离开的行永远留着
+  const nextSet = new Set(nextKeys);
+  const sig = merged.map((k) => (nextSet.has(k) ? k : `-${k}`)).join(SEP);
 
   // 渲染阶段 (DOM 还是改动前): 量每行现在看到的位置和不透明度
-  if (animate && mounted.current && sig !== committed.current.keys.join(SEP) && snapshot.current?.sig !== sig) {
+  if (animate && mounted.current && sig !== committed.current.sig && snapshot.current?.sig !== sig) {
     const at = new Map<string, { top: number; opacity: number }>();
     for (const k of committed.current.keys) {
       const el = els.current.get(k);
@@ -100,12 +102,16 @@ export function useUnfold<T>(items: readonly T[], getKey: (item: T) => string, o
 
   React.useLayoutEffect(() => {
     committed.current.items = new Map(entries.map((e) => [e.key, e.item]));
-    // 播完的离开行已在这次渲染里丢掉
-    done.current.clear();
+    // 只忘掉这次渲染已经丢掉的离开行 (或又回来的行). 不能整个清空: 定时器在 "这次渲染算完之后, 提交之前" 触发时,
+    // 这次渲染的 merged 还带着那些行, 清空 done 会让它们永远留着 (inert, 点不动; 父组件频繁重渲染时必现)
+    const live = new Set(merged);
+    const back = new Set(nextKeys);
+    for (const k of done.current) if (!live.has(k) || back.has(k)) done.current.delete(k);
   });
 
   React.useLayoutEffect(() => {
     committed.current.keys = merged;
+    committed.current.sig = sig;
     const live = new Set(merged);
     for (const k of refs.current.keys()) if (!live.has(k)) refs.current.delete(k);
     const first = !mounted.current;

@@ -247,7 +247,7 @@ export function SessionMeter({ messages, agents, contextWindow, compact = false,
   );
 }
 
-/** 一轮的用量胶囊 (助手消息操作条上): "1.2万 tokens", 点开看这一轮的明细 */
+/** 一轮的用量胶囊 (助手消息操作条上): "12K tokens", 点开看这一轮的明细 */
 export function TurnUsage({ message, className }: { message: AgentMessage; className?: string }) {
   const u = message.usage;
   const t = messageTiming(message);
@@ -296,14 +296,14 @@ export interface ContextLeftProps {
   onOpenContext?: () => void;
   /** 手机: 点开是底部弹层 */
   sheet?: boolean;
-  /** 窄处 (手机): 只写 "上下文 68%", 默认还带 "13.6万 / 20万" */
+  /** 窄处 (手机): 只写 "上下文 68%", 默认还带 "136K / 200K" */
   compact?: boolean;
   className?: string;
 }
 
 /**
- * 实时上下文 (此刻主线程占了多少窗口; 会涨, 压缩后回落): 小环 + "上下文 68% · 13.6万 / 20万" (Codex App 输入框下方的 "◔ 50%").
- * 与旁边 ComposerMeters 的 "累计 398万" 分开标签: 那个是整段会话加起来的 token, 只增不减.
+ * 实时上下文 (此刻主线程占了多少窗口; 会涨, 压缩后回落): 小环 + "上下文 68% · 136K / 200K" (Codex App 输入框下方的 "◔ 50%").
+ * 与旁边 ComposerMeters 的 "累计 3.98M" 分开标签: 那个是整段会话加起来的 token, 只增不减.
  * 悬停给精确值; 点开是会话用量明细 (UsageDetails): 实时上下文 (构成条, 已用 / 窗口 / 剩余) 与累计 (token, 命中率, 费用) 分两节.
  */
 export function ContextLeft({ messages, agents, agentId, contextWindow, onOpenContext, sheet, compact, className }: ContextLeftProps) {
@@ -450,7 +450,7 @@ function Num({ w, children, strong }: { w: number; children: React.ReactNode; st
 }
 
 /**
- * 输入框下方那一行里的实时指标 (DSH 的 StatsPills 放进 Codex 的底栏): "82 tok/s · 3 路 · 16.7万 tokens · 命中 95% · 本轮 19 秒 · $0.42".
+ * 输入框下方那一行里的实时指标 (DSH 的 StatsPills 放进 Codex 的底栏): "82 tok/s · 3 路 · 167K tokens · 命中 95% · 本轮 19 秒 · $0.42".
  * tok/s 按当前 Agent (给 agentId 时只算它), 生成中每 250ms 跳; 命中率是累计值 (不随单次请求跳), 悬停 / 明细里同时给本次请求的.
  * 整行是一个按钮, 点开是用量明细 (宽屏弹层 / 手机底部弹层). 没有任何用量时不画.
  */
