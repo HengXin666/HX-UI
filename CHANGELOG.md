@@ -4,6 +4,22 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.13.0
+
+轨迹视图补上 DSH Trajectory 的总览条与检查器 (来自 HX-AIOA #180). 包的 API 无破坏性变化.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.13.0/hx-ui-2.13.0.tgz
+```
+
+### 新增
+
+- `AgentTrajectory` 顶部总览条: 整段会话的真实时间轴, 按类型分道 (用户 / 助手 / 思考 / 工具 / 子 Agent), 助手段分等首 token 与生成; 拖选一段时间只看这段时间里活动过的记录, 右键或 "清除" 取消; 点一段选中那条记录
+- `AgentTrajectory` 检查器: 点任意一行 (或总览条上的一段) 在右侧 (窄屏在下方) 打开详情, 开始时刻, 耗时, 首 token, 输入 / 输出 / 思考 token, 以及输入 (工具参数, 用户消息) 与输出 (工具结果, 回答, 思考全文); Esc 关闭
+- `TrajectoryRow.detail`: 检查器读的全文
+
 ## 2.12.1
 
 修三处 HX-AIOA Agent 工作台里看到的问题. 包的 API 无破坏性变化.
