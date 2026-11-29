@@ -4,6 +4,20 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.12.0
+
+新增右键菜单 (来自 HX-AIOA 网盘与侧栏). 包的 API 无破坏性变化.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.12.0/hx-ui-2.12.0.tgz
+```
+
+### 新增
+
+- `ContextMenu` 右键菜单 (`@hx/ui/ui/context-menu`): 右键 (触屏长按) 在指针位置打开, 子组件与 `DropdownMenu` 一一对应 (Item, CheckboxItem, RadioGroup, Sub, Label, Separator, Shortcut)
+
 ## 2.11.0
 
 图表换成卡片式读数风格 (来自 HX-AIOA GitHub 卡). 包的 API 无破坏性变化.
