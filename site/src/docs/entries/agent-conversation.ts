@@ -50,7 +50,7 @@ export function Chat() {
   const lastUserId = [...threadMessages(messages, agents)].reverse().find((m) => m.role === "user")?.id;
   // 用户消息操作条里的 "引用": 把原文放进输入框 (draft 是 PromptInput 的受控值); 用 useCallback 保持引用
   const quote = useCallback((m: AgentMessage) => (
-    <IconButton label="引用" onClick={() => setDraft((d) => \`> \${textOfParts(m.parts)}\\n\\n\${d}\`)}><Quote /></IconButton>
+    <IconButton label="引用" onClick={() => setDraft((d) => \`> \${textOfParts(m.parts).replace(/\\n/g, "\\n> ")}\\n\\n\${d}\`)}><Quote /></IconButton>
   ), []);
   const levels = effortsOf(findModel(CLIENTS, model.client, model.model).model); // 当前模型支持的推理档位
   // 后端事件 (SSE / WebSocket) 转成 AgentEvent 推进来:
@@ -135,6 +135,6 @@ export function Chat() {
     { name: "EffortControl", type: "{ levels, value, onValueChange, compact?, hotkeys?, disabled? }", default: "hotkeys", description: "输入框里的推理强度（Codex 同款：与模型分开，只走模型声明的档位）：一档一段的短条，拖动 / 点段 / 方向键，Alt+, / Alt+. 降升一档，改动时冒气泡说明；levels 为空（模型不能调）时不画。放在 PromptInput 的 toolbar。" },
     { name: "EffortSlider", type: "{ levels, value, onValueChange }", description: "带刻度的大号推理强度条（基于库里的 Slider），给设置页等单独用。" },
     { name: "agentTokenRates", type: "(messages, agents, now) => Map<agentId, tok/s>", description: "按 Agent 归属的实时速率：消息的 meter 归消息的 agentId，嵌在派发调用里的子 Agent 时间线（tool-child / usage-delta.callId）归它自己。" },
-    { name: "PromptInput", type: "{ onSubmit, busy, onStop, commands, mentions, toolbar, status, attachments }", description: "Enter 发送、Shift+Enter 换行、输入法组字不误发；附件可选择、拖拽、粘贴；/ 命令与 @ 提及菜单。" },
+    { name: "PromptInput", type: "{ onSubmit, busy, onStop, commands, mentions, toolbar, status, attachments, value?, onValueChange? }", description: "value / onValueChange 受控（例如用户消息的「引用」往里插文字），不给就自己管；Enter 发送、Shift+Enter 换行、输入法组字不误发；附件可选择、拖拽、粘贴；/ 命令与 @ 提及菜单。" },
   ],
 };
