@@ -9,7 +9,7 @@
 import * as React from "react";
 import { ArrowDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { atEnd, followAfterScroll, shouldPin, STICK_THRESHOLD } from "./model/follow";
+import { atEnd, followAfterScroll, normalizeBand, shouldPin, STICK_THRESHOLD } from "./model/follow";
 
 export { STICK_THRESHOLD };
 
@@ -27,7 +27,8 @@ export interface StickToBottomOptions {
   followEnd?: React.Key | null;
 }
 
-export function useStickToBottom({ endBand = STICK_THRESHOLD, followEnd }: StickToBottomOptions = {}): StickToBottom {
+export function useStickToBottom({ endBand: bandProp, followEnd }: StickToBottomOptions = {}): StickToBottom {
+  const endBand = normalizeBand(bandProp);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = React.useState(true);
@@ -53,7 +54,8 @@ export function useStickToBottom({ endBand = STICK_THRESHOLD, followEnd }: Stick
       last = el.scrollTop;
       setAtBottom(atEnd(el, band.current));
     };
-    // 用户主动往上滚 (滚轮 / 触摸) 时立刻松开, 不等 scroll 事件
+    // 用户主动往上滚 (滚轮 / 触摸) 时立刻松开, 不等 scroll 事件: 平滑滚轮的头几帧还在容差内,
+    // 不先松开的话流式长高会把人拽回底部. 停在容差内时不再自动跟随, 往下滚回容差内 (或 followEnd 变了) 恢复
     const release = (e: Event) => {
       if (e instanceof WheelEvent && e.deltaY >= 0) return;
       stick.current = false;
@@ -77,6 +79,15 @@ export function useStickToBottom({ endBand = STICK_THRESHOLD, followEnd }: Stick
       ro.disconnect();
     };
   }, []);
+
+  // 容差变了: 按当前位置重算 "在底部"; 落进新的容差就恢复跟随
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const near = atEnd(el, endBand);
+    if (near) stick.current = true;
+    setAtBottom(near);
+  }, [endBand]);
 
   // followEnd 变了: 等这一帧布局完 (新消息已经渲染) 再到底
   const seen = React.useRef(followEnd);

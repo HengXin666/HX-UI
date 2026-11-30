@@ -19,9 +19,14 @@ export function endGap(m: ScrollMetrics): number {
   return Math.max(0, m.scrollHeight - m.scrollTop - m.clientHeight);
 }
 
+/** 容差归一: 负数, NaN, Infinity 之类的无效值退回默认 */
+export function normalizeBand(band: number | undefined): number {
+  return band != null && Number.isFinite(band) && band >= 0 ? band : STICK_THRESHOLD;
+}
+
 /** 在不在底部那一段里 */
 export function atEnd(m: ScrollMetrics, band: number = STICK_THRESHOLD): boolean {
-  return endGap(m) <= band;
+  return endGap(m) <= normalizeBand(band);
 }
 
 /**

@@ -27,8 +27,8 @@ import { useAgentUI, type ActivityMode } from "./tool/context";
 export interface UserMessageProps {
   message: AgentMessage;
   onEdit?: (message: AgentMessage) => void;
-  /** 操作条里追加的按钮 (排在复制, 编辑后面), 建议用 IconButton */
-  actions?: React.ReactNode;
+  /** 操作条里追加的按钮 (排在复制, 编辑后面), 建议用 IconButton; 也可以给 (message) => 节点, 引用不变时不重画 */
+  actions?: React.ReactNode | ((message: AgentMessage) => React.ReactNode);
   className?: string;
 }
 
@@ -95,7 +95,7 @@ export const UserMessage = React.memo(function UserMessage({ message, onEdit, ac
             <Pencil />
           </IconButton>
         )}
-        {actions}
+        {typeof actions === "function" ? actions(message) : actions}
       </div>
     </div>
   );
@@ -188,7 +188,7 @@ export interface MessageListProps {
   mode?: ActivityMode;
   onRetry?: (message: AgentMessage) => void;
   onEdit?: (message: AgentMessage) => void;
-  /** 每条用户消息操作条里追加的按钮 (排在复制, 编辑后面); 返回 null 就不加 */
+  /** 每条用户消息操作条里追加的按钮 (排在复制, 编辑后面); 返回 null 就不加. 用 useCallback 保持引用, 生成中老消息就不重画 */
   userActions?: (message: AgentMessage) => React.ReactNode;
   /** 助手消息只留外层轮次头 (见 AssistantMessage.singleTitle) */
   singleTitle?: boolean;
@@ -217,7 +217,7 @@ export function MessageList({ messages: all, mode, onRetry, onEdit, userActions,
         return (
           <div key={m.id} style={style} className="group/item min-w-0">
             {m.role === "user" ? (
-              <UserMessage message={m} onEdit={onEdit} actions={userActions?.(m)} />
+              <UserMessage message={m} onEdit={onEdit} actions={userActions} />
             ) : m.role === "system" ? (
               <Notice kind="info" text={textOfParts(m.parts)} />
             ) : (

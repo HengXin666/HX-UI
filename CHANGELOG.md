@@ -18,9 +18,10 @@ pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.15.0/hx-ui-2.1
 
 - `Conversation` 的 `followEnd`: 值变了就回到底部并恢复跟随 (首次挂载不算), 传最后一条用户消息的 id, 发出新消息时不管翻到哪都回到最新; `useStickToBottom({ followEnd })` 同
 - `Conversation` 的 `endBand` (默认 48, 即原 `STICK_THRESHOLD`): 离底这么多像素以内都算 "在底部", 继续跟随, "回到最新" 不出现
-- `MessageList` 的 `userActions(message)` 与 `UserMessage` 的 `actions`: 用户消息操作条里追加按钮 (排在复制, 编辑后面), 不用再往组件里 portal
-- `MessageList` / `AssistantMessage` 的 `singleTitle`: 每轮只留外层轮次头; 结束的轮里活动分组标题改成动作摘要, 不再写 "已处理 N 秒"; 有轮次头时底部不再出 "已停止"; 正文已有错误原文时底部不再出 "这一轮出错了". 底层是 `AgentParts.groupElapsed` 与 `ActivityGroup.elapsedTitle`
-- 纯函数 (服务端可用): `endGap`, `atEnd`, `followAfterScroll`, `shouldPin`, `turnChrome`, `STICK_THRESHOLD` 从 `@hx/ui/agent` 导出
+- `MessageList` 的 `userActions(message)` 与 `UserMessage` 的 `actions` (节点或 `(message) => 节点`): 用户消息操作条里追加按钮 (排在复制, 编辑后面), 不用再往组件里 portal; `userActions` 用 `useCallback` 保持引用时, 生成中老的用户消息不重画
+- `MessageList` / `AssistantMessage` 的 `singleTitle`: 每轮只留外层轮次头; 结束的轮里活动分组不写标题只留动作摘要, 不再写 "已处理 N 秒"; 有轮次头时底部不再出 "已停止"; 正文已有错误原文时底部不再出 "这一轮出错了". 底层是 `AgentParts.groupElapsed` 与 `ActivityGroup.elapsedTitle`
+- `Disclosure` 的 `title` 可省略 (只画摘要)
+- 纯函数 (服务端可用): `normalizeBand` (无效容差退回默认), `endGap`, `atEnd`, `followAfterScroll`, `shouldPin`, `turnChrome`, `STICK_THRESHOLD` 从 `@hx/ui/agent` 导出
 
 ### 修复
 

@@ -105,7 +105,7 @@ export interface ActivityGroupProps {
   /** 还在生成: 分组保持展开 */
   streaming?: boolean;
   defaultOpen?: boolean;
-  /** 结束后的标题写 "已处理 8 秒" (默认 true); false 时标题改成动作摘要 "运行了 2 条命令", 用于外层已有轮次头时 */
+  /** 结束后的标题写 "已处理 8 秒" (默认 true); false 时不写标题只留动作摘要 "运行了 2 条命令", 用于外层已有轮次头时 */
   elapsedTitle?: boolean;
   className?: string;
 }
@@ -158,10 +158,10 @@ export const ActivityGroup = React.memo(function ActivityGroup({ parts, streamin
   const fallback = tools.length ? "工具调用" : "思考过程";
   const elapsed = span.start != null && span.end != null ? `已处理 ${formatDuration(span.end - span.start)}` : undefined;
   const brief = running && runningView?.summary ? runningView.summary(running) : summarizeActivity(kinds, { reasoning: thoughts });
-  // 外层已有轮次头 (elapsedTitle=false): 结束后标题直接是动作摘要, 不再重复用时
+  // 外层已有轮次头 (elapsedTitle=false): 结束后不写标题, 只留动作摘要 (在可截断的摘要位), 不再重复用时
   const quiet = !live && !elapsedTitle;
-  const title = running ? RUNNING_PHRASE[runningView?.kind ?? "other"] : live ? ANALYZING : quiet ? brief || fallback : (elapsed ?? fallback);
-  const summary = quiet ? undefined : brief;
+  const title = running ? RUNNING_PHRASE[runningView?.kind ?? "other"] : live ? ANALYZING : quiet ? (brief ? null : fallback) : (elapsed ?? fallback);
+  const summary = brief;
   return (
     <Disclosure
       data-slot="activity"

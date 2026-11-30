@@ -928,6 +928,13 @@ await check("贴底跟随: 底部容差内算在底部, 往上滚离开容差才
   assert.equal(follow.followAfterScroll(false, at(1480), 1500, 48), false);
   // 容差放宽: 离底 90 往上滚也不松开
   assert.equal(follow.followAfterScroll(true, at(1410), 1500, 96), true);
+  // 无效容差 (负数 / NaN / Infinity) 退回默认, 不会让 "在底部" 永远为假或永远为真
+  assert.equal(follow.normalizeBand(-5), 48);
+  assert.equal(follow.normalizeBand(Number.NaN), 48);
+  assert.equal(follow.normalizeBand(Number.POSITIVE_INFINITY), 48);
+  assert.equal(follow.normalizeBand(0), 0);
+  assert.ok(follow.atEnd(at(1500), -5), "离底 0 永远算在底部");
+  assert.ok(!follow.atEnd(at(1000), Number.POSITIVE_INFINITY));
 });
 
 await check("贴底跟随: 滚动区变矮 (输入区上方出审批卡) 与内容长高都拉到底, 没在跟随时不动", () => {

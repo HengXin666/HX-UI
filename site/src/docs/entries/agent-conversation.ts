@@ -35,7 +35,7 @@ export const agentConversation: DocEntry = {
   ],
   usage: (v) => `import {
   AgentContextView, AgentModelPicker, AgentProvider, AgentSwitcher, AgentThread, Conversation, EffortControl, IconButton,
-  MessageList, OrchestraDock, PlanPanel, PromptInput, SessionMeter, SubagentConversation, effortsOf, findModel, useAgentStream,
+  MessageList, OrchestraDock, textOfParts, threadMessages, type AgentMessage, PlanPanel, PromptInput, SessionMeter, SubagentConversation, effortsOf, findModel, useAgentStream,
 } from "@hx/ui/agent";
 import { Quote } from "lucide-react";
 
@@ -45,8 +45,13 @@ export function Chat() {
   const [viewing, setViewing] = useState<string | null>(null); // 顶栏切过去的子 Agent (null = 主 Agent)
   const [model, setModel] = useState({ client: "claude-code", model: "opus", effort: "high" });
   const [view, setView] = useState<"chat" | "context">("chat");
-  // 最后一条用户消息变了 (发出新消息) 就回到底部; 离底 96px 以内都算在底部
-  const lastUserId = [...messages].reverse().find((m) => m.role === "user")?.id;
+  const [draft, setDraft] = useState("");
+  // 主线程最后一条用户消息变了 (发出新消息) 就回到底部; 离底 96px 以内都算在底部
+  const lastUserId = [...threadMessages(messages, agents)].reverse().find((m) => m.role === "user")?.id;
+  // 用户消息操作条里的 "引用": 把原文放进输入框 (draft 是 PromptInput 的受控值); 用 useCallback 保持引用
+  const quote = useCallback((m: AgentMessage) => (
+    <IconButton label="引用" onClick={() => setDraft((d) => \`> \${textOfParts(m.parts)}\\n\\n\${d}\`)}><Quote /></IconButton>
+  ), []);
   const levels = effortsOf(findModel(CLIENTS, model.client, model.model).model); // 当前模型支持的推理档位
   // 后端事件 (SSE / WebSocket) 转成 AgentEvent 推进来:
   //   文字 / 工具: text-delta, tool-start, tool-args-delta, tool-output-delta, tool-result ...
@@ -78,7 +83,7 @@ export function Chat() {
           footer={
             <>
               <PlanPanel />
-              <PromptInput busy={busy} onSubmit={send} onStop={stop}
+              <PromptInput value={draft} onValueChange={setDraft} busy={busy} onSubmit={send} onStop={stop}
                 toolbar={<EffortControl levels={levels} value={model.effort} onValueChange={(effort) => setModel({ ...model, effort })} />}
                 status={<AgentModelPicker clients={CLIENTS} value={model} onValueChange={setModel} />} />
               <SessionMeter messages={messages} agents={agents} onOpenContext={() => setView("context")} />
@@ -88,7 +93,7 @@ export function Chat() {
           {/* 派出子 Agent 的消息里自动出现编排框 (可弹出到 OrchestraDock); 待办调用只留一行变更, 完整计划在 PlanPanel */}
           <MessageList
             messages={messages}${v.singleTitle ? "\n            singleTitle" : ""}
-            userActions={(m) => <IconButton label="引用" onClick={() => quote(m)}><Quote /></IconButton>}
+            userActions={quote}
           />
         </Conversation>
       )}
@@ -101,7 +106,7 @@ export function Chat() {
     { name: "Conversation.followEnd", type: "React.Key | null", description: "变了就回到底部并恢复跟随（首次挂载不算）。传最后一条用户消息的 id：发出新消息时不管翻到哪都回到最新。" },
     { name: "Conversation.endBand", type: "number", default: "48", description: "离底部多少像素以内算「在底部」：这一段内继续跟随、不出「回到最新」；只有往上滚并离开这一段才松开。滚动区本身变矮（输入区上方出审批卡、状态条）时也贴底。" },
     { name: "MessageList.userActions", type: "(message) => ReactNode", description: "每条用户消息操作条里追加的按钮（排在复制、编辑后面），建议用 IconButton；UserMessage 对应的是 actions。" },
-    { name: "MessageList.singleTitle", type: "boolean", default: "false", description: "每轮只留外层轮次头（已处理 1 分 05 秒 · 12 次调用）：结束的轮里活动分组标题改成动作摘要、不再写用时；有轮次头时底部不再出「已停止」；正文已有错误原文时底部不再出「这一轮出错了」。AssistantMessage 上同名。" },
+    { name: "MessageList.singleTitle", type: "boolean", default: "false", description: "每轮只留外层轮次头（已处理 1 分 05 秒 · 12 次调用）：结束的轮里活动分组不写标题、只留动作摘要；有轮次头时底部不再出「已停止」；正文已有错误原文时底部不再出「这一轮出错了」。AssistantMessage 上同名。" },
     { name: "useAgentStream()", type: "{ messages, agents, push, flush, reset, busy }", description: "事件 -> 消息快照与 Agent 树，按帧合批。事件见 AgentEvent；用量事件 usage / usage-delta，子 Agent 事件 agent-spawn / agent-status / agent-handoff / agent-message。" },
     { name: "AgentProvider.agents / messages", type: "AgentTree / AgentMessage[]", description: "给了才在会话里渲染编排框；messages 是全部消息（含子 Agent 自己的），编排框的泳道 / 卡片与子 Agent 轨迹从这里取。MessageList 只渲染主线程。" },
     { name: "AgentProvider.onOpenAgent / openAgentId", type: "(id | null) => void / string | null", description: "点编排框里的子 Agent；配合 AgentThread 在侧栏看它的只读轨迹。不给就只在框内选中。" },

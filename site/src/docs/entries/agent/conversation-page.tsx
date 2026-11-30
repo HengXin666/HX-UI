@@ -33,7 +33,9 @@ import {
   useOrchestraDock,
   useSessionPlan,
   textOfParts,
+  threadMessages,
   type ActivityMode,
+  type AgentMessage,
   type AgentActions,
   type AgentClientOption,
   type AgentModelSelection,
@@ -346,7 +348,6 @@ export function ConversationPage({ speed = 1, mode = "grouped", codeTheme = "dar
               onSend={send}
               onRetry={restart}
               singleTitle={singleTitle}
-              onQuote={(text) => onEvent?.(`引用: ${text.slice(0, 24)}`)}
               onOpenContext={() => setView("context")}
               onOpenTrajectory={() => (narrow ? setSheet("trajectory") : setView("trajectory"))}
               onStop={stop}
@@ -513,14 +514,12 @@ interface MainChatProps {
   onStop: () => void;
   onRetry: () => void;
   singleTitle: boolean;
-  /** 用户消息操作条里的 "引用" (MessageList.userActions 的示例) */
-  onQuote: (text: string) => void;
   onOpenContext: () => void;
   onOpenTrajectory: () => void;
 }
 
 /** 主 Agent 的会话区: 在 AgentProvider 里面, 才能读弹出的编排面板 / 会话计划 */
-function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend, onStop, onRetry, singleTitle, onQuote, onOpenContext, onOpenTrajectory }: MainChatProps) {
+function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend, onStop, onRetry, singleTitle, onOpenContext, onOpenTrajectory }: MainChatProps) {
   const dock = useOrchestraDock();
   const plan = useSessionPlan();
   const [placement, setPlacement] = React.useState<PlanPlacement>("dock");
@@ -536,7 +535,18 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
   const tail = lead && busy ? agentTail(messages, agents, lead.id, 60) : undefined;
   const activity = tail ? (tail.label ?? (tail.cut ? `…${tail.text}` : tail.text)) : undefined;
   // 发出新消息 (最后一条用户消息变了) 时回到底部, 不管翻到了哪里
-  const lastAsk = React.useMemo(() => [...messages].reverse().find((m) => m.role === "user")?.id, [messages]);
+  // 只看主线程 (与 MessageList 一致): 子 Agent 收到的消息不触发
+  const lastAsk = React.useMemo(() => [...threadMessages(messages, agents)].reverse().find((m) => m.role === "user")?.id, [messages, agents]);
+  // 用户消息操作条里的 "引用" (MessageList.userActions 的示例): 把原文引用进输入框
+  const [draft, setDraft] = React.useState("");
+  const quote = React.useCallback(
+    (m: AgentMessage) => (
+      <IconButton label="引用" title="引用到输入框" onClick={() => setDraft((d) => `> ${textOfParts(m.parts).replace(/\n/g, "\n> ")}\n\n${d}`)}>
+        <Quote />
+      </IconButton>
+    ),
+    [],
+  );
   return (
     <div className="flex min-h-0 flex-1">
       <Conversation
@@ -551,6 +561,8 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
             {/* 分工: 上方状态条只说 "在做什么 + 本轮走了几秒", 速率 / token / 命中 / 费用都在框下那一行, 同一个数不出现两次 */}
             {busy && <ComposerActivity startedAt={u.turn.startedAt} activity={activity} escHint={!narrow} onOpen={onOpenTrajectory} className="mb-1" />}
             <PromptInput
+              value={draft}
+              onValueChange={setDraft}
               busy={busy}
               onStop={onStop}
               onSubmit={(text) => onSend(text)}
@@ -596,11 +608,7 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
           messages={messages}
           onRetry={onRetry}
           singleTitle={singleTitle}
-          userActions={(m) => (
-            <IconButton label="引用" title="引用到输入框" onClick={() => onQuote(textOfParts(m.parts))}>
-              <Quote />
-            </IconButton>
-          )}
+          userActions={quote}
           empty={<div className="flex flex-col items-center gap-2 py-20 text-sm text-muted-foreground"><Bot className="size-5" />按「重放」开始</div>} />
       </Conversation>
       {side && (
