@@ -1,14 +1,17 @@
 "use client";
 /**
  * 会话滚动容器: 贴底跟随 (内容长高时自动滚到底), 用户往上翻就停住, 右下出现 "回到最新".
- * 内容高度变化用 ResizeObserver 监听, 不依赖消息数组 (代码高亮, 图片加载, 折叠展开都算).
+ * 内容高度变化用 ResizeObserver 监听, 不依赖消息数组 (代码高亮, 图片加载, 折叠展开都算);
+ * 滚动区本身变矮 (输入区上方出审批卡, 状态条) 也贴底. 离底 endBand 以内都算 "在底部".
+ * followEnd 变了 (传最后一条用户消息的 id) 就回到底部并恢复跟随: 发出新消息时不管翻到哪都回到最新.
+ * 跟随规则的纯逻辑在 model/follow.ts.
  */
 import * as React from "react";
 import { ArrowDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { atEnd, followAfterScroll, normalizeBand, shouldPin, STICK_THRESHOLD } from "./model/follow";
 
-/** 离底部多少像素以内算 "在底部" */
-export const STICK_THRESHOLD = 48;
+export { STICK_THRESHOLD };
 
 export interface StickToBottom {
   scrollRef: React.RefObject<HTMLDivElement | null>;
@@ -17,46 +20,58 @@ export interface StickToBottom {
   scrollToBottom: (behavior?: ScrollBehavior) => void;
 }
 
-export function useStickToBottom(): StickToBottom {
+export interface StickToBottomOptions {
+  /** 离底部多少像素以内算 "在底部" (默认 STICK_THRESHOLD = 48) */
+  endBand?: number;
+  /** 这个值变了就回到底部并恢复跟随 (首次挂载不算); 一般传最后一条用户消息的 id */
+  followEnd?: React.Key | null;
+}
+
+export function useStickToBottom({ endBand: bandProp, followEnd }: StickToBottomOptions = {}): StickToBottom {
+  const endBand = normalizeBand(bandProp);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = React.useState(true);
   const stick = React.useRef(true);
-  const programmatic = React.useRef(false);
+  const band = React.useRef(endBand);
+  band.current = endBand;
 
   const scrollToBottom = React.useCallback((behavior: ScrollBehavior = "smooth") => {
     const el = scrollRef.current;
     if (!el) return;
     stick.current = true;
     setAtBottom(true);
-    programmatic.current = true;
     el.scrollTo({ top: el.scrollHeight, behavior });
-    window.setTimeout(() => (programmatic.current = false), behavior === "smooth" ? 400 : 0);
   }, []);
 
   React.useEffect(() => {
     const el = scrollRef.current;
     const content = contentRef.current;
     if (!el || !content) return;
+    let last = el.scrollTop;
     const onScroll = () => {
-      const near = el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_THRESHOLD;
-      if (!programmatic.current) stick.current = near;
-      setAtBottom(near);
+      stick.current = followAfterScroll(stick.current, el, last, band.current);
+      last = el.scrollTop;
+      setAtBottom(atEnd(el, band.current));
     };
-    // 用户主动往上滚 (滚轮 / 触摸 / 键盘) 时立刻松开, 不等 scroll 事件
+    // 用户主动往上滚 (滚轮 / 触摸) 时立刻松开, 不等 scroll 事件: 平滑滚轮的头几帧还在容差内,
+    // 不先松开的话流式长高会把人拽回底部. 停在容差内时不再自动跟随, 往下滚回容差内 (或 followEnd 变了) 恢复
     const release = (e: Event) => {
       if (e instanceof WheelEvent && e.deltaY >= 0) return;
-      programmatic.current = false;
       stick.current = false;
     };
+    // 内容长高或滚动区变矮: 跟随中拉到底; 没在跟随就按当前位置重算 "回到最新" (这时不会有 scroll 事件)
     const ro = new ResizeObserver(() => {
-      if (stick.current) el.scrollTop = el.scrollHeight;
+      if (shouldPin(stick.current, el)) el.scrollTop = el.scrollHeight;
+      else setAtBottom(atEnd(el, band.current));
     });
     el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("wheel", release, { passive: true });
     el.addEventListener("touchmove", release, { passive: true });
     ro.observe(content);
+    ro.observe(el);
     el.scrollTop = el.scrollHeight;
+    last = el.scrollTop;
     return () => {
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("wheel", release);
@@ -64,6 +79,29 @@ export function useStickToBottom(): StickToBottom {
       ro.disconnect();
     };
   }, []);
+
+  // 容差变了: 按当前位置重算 "在底部"; 落进新的容差就恢复跟随
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const near = atEnd(el, endBand);
+    if (near) stick.current = true;
+    setAtBottom(near);
+  }, [endBand]);
+
+  // followEnd 变了: 等这一帧布局完 (新消息已经渲染) 再到底
+  const seen = React.useRef(followEnd);
+  React.useEffect(() => {
+    if (Object.is(followEnd, seen.current)) return;
+    seen.current = followEnd;
+    stick.current = true;
+    setAtBottom(true);
+    const id = requestAnimationFrame(() => {
+      const el = scrollRef.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [followEnd]);
 
   return { scrollRef, contentRef, atBottom, scrollToBottom };
 }
@@ -78,10 +116,14 @@ export interface ConversationProps extends React.ComponentProps<"div"> {
    * 可以用 var(--hx-footer-h) 避开底部输入区.
    */
   overlay?: React.ReactNode;
+  /** 离底部多少像素以内算 "在底部" (默认 48): 这一段内继续跟随, "回到最新" 不出现 */
+  endBand?: number;
+  /** 变了就回到底部并恢复跟随 (首次挂载不算). 传最后一条用户消息的 id: 发出新消息时不管翻到哪都回到最新 */
+  followEnd?: React.Key | null;
 }
 
-export function Conversation({ children, className, contentClassName, footer, overlay, ...rest }: ConversationProps) {
-  const { scrollRef, contentRef, atBottom, scrollToBottom } = useStickToBottom();
+export function Conversation({ children, className, contentClassName, footer, overlay, endBand, followEnd, ...rest }: ConversationProps) {
+  const { scrollRef, contentRef, atBottom, scrollToBottom } = useStickToBottom({ endBand, followEnd });
   return (
     <div data-slot="conversation" className={cn("@container/conv relative flex min-h-0 flex-col", className)} {...rest}>
       <div ref={scrollRef} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin [overflow-anchor:none]">

@@ -4,6 +4,30 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.15.0
+
+会话贴底跟随, 用户消息操作位, 轮次标题去重 (来自 HX-AIOA #126, 对齐 T3 Code 的 timeline). 不传新属性时行为与原来一致, 只有贴底跟随本身更稳.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.15.0/hx-ui-2.15.0.tgz
+```
+
+### 新增
+
+- `Conversation` 的 `followEnd`: 值变了就回到底部并恢复跟随 (首次挂载不算), 传最后一条用户消息的 id, 发出新消息时不管翻到哪都回到最新; `useStickToBottom({ followEnd })` 同
+- `Conversation` 的 `endBand` (默认 48, 即原 `STICK_THRESHOLD`): 离底这么多像素以内都算 "在底部", 继续跟随, "回到最新" 不出现
+- `MessageList` 的 `userActions(message)` 与 `UserMessage` 的 `actions` (节点或 `(message) => 节点`): 用户消息操作条里追加按钮 (排在复制, 编辑后面), 不用再往组件里 portal; `userActions` 用 `useCallback` 保持引用时, 生成中老的用户消息不重画
+- `MessageList` / `AssistantMessage` 的 `singleTitle`: 每轮只留外层轮次头; 结束的轮里活动分组不写标题只留动作摘要, 不再写 "已处理 N 秒"; 有轮次头时底部不再出 "已停止"; 正文已有错误原文时底部不再出 "这一轮出错了". 底层是 `AgentParts.groupElapsed` 与 `ActivityGroup.elapsedTitle`
+- `Disclosure` 的 `title` 可省略 (只画摘要)
+- 纯函数 (服务端可用): `normalizeBand` (无效容差退回默认), `endGap`, `atEnd`, `followAfterScroll`, `shouldPin`, `turnChrome`, `STICK_THRESHOLD` 从 `@hx/ui/agent` 导出
+
+### 修复
+
+- 贴底跟随: 滚动区本身变矮 (输入区上方出审批卡, 状态条) 时也贴底, 不再停在离底一截的位置; 没在跟随时按当前位置重算 "回到最新"
+- 贴底跟随: 只有往上滚并离开底部一段才松开, 流式长高造成的短暂离底不再误判成用户翻走
+
 ## 2.14.0
 
 过程的展开策略可配置 (对标 DSH 显示设置, 来自 HX-AIOA #194). 不传时行为不变.

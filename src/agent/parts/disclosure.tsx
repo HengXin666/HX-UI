@@ -11,7 +11,8 @@ import "../agent.css";
 
 export interface DisclosureProps {
   icon?: React.ReactNode;
-  title: React.ReactNode;
+  /** 标题; 不给 (null / "") 时只画摘要 */
+  title?: React.ReactNode;
   summary?: React.ReactNode;
   suffix?: React.ReactNode;
   /** 进行中: 标题微光 */
@@ -43,7 +44,7 @@ export function Disclosure({ icon, title, summary, suffix, running, tone = "defa
   const head = (
     <>
       {icon != null && <span className={cn("grid size-5 shrink-0 place-items-center [&_svg]:size-3.5", tone === "error" ? "text-destructive" : tone === "warning" ? "text-warning" : "text-[var(--hx-agent-process)]")}>{icon}</span>}
-      <span className={cn("shrink-0 font-medium", tone === "error" ? "text-destructive" : tone === "warning" ? "text-warning" : "text-foreground/85", running && "hx-shimmer-text")}>{title}</span>
+      {title != null && title !== "" && <span className={cn("shrink-0 font-medium", tone === "error" ? "text-destructive" : tone === "warning" ? "text-warning" : "text-foreground/85", running && "hx-shimmer-text")}>{title}</span>}
       {summary != null && summary !== "" && <span className="min-w-0 flex-1 truncate text-[var(--hx-agent-process)]">{summary}</span>}
       {(summary == null || summary === "") && <span className="flex-1" />}
       {suffix != null && <span className="flex shrink-0 items-center gap-1.5 text-xs text-[var(--hx-agent-process)] tabular">{suffix}</span>}

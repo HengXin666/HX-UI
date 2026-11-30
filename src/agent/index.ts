@@ -46,7 +46,8 @@ export { AgentProvider, AgentParts, ActivityGroup, Notice, type AgentProviderPro
 export { Disclosure, StatusPill, type DisclosureProps } from "./parts/disclosure";
 
 // 会话: 消息列表 (含对话内的编排块), 输入框, 实时上下文 / 用量条, 轨迹视图, 子 Agent 只读轨迹
-export { Conversation, useStickToBottom, type ConversationProps } from "./conversation";
+export { Conversation, useStickToBottom, type ConversationProps, type StickToBottom, type StickToBottomOptions } from "./conversation";
+export { STICK_THRESHOLD, normalizeBand, endGap, atEnd, followAfterScroll, shouldPin, turnChrome, type ScrollMetrics, type TurnChrome } from "./model/follow";
 export { MessageList, UserMessage, AssistantMessage, type MessageListProps, type AssistantMessageProps, type UserMessageProps } from "./message";
 export { PromptInput, type PromptInputProps, type PromptSuggestion } from "./prompt-input";
 export { AgentModelPicker, EffortControl, EffortSlider, EffortBars, type AgentModelPickerProps, type EffortControlProps, type EffortSliderProps } from "./model-picker";
