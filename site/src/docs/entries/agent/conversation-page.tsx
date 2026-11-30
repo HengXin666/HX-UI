@@ -1,6 +1,6 @@
 import * as React from "react";
 import "katex/dist/katex.min.css";
-import { ArrowLeft, Bot, Braces, ChevronLeft, Cloud, FileCode2, FolderGit2, Gauge, Gem, GitBranch, Laptop, MessagesSquare, Pause, Play, RotateCcw, Rows3, Shield, ShieldAlert, ShieldCheck, Sparkles, SquareTerminal } from "lucide-react";
+import { ArrowLeft, Bot, Braces, ChevronLeft, Cloud, FileCode2, FolderGit2, Gauge, Gem, GitBranch, Laptop, MessagesSquare, Pause, Play, Quote, RotateCcw, Rows3, Shield, ShieldAlert, ShieldCheck, Sparkles, SquareTerminal } from "lucide-react";
 import {
   AgentContextView,
   AgentProvider,
@@ -32,6 +32,7 @@ import {
   SubagentConversation,
   useOrchestraDock,
   useSessionPlan,
+  textOfParts,
   type ActivityMode,
   type AgentActions,
   type AgentClientOption,
@@ -114,6 +115,8 @@ export interface ConversationPageProps {
   mode?: ActivityMode;
   codeTheme?: CodeTheme;
   orchestraView?: OrchestraView;
+  /** 每轮只留外层轮次头 (MessageList.singleTitle), 默认 true */
+  singleTitle?: boolean;
   /** 整页打开时顶栏出 "返回文档" (文档页的 "全屏打开" 由文档外壳提供) */
   full?: boolean;
   onEvent?: (msg: string) => void;
@@ -181,7 +184,7 @@ const PILL = "inline-flex h-10 min-w-0 shrink-0 items-center gap-1.5 rounded-ful
  * 手机 (DSH Go 式, 常用操作都在拇指区): 顶栏只有浮动胶囊 (标题 + 状态, 子 Agent 数), 点开都是底部弹层; 输入条空闲时一行, 聚焦展开出模型 / 权限;
  * 活动条点开看轨迹, 上下文环点开看用量; 子 Agent 会话从左边缘右滑返回. 文档页舞台与整页 (#/ui/conversation/full) 共用.
  */
-export function ConversationPage({ speed = 1, mode = "grouped", codeTheme = "dark", orchestraView = "graph", full = false, onEvent }: ConversationPageProps) {
+export function ConversationPage({ speed = 1, mode = "grouped", codeTheme = "dark", orchestraView = "graph", singleTitle = true, full = false, onEvent }: ConversationPageProps) {
   const [playing, setPlaying] = React.useState(true);
   const replay = useReplay(sessionScript, { speed, playing });
   const [openAgent, setOpenAgent] = React.useState<string | null>(null);
@@ -342,6 +345,8 @@ export function ConversationPage({ speed = 1, mode = "grouped", codeTheme = "dar
               onModel={setModel}
               onSend={send}
               onRetry={restart}
+              singleTitle={singleTitle}
+              onQuote={(text) => onEvent?.(`引用: ${text.slice(0, 24)}`)}
               onOpenContext={() => setView("context")}
               onOpenTrajectory={() => (narrow ? setSheet("trajectory") : setView("trajectory"))}
               onStop={stop}
@@ -507,12 +512,15 @@ interface MainChatProps {
   onSend: (text: string) => void;
   onStop: () => void;
   onRetry: () => void;
+  singleTitle: boolean;
+  /** 用户消息操作条里的 "引用" (MessageList.userActions 的示例) */
+  onQuote: (text: string) => void;
   onOpenContext: () => void;
   onOpenTrajectory: () => void;
 }
 
 /** 主 Agent 的会话区: 在 AgentProvider 里面, 才能读弹出的编排面板 / 会话计划 */
-function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend, onStop, onRetry, onOpenContext, onOpenTrajectory }: MainChatProps) {
+function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend, onStop, onRetry, singleTitle, onQuote, onOpenContext, onOpenTrajectory }: MainChatProps) {
   const dock = useOrchestraDock();
   const plan = useSessionPlan();
   const [placement, setPlacement] = React.useState<PlanPlacement>("dock");
@@ -527,11 +535,15 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
   const u = useSessionUsage(messages, { agents, contextWindow: WINDOW });
   const tail = lead && busy ? agentTail(messages, agents, lead.id, 60) : undefined;
   const activity = tail ? (tail.label ?? (tail.cut ? `…${tail.text}` : tail.text)) : undefined;
+  // 发出新消息 (最后一条用户消息变了) 时回到底部, 不管翻到了哪里
+  const lastAsk = React.useMemo(() => [...messages].reverse().find((m) => m.role === "user")?.id, [messages]);
   return (
     <div className="flex min-h-0 flex-1">
       <Conversation
         className="min-h-0 min-w-0 flex-1"
         contentClassName={cn(room)}
+        followEnd={lastAsk}
+        endBand={96}
         overlay={<OrchestraDock position={narrow ? "corner" : dockAt} onPositionChange={setDockAt} className={cn(roomForDock && "lg:bottom-3")} />}
         footer={
           <div className={cn("mx-auto w-full max-w-3xl px-3 sm:px-4", narrow ? "pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "pb-3", room)}>
@@ -580,7 +592,16 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
           </div>
         }
       >
-        <MessageList messages={messages} onRetry={onRetry} empty={<div className="flex flex-col items-center gap-2 py-20 text-sm text-muted-foreground"><Bot className="size-5" />按「重放」开始</div>} />
+        <MessageList
+          messages={messages}
+          onRetry={onRetry}
+          singleTitle={singleTitle}
+          userActions={(m) => (
+            <IconButton label="引用" title="引用到输入框" onClick={() => onQuote(textOfParts(m.parts))}>
+              <Quote />
+            </IconButton>
+          )}
+          empty={<div className="flex flex-col items-center gap-2 py-20 text-sm text-muted-foreground"><Bot className="size-5" />按「重放」开始</div>} />
       </Conversation>
       {side && (
         <div className="w-72 shrink-0 border-l">

@@ -105,6 +105,8 @@ export interface ActivityGroupProps {
   /** 还在生成: 分组保持展开 */
   streaming?: boolean;
   defaultOpen?: boolean;
+  /** 结束后的标题写 "已处理 8 秒" (默认 true); false 时标题改成动作摘要 "运行了 2 条命令", 用于外层已有轮次头时 */
+  elapsedTitle?: boolean;
   className?: string;
 }
 
@@ -140,7 +142,7 @@ function FollowBody({ live, children }: { live: boolean; children: React.ReactNo
  * 一段连续的思考 / 工具调用. 运行中展开并计时, 标题是正在进行的那一类 + 它的参数 ("正在运行命令 · npm test"),
  * 没有在跑的工具时 "正在分析"; 结束收成 "已处理 8 秒 · 运行了 2 条命令, 修改了 3 个文件".
  */
-export const ActivityGroup = React.memo(function ActivityGroup({ parts, streaming = false, defaultOpen, className }: ActivityGroupProps) {
+export const ActivityGroup = React.memo(function ActivityGroup({ parts, streaming = false, defaultOpen, elapsedTitle = true, className }: ActivityGroupProps) {
   const { toolViews, display } = useAgentUI();
   const span = activitySpan(parts);
   const live = span.live || streaming;
@@ -153,8 +155,13 @@ export const ActivityGroup = React.memo(function ActivityGroup({ parts, streamin
   const thoughts = parts.filter((p) => p.type === "reasoning").length;
   const running = live ? tools.filter((c) => !TOOL_DONE.has(c.status)).at(-1) : undefined;
   const runningView = running ? resolveToolView(running.name, toolViews) : undefined;
-  const title = running ? RUNNING_PHRASE[runningView?.kind ?? "other"] : live ? ANALYZING : span.start != null && span.end != null ? `已处理 ${formatDuration(span.end - span.start)}` : tools.length ? "工具调用" : "思考过程";
-  const summary = running && runningView?.summary ? runningView.summary(running) : summarizeActivity(kinds, { reasoning: thoughts });
+  const fallback = tools.length ? "工具调用" : "思考过程";
+  const elapsed = span.start != null && span.end != null ? `已处理 ${formatDuration(span.end - span.start)}` : undefined;
+  const brief = running && runningView?.summary ? runningView.summary(running) : summarizeActivity(kinds, { reasoning: thoughts });
+  // 外层已有轮次头 (elapsedTitle=false): 结束后标题直接是动作摘要, 不再重复用时
+  const quiet = !live && !elapsedTitle;
+  const title = running ? RUNNING_PHRASE[runningView?.kind ?? "other"] : live ? ANALYZING : quiet ? brief || fallback : (elapsed ?? fallback);
+  const summary = quiet ? undefined : brief;
   return (
     <Disclosure
       data-slot="activity"
@@ -227,6 +234,8 @@ export interface AgentPartsProps {
   ownerAgentId?: string;
   /** 整轮折起: 只留正文, 文件, 编排块, 等你处理的调用与错误 (DSH 的完成轮次折叠) */
   folded?: boolean;
+  /** 活动分组结束后的标题写用时 (默认 true, 见 ActivityGroup.elapsedTitle) */
+  groupElapsed?: boolean;
   className?: string;
 }
 
@@ -250,7 +259,7 @@ function useDispatch(parts: readonly AgentPart[], messageId: string | undefined,
   }, [parts, messageId, tree]);
 }
 
-export const AgentParts = React.memo(function AgentParts({ parts, streaming = false, mode: modeProp, nested, messageId, ownerAgentId, folded = false, className }: AgentPartsProps) {
+export const AgentParts = React.memo(function AgentParts({ parts, streaming = false, mode: modeProp, nested, messageId, ownerAgentId, folded = false, groupElapsed = true, className }: AgentPartsProps) {
   const ui = useAgentUI();
   const { agents } = useAgentSession();
   const mode = modeProp ?? ui.mode ?? "grouped";
@@ -291,7 +300,7 @@ export const AgentParts = React.memo(function AgentParts({ parts, streaming = fa
         if (s.type === "orchestra") return <AgentOrchestraBlock key={s.id} agentIds={s.agentIds} rootId={ownerAgentId} />;
         if (s.type === "part") return <PartView key={s.part.id} part={s.part} />;
         if (s.parts.length === 1) return <PartView key={s.parts[0].id} part={s.parts[0]} />;
-        return <ActivityGroup key={s.id} parts={s.parts} streaming={streaming && i === last} />;
+        return <ActivityGroup key={s.id} parts={s.parts} streaming={streaming && i === last} elapsedTitle={groupElapsed} />;
       })}
     </div>
   );

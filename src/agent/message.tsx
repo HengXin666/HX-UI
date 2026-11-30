@@ -4,7 +4,8 @@
  * 轮次头对标 DSH: 结束的一轮在最上面一行 "已处理 1 分 05 秒 · 12 次调用 · 4 个子 Agent", 点它把整轮过程折起
  * (正文, 编排块, 等你处理的调用仍可见); 最新一轮默认展开, 更早的默认折起. 操作条带这一轮的用量胶囊.
  * 多 Agent: AgentProvider 给了 agents 时, MessageList 只渲染主线程, 子 Agent 自己的消息在编排块和子 Agent 轨迹里看.
- * 操作 (复制, 重试, 编辑) 都是回调, 组件不碰数据.
+ * 操作 (复制, 重试, 编辑) 都是回调, 组件不碰数据; 用户消息的操作条可以追加自己的按钮 (userActions / actions).
+ * singleTitle: 每轮只留外层轮次头, 活动分组与底部提示不再重复 "已处理 / 已停止 / 出错".
  */
 import * as React from "react";
 import { ChevronRight, Pencil, RotateCcw } from "lucide-react";
@@ -14,6 +15,7 @@ import { TurnUsage } from "./meter";
 import { dispatchedAgents, threadMessages } from "./model/agents";
 import type { AgentMessage, AgentPart } from "./model/types";
 import { textOfParts } from "./model/text";
+import { turnChrome } from "./model/follow";
 import { useAgentSession } from "./orchestra/session-context";
 import { CopyIconButton, IconButton } from "./parts/copy";
 import { formatDuration } from "./parts/format";
@@ -25,6 +27,8 @@ import { useAgentUI, type ActivityMode } from "./tool/context";
 export interface UserMessageProps {
   message: AgentMessage;
   onEdit?: (message: AgentMessage) => void;
+  /** 操作条里追加的按钮 (排在复制, 编辑后面), 建议用 IconButton */
+  actions?: React.ReactNode;
   className?: string;
 }
 
@@ -62,7 +66,7 @@ function useLongPress() {
   };
 }
 
-export const UserMessage = React.memo(function UserMessage({ message, onEdit, className }: UserMessageProps) {
+export const UserMessage = React.memo(function UserMessage({ message, onEdit, actions, className }: UserMessageProps) {
   const text = textOfParts(message.parts);
   const press = useLongPress();
   const files = message.parts.filter((p): p is Extract<AgentPart, { type: "file" }> => p.type === "file");
@@ -91,6 +95,7 @@ export const UserMessage = React.memo(function UserMessage({ message, onEdit, cl
             <Pencil />
           </IconButton>
         )}
+        {actions}
       </div>
     </div>
   );
@@ -108,6 +113,8 @@ export interface AssistantMessageProps {
   showMeta?: boolean;
   /** 结束后整轮过程默认折起 (MessageList 给更早的轮次设上) */
   defaultFolded?: boolean;
+  /** 只留外层轮次头: 结束的轮里活动分组不再写 "已处理 N 秒", 有轮次头时底部不再出 "已停止", 正文已有错误时底部不再出 "这一轮出错了" (默认 false) */
+  singleTitle?: boolean;
   className?: string;
 }
 
@@ -131,7 +138,7 @@ function TurnHeader({ message, calls, agents, folded, onToggle }: { message: Age
   );
 }
 
-export const AssistantMessage = React.memo(function AssistantMessage({ message, mode, onRetry, actions, showMeta = true, defaultFolded = false, className }: AssistantMessageProps) {
+export const AssistantMessage = React.memo(function AssistantMessage({ message, mode, onRetry, actions, showMeta = true, defaultFolded = false, singleTitle = false, className }: AssistantMessageProps) {
   const { agents } = useAgentSession();
   const streaming = message.status === "streaming";
   const last = message.parts[message.parts.length - 1];
@@ -140,18 +147,18 @@ export const AssistantMessage = React.memo(function AssistantMessage({ message, 
   const owner = message.agentId ? agents.nodes[message.agentId] : undefined;
   const text = textOfParts(message.parts);
   const calls = message.parts.filter((p) => p.type === "tool").length;
-  const process = calls > 0 || message.parts.some((p) => p.type === "reasoning");
+  const chrome = turnChrome(message, singleTitle);
   const spawned = React.useMemo(() => (agents.order.length ? dispatchedAgents(agents, message.id, message.parts.flatMap((p) => (p.type === "tool" ? [p.id] : []))).length : 0), [agents, message.id, message.parts]);
   const [touched, setTouched] = React.useState<boolean | null>(null);
-  const foldable = !streaming && process;
+  const foldable = chrome.header;
   const folded = foldable && (touched ?? defaultFolded);
   return (
     <div data-slot="assistant-message" data-status={message.status} data-folded={folded || undefined} className={cn("group/msg flex min-w-0 flex-col gap-1", className)}>
       {foldable && <TurnHeader message={message} calls={calls} agents={spawned} folded={folded} onToggle={() => setTouched(!folded)} />}
-      <AgentParts parts={message.parts} streaming={streaming} mode={mode} messageId={message.id} ownerAgentId={message.agentId} folded={folded} />
+      <AgentParts parts={message.parts} streaming={streaming} mode={mode} messageId={message.id} ownerAgentId={message.agentId} folded={folded} groupElapsed={chrome.groupElapsed} />
       {idle && <WorkingIndicator startedAt={message.startedAt} label={owner?.summary ?? "工作中"} />}
-      {message.status === "error" && <Notice kind="error" text="这一轮出错了" detail={message.error} />}
-      {message.status === "stopped" && <Notice kind="stopped" text="已停止" />}
+      {chrome.errorNotice && <Notice kind="error" text="这一轮出错了" detail={message.error} />}
+      {chrome.stoppedNotice && <Notice kind="stopped" text="已停止" />}
       {!streaming && (
         <div className="flex min-h-7 items-center gap-0.5 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/msg:opacity-100 focus-within:opacity-100 group-last/item:opacity-100 [@media(hover:none)]:opacity-100">
           {text && <CopyIconButton text={text} />}
@@ -181,6 +188,10 @@ export interface MessageListProps {
   mode?: ActivityMode;
   onRetry?: (message: AgentMessage) => void;
   onEdit?: (message: AgentMessage) => void;
+  /** 每条用户消息操作条里追加的按钮 (排在复制, 编辑后面); 返回 null 就不加 */
+  userActions?: (message: AgentMessage) => React.ReactNode;
+  /** 助手消息只留外层轮次头 (见 AssistantMessage.singleTitle) */
+  singleTitle?: boolean;
   /** 空会话时显示 */
   empty?: React.ReactNode;
   className?: string;
@@ -190,7 +201,7 @@ export interface MessageListProps {
  * 整段渲染. 长会话的老消息用 content-visibility 跳过布局和绘制, 滚到附近才算.
  * AgentProvider 给了 agents 时只渲染主线程 (子 Agent 自己的消息去掉); 最后一轮之前的助手消息默认折起过程.
  */
-export function MessageList({ messages: all, mode, onRetry, onEdit, empty, className }: MessageListProps) {
+export function MessageList({ messages: all, mode, onRetry, onEdit, userActions, singleTitle, empty, className }: MessageListProps) {
   const { agents } = useAgentSession();
   // 完成后自动收起关掉时, 之前的轮也不折
   const { display } = useAgentUI();
@@ -205,7 +216,13 @@ export function MessageList({ messages: all, mode, onRetry, onEdit, empty, class
         const style = far ? ({ contentVisibility: "auto", containIntrinsicSize: "auto 240px" } as React.CSSProperties) : undefined;
         return (
           <div key={m.id} style={style} className="group/item min-w-0">
-            {m.role === "user" ? <UserMessage message={m} onEdit={onEdit} /> : m.role === "system" ? <Notice kind="info" text={textOfParts(m.parts)} /> : <AssistantMessage message={m} mode={mode} onRetry={onRetry} defaultFolded={display?.collapseWhenDone !== false && i < lastUser} />}
+            {m.role === "user" ? (
+              <UserMessage message={m} onEdit={onEdit} actions={userActions?.(m)} />
+            ) : m.role === "system" ? (
+              <Notice kind="info" text={textOfParts(m.parts)} />
+            ) : (
+              <AssistantMessage message={m} mode={mode} onRetry={onRetry} singleTitle={singleTitle} defaultFolded={display?.collapseWhenDone !== false && i < lastUser} />
+            )}
           </div>
         );
       })}

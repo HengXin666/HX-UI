@@ -17,25 +17,27 @@ export const agentConversation: DocEntry = {
   bleed: true,
   stageHeight: 820,
   remountOnChange: false,
-  defaults: { speed: 1, mode: "grouped", orchestraView: "graph", codeTheme: "dark" },
-  componentDefaults: { mode: "grouped", orchestraView: "graph", codeTheme: "dark" },
+  defaults: { speed: 1, mode: "grouped", orchestraView: "graph", codeTheme: "dark", singleTitle: true },
+  componentDefaults: { mode: "grouped", orchestraView: "graph", codeTheme: "dark", singleTitle: false },
   demoOnly: ["speed"],
   presets: [
-    { label: "分组", values: { speed: 1, mode: "grouped", orchestraView: "graph", codeTheme: "dark" } },
-    { label: "泳道", values: { speed: 1, mode: "grouped", orchestraView: "lanes", codeTheme: "dark" } },
-    { label: "逐条", values: { speed: 1, mode: "flat", orchestraView: "graph", codeTheme: "dark" } },
-    { label: "只看结论", values: { speed: 2, mode: "zen", orchestraView: "cards", codeTheme: "dark" } },
+    { label: "分组", values: { speed: 1, mode: "grouped", orchestraView: "graph", codeTheme: "dark", singleTitle: true } },
+    { label: "泳道", values: { speed: 1, mode: "grouped", orchestraView: "lanes", codeTheme: "dark", singleTitle: true } },
+    { label: "逐条", values: { speed: 1, mode: "flat", orchestraView: "graph", codeTheme: "dark", singleTitle: true } },
+    { label: "只看结论", values: { speed: 2, mode: "zen", orchestraView: "cards", codeTheme: "dark", singleTitle: true } },
   ],
   controls: [
     { type: "number", key: "speed", label: "倍速", min: 0.25, max: 4, step: 0.25, unit: "x" },
     { type: "select", key: "mode", label: "显示模式", options: [{ value: "grouped", label: "分组" }, { value: "flat", label: "逐条" }, { value: "hide-success", label: "隐藏成功的" }, { value: "zen", label: "只看结论" }] },
     { type: "select", key: "orchestraView", label: "编排框视图", options: [{ value: "graph", label: "关系图" }, { value: "lanes", label: "泳道" }, { value: "cards", label: "卡片墙" }] },
+    { type: "toggle", key: "singleTitle", label: "每轮只留轮次头" },
     { type: "select", key: "codeTheme", label: "代码配色", options: [{ value: "dark", label: "One Dark Pro" }, { value: "auto", label: "跟随亮暗" }] },
   ],
   usage: (v) => `import {
-  AgentContextView, AgentModelPicker, AgentProvider, AgentSwitcher, AgentThread, Conversation, EffortControl,
+  AgentContextView, AgentModelPicker, AgentProvider, AgentSwitcher, AgentThread, Conversation, EffortControl, IconButton,
   MessageList, OrchestraDock, PlanPanel, PromptInput, SessionMeter, SubagentConversation, effortsOf, findModel, useAgentStream,
 } from "@hx/ui/agent";
+import { Quote } from "lucide-react";
 
 export function Chat() {
   const { messages, agents, push, busy } = useAgentStream();
@@ -43,6 +45,8 @@ export function Chat() {
   const [viewing, setViewing] = useState<string | null>(null); // 顶栏切过去的子 Agent (null = 主 Agent)
   const [model, setModel] = useState({ client: "claude-code", model: "opus", effort: "high" });
   const [view, setView] = useState<"chat" | "context">("chat");
+  // 最后一条用户消息变了 (发出新消息) 就回到底部; 离底 96px 以内都算在底部
+  const lastUserId = [...messages].reverse().find((m) => m.role === "user")?.id;
   const levels = effortsOf(findModel(CLIENTS, model.client, model.model).model); // 当前模型支持的推理档位
   // 后端事件 (SSE / WebSocket) 转成 AgentEvent 推进来:
   //   文字 / 工具: text-delta, tool-start, tool-args-delta, tool-output-delta, tool-result ...
@@ -68,6 +72,8 @@ export function Chat() {
         <SubagentConversation agentId={viewing} onBack={() => setViewing(null)} />
       ) : (
         <Conversation
+          followEnd={lastUserId}
+          endBand={96}
           overlay={<OrchestraDock />}
           footer={
             <>
@@ -80,7 +86,10 @@ export function Chat() {
           }
         >
           {/* 派出子 Agent 的消息里自动出现编排框 (可弹出到 OrchestraDock); 待办调用只留一行变更, 完整计划在 PlanPanel */}
-          <MessageList messages={messages} />
+          <MessageList
+            messages={messages}${v.singleTitle ? "\n            singleTitle" : ""}
+            userActions={(m) => <IconButton label="引用" onClick={() => quote(m)}><Quote /></IconButton>}
+          />
         </Conversation>
       )}
       {open && <AgentThread agentId={open} onClose={() => setOpen(null)} />}
@@ -89,6 +98,10 @@ export function Chat() {
 }
 `,
   props: [
+    { name: "Conversation.followEnd", type: "React.Key | null", description: "变了就回到底部并恢复跟随（首次挂载不算）。传最后一条用户消息的 id：发出新消息时不管翻到哪都回到最新。" },
+    { name: "Conversation.endBand", type: "number", default: "48", description: "离底部多少像素以内算「在底部」：这一段内继续跟随、不出「回到最新」；只有往上滚并离开这一段才松开。滚动区本身变矮（输入区上方出审批卡、状态条）时也贴底。" },
+    { name: "MessageList.userActions", type: "(message) => ReactNode", description: "每条用户消息操作条里追加的按钮（排在复制、编辑后面），建议用 IconButton；UserMessage 对应的是 actions。" },
+    { name: "MessageList.singleTitle", type: "boolean", default: "false", description: "每轮只留外层轮次头（已处理 1 分 05 秒 · 12 次调用）：结束的轮里活动分组标题改成动作摘要、不再写用时；有轮次头时底部不再出「已停止」；正文已有错误原文时底部不再出「这一轮出错了」。AssistantMessage 上同名。" },
     { name: "useAgentStream()", type: "{ messages, agents, push, flush, reset, busy }", description: "事件 -> 消息快照与 Agent 树，按帧合批。事件见 AgentEvent；用量事件 usage / usage-delta，子 Agent 事件 agent-spawn / agent-status / agent-handoff / agent-message。" },
     { name: "AgentProvider.agents / messages", type: "AgentTree / AgentMessage[]", description: "给了才在会话里渲染编排框；messages 是全部消息（含子 Agent 自己的），编排框的泳道 / 卡片与子 Agent 轨迹从这里取。MessageList 只渲染主线程。" },
     { name: "AgentProvider.onOpenAgent / openAgentId", type: "(id | null) => void / string | null", description: "点编排框里的子 Agent；配合 AgentThread 在侧栏看它的只读轨迹。不给就只在框内选中。" },

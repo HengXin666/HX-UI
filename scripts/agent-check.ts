@@ -1,7 +1,7 @@
 /**
  * Agent 拓展包的逻辑自检.  Run: node scripts/agent-check.ts   (Node 22.18+, 直接跑 TS)
  * 只测纯逻辑 (档位样式的单调分级, 实时上下文与累计 tokens 的分开标签, 上下文构成 / 演变 / 事件, 推理强度升降档, 渐变档位条的吸附 / 键盘 / 强度, 累计与本次请求的缓存命中率, planCalls=hidden 的过滤, 计划树 / 待办派生, 按 Agent 区分的速率, 模型与推理强度选择, 围栏 meta, 组合代码块切块, 部分 JSON, 事件 reducer, 多 Agent 树与选择器, 实时用量 / 速率, 会话编排块的范围, 轨迹账本,
- * diff, ANSI, 活动摘要 / 分段, AI SDK 适配, 工具数据提取).
+ * diff, ANSI, 活动摘要 / 分段, AI SDK 适配, 工具数据提取, 会话贴底跟随 (底部容差, 滚动区变矮), 轮次标题去重).
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
 import assert from "node:assert/strict";
@@ -40,6 +40,7 @@ const todos = await import("../src/agent/model/todos.ts");
 const models = await import("../src/agent/model/models.ts");
 const planIndex = await import("../src/agent/model/plan-index.ts");
 const ctx = await import("../src/agent/model/context.ts");
+const follow = await import("../src/agent/model/follow.ts");
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -903,6 +904,57 @@ await check("实时上下文与累计 tokens 分开: 累计只增, 上下文随�
   assert.equal(l.context?.percent, 20, "压缩后上下文回落");
   assert.equal(l.totalTokens, before, "累计不随压缩变");
   assert.equal(usage.usageLabels({ inputTokens: 10 }).context, undefined, "不知道窗口时没有上下文标签");
+});
+
+await check("贴底跟随: 底部容差内算在底部, 往上滚离开容差才松开, 回到容差内重新跟随", () => {
+  const at = (top: number, height = 2000, client = 500) => ({ scrollHeight: height, scrollTop: top, clientHeight: client });
+  assert.equal(follow.endGap(at(1500)), 0);
+  assert.equal(follow.endGap(at(1600)), 0, "过滚不出负数");
+  assert.equal(follow.STICK_THRESHOLD, 48);
+  assert.ok(follow.atEnd(at(1460)), "离底 40 在默认 48 以内");
+  assert.ok(!follow.atEnd(at(1400)), "离底 100 不在默认容差内");
+  assert.ok(follow.atEnd(at(1410), 96), "endBand=96 时离底 90 算在底部");
+  // 往上滚但仍在容差内: 保持原状态 (跟随中不松开)
+  assert.equal(follow.followAfterScroll(true, at(1470), 1500, 48), true);
+  // 往上滚离开容差: 松开
+  assert.equal(follow.followAfterScroll(true, at(1300), 1500, 48), false);
+  // 流式长高造成的离底 (scrollTop 没变小): 不松开
+  assert.equal(follow.followAfterScroll(true, at(1500, 2600), 1500, 48), true);
+  // 松开后往下滚回容差内: 重新跟随
+  assert.equal(follow.followAfterScroll(false, at(1480), 1300, 48), true);
+  // 松开后往下滚但还没到容差: 保持松开
+  assert.equal(follow.followAfterScroll(false, at(1350), 1300, 48), false);
+  // 滚轮已松开, 随后在容差内的那次向上 scroll 事件不把跟随抢回来
+  assert.equal(follow.followAfterScroll(false, at(1480), 1500, 48), false);
+  // 容差放宽: 离底 90 往上滚也不松开
+  assert.equal(follow.followAfterScroll(true, at(1410), 1500, 96), true);
+});
+
+await check("贴底跟随: 滚动区变矮 (输入区上方出审批卡) 与内容长高都拉到底, 没在跟随时不动", () => {
+  // 滚动区从 500 变成 380: scrollTop 不变, 离底 120
+  const shrunk = { scrollHeight: 2000, scrollTop: 1500, clientHeight: 380 };
+  assert.equal(follow.shouldPin(true, shrunk), true);
+  assert.equal(follow.shouldPin(false, shrunk), false);
+  assert.equal(follow.shouldPin(true, { scrollHeight: 2400, scrollTop: 1500, clientHeight: 500 }), true, "内容长高");
+  assert.equal(follow.shouldPin(true, { scrollHeight: 2000, scrollTop: 1500, clientHeight: 500 }), false, "已在底部不重复设");
+});
+
+await check("轮次标题去重 (singleTitle): 只留外层轮次头", () => {
+  const tool = { type: "tool", id: "t", call: { id: "t", name: "bash", status: "success" } } as never;
+  const errNote = { type: "notice", id: "n", kind: "error", text: "接口 500" } as never;
+  // 默认: 与原来一致
+  assert.deepEqual(follow.turnChrome({ status: "stopped", parts: [tool] }), { header: true, groupElapsed: true, stoppedNotice: true, errorNotice: false });
+  assert.deepEqual(follow.turnChrome({ status: "error", parts: [tool, errNote] }), { header: true, groupElapsed: true, stoppedNotice: false, errorNotice: true });
+  // singleTitle: 有轮次头 -> 底部 "已停止" 不出, 分组不写用时
+  assert.deepEqual(follow.turnChrome({ status: "stopped", parts: [tool] }, true), { header: true, groupElapsed: false, stoppedNotice: false, errorNotice: false });
+  // 没有过程 (只有正文) 就没有轮次头, "已停止" 照常显示
+  const text = { type: "text", id: "x", text: "好的" } as never;
+  assert.equal(follow.turnChrome({ status: "stopped", parts: [text] }, true).stoppedNotice, true);
+  // 正文里已有带原文的错误: 底部不带原因的 "这一轮出错了" 不出; 没有时照常出
+  assert.equal(follow.turnChrome({ status: "error", parts: [tool, errNote] }, true).errorNotice, false);
+  assert.equal(follow.turnChrome({ status: "error", parts: [tool] }, true).errorNotice, true);
+  // 生成中: 没有轮次头, 分组标题照常 (正在运行 / 已处理)
+  assert.deepEqual(follow.turnChrome({ status: "streaming", parts: [tool] }, true), { header: false, groupElapsed: true, stoppedNotice: false, errorNotice: false });
 });
 
 console.log(`\nagent-check: ${passed} 项通过`);

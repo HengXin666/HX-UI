@@ -9,6 +9,7 @@ export default function AgentConversationDemo({ values, onEvent }: DemoProps) {
       mode={values.mode as ActivityMode}
       codeTheme={values.codeTheme as CodeTheme}
       orchestraView={values.orchestraView as OrchestraView}
+      singleTitle={values.singleTitle !== false}
       onEvent={onEvent}
     />
   );
