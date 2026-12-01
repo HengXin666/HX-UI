@@ -52,6 +52,7 @@ export function Answer({ text, generating }: { text: string; generating: boolean
     { name: "plugins", type: "{ math?, cjk? }", description: "Streamdown 插件：$$ 公式（@hx/ui/agent/math 的 math）、中日韩标点。" },
     { name: "codeTheme", type: '"dark" | "auto"', default: '"dark"', description: "代码配色：dark 不论亮暗都是 One Dark Pro 面板；auto 亮色 One Light。" },
     { name: "codeCollapse", type: "number", default: "0", description: "代码块超过多少行折叠；围栏里写 collapse=N 优先。" },
+    { name: "resolveLink", type: "(href) => string | null", description: "把相对链接（page.md, ../a.md）和锚点改写成真正的地址，例如 wiki 页面路由；返回空值保持原样。只接受站内地址或 http(s) / mailto。" },
     { name: "onLinkClick", type: "(href, e) => boolean | void", description: "链接点击，返回 true 阻止默认跳转（例如把文件路径交给编辑器打开）。" },
     { name: "size", type: '"base" | "sm"', default: '"base"', description: "sm 是紧凑排版，思考过程和工具输出里用。" },
   ],

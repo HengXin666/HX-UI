@@ -5,6 +5,7 @@
  */
 // 流式 Markdown 与代码块
 export { Markdown, type MarkdownProps } from "./markdown/markdown";
+export { isRelativeHref, safeResolved, type LinkResolver } from "./markdown/links";
 export type { FenceRenderer, FenceRendererProps, FenceRenderers } from "./markdown/context";
 export { parseFence, splitInfo, normalizeLang, LANG_ALIAS, type FenceMeta } from "./markdown/fence";
 export { CodeBlock, type CodeBlockProps, type CodeTheme } from "./code/code-block";
@@ -16,7 +17,7 @@ export { DiagramFrame, type DiagramFrameProps } from "./parts/diagram-frame";
 // 过程: 思考, 工具调用, 活动分组
 export { Reasoning, type ReasoningProps } from "./reasoning";
 export { ToolCall, type ToolCallProps } from "./tool/tool-call";
-export { DiffView, DiffStat } from "./tool/diff-view";
+export { DiffView, DiffStat, type DiffViewProps } from "./tool/diff-view";
 export { TerminalOutput, type TerminalOutputProps } from "./tool/terminal-output";
 export {
   defaultToolViews,

@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 import { LiveDot } from "@/effects/live-dot"
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-brand/70 focus-visible:ring-[3px] focus-visible:ring-brand/20 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
@@ -18,6 +18,11 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        brand: "bg-brand text-brand-foreground [a&]:hover:bg-brand/90",
+        soft: "bg-brand-soft text-brand dark:text-foreground [a&]:hover:bg-brand/20",
+        success: "bg-success/12 text-success dark:bg-success/18",
+        warning: "bg-warning/15 text-[color-mix(in_oklch,var(--warning)_65%,var(--foreground))] dark:text-warning",
+        info: "bg-info/12 text-info dark:bg-info/18",
       },
     },
     defaultVariants: {
@@ -51,8 +56,15 @@ function Badge({
       className={cn(badgeVariants({ variant }), className)}
       {...props}
     >
-      {dot && !asChild && <LiveDot tone={dot} live={live} className="size-1.5 [&>span]:size-1.5" />}
-      {children}
+      {/* asChild 时 Slot 只接受一个子元素, 状态点不渲染 */}
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {dot && <LiveDot tone={dot} live={live} className="size-1.5 [&>span]:size-1.5" />}
+          {children}
+        </>
+      )}
     </Comp>
   )
 }

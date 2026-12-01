@@ -16,6 +16,7 @@ import type { CodeTheme } from "../code/code-block";
 import { MarkdownSettingsContext, type FenceRenderers, type MarkdownSettings } from "./context";
 import { markdownComponents } from "./elements";
 import { CODE_GROUP_TAG, parseBlocksWithGroups, remarkCodeGroups } from "./groups";
+import { rehypeWithLinks, type LinkResolver } from "./links";
 
 export interface MarkdownProps {
   children: string;
@@ -33,6 +34,11 @@ export interface MarkdownProps {
   codeCollapse?: number;
   /** 代码块内容区最大高度 (px) */
   codeMaxHeight?: number;
+  /**
+   * 相对链接 ("page.md", "../a/b.md") 与锚点 ("#id") 改写成真正的地址, 例如 wiki 页面路由; 返回空值保持原样.
+   * 不给时相对链接原样保留 (不再显示 [blocked]); 结果只接受站内地址或 http(s) / mailto
+   */
+  resolveLink?: LinkResolver;
   /** 链接点击 (例如把文件路径交给编辑器打开); 返回 true 阻止默认跳转 */
   onLinkClick?: MarkdownSettings["onLinkClick"];
   /** 覆盖某些元素的渲染 */
@@ -60,6 +66,7 @@ export const Markdown = React.memo(function Markdown({
   codeCollapse = 0,
   codeMaxHeight,
   onLinkClick,
+  resolveLink,
   components,
   remarkPlugins,
   size = "base",
@@ -68,6 +75,7 @@ export const Markdown = React.memo(function Markdown({
   const settings = React.useMemo<MarkdownSettings>(() => ({ fences: fences ?? {}, codeTheme, codeCollapse, codeMaxHeight, onLinkClick }), [fences, codeTheme, codeCollapse, codeMaxHeight, onLinkClick]);
   const comps = React.useMemo(() => (components ? { ...markdownComponents, ...components } : markdownComponents), [components]);
   const remark = React.useMemo(() => (remarkPlugins?.length ? [...REMARK, ...remarkPlugins] : REMARK), [remarkPlugins]);
+  const rehype = React.useMemo(() => rehypeWithLinks(resolveLink), [resolveLink]);
   const animate = animated ?? streaming;
   return (
     <MarkdownSettingsContext.Provider value={settings}>
@@ -77,6 +85,7 @@ export const Markdown = React.memo(function Markdown({
         parseIncompleteMarkdown
         parseMarkdownIntoBlocksFn={parseBlocksWithGroups}
         remarkPlugins={remark}
+        rehypePlugins={rehype}
         allowedTags={ALLOWED}
         components={comps}
         plugins={plugins}

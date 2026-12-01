@@ -4,13 +4,13 @@ import { cn } from "@/lib/utils"
 import { Progress as ProgressPrimitive } from "radix-ui"
 
 const TONE = {
-  default: "bg-primary",
+  default: "bg-brand",
   success: "bg-success",
   warning: "bg-warning",
   destructive: "bg-destructive",
 } as const
 
-const track = cva("relative w-full overflow-hidden rounded-full bg-primary/15", {
+const track = cva("relative w-full overflow-hidden rounded-full bg-brand/15", {
   variants: { size: { sm: "h-1", default: "h-2", lg: "h-3" } },
   defaultVariants: { size: "default" },
 })

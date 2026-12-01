@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-brand/70 focus-visible:ring-[3px] focus-visible:ring-brand/20 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -18,6 +18,10 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // 强调色实底: 工具型界面的主按钮, 不用近黑的 primary
+        brand: "bg-brand text-brand-foreground shadow-xs hover:bg-brand/90 active:bg-brand/85",
+        // 强调色淡底: 选中态, 次要强调
+        soft: "bg-brand-soft text-brand hover:bg-brand/20 dark:text-foreground",
         // 主 CTA: 品牌色底 + 一道光扫过 (hx-btn-shimmer, 只动 transform) + 按压微缩. 一页最多一两个
         shimmer:
           "hx-btn-shimmer relative overflow-hidden bg-brand text-brand-foreground shadow-[0_8px_24px_-8px_var(--brand)] hover:shadow-[0_12px_32px_-8px_var(--brand)] active:scale-[0.97] focus-visible:ring-brand/40",

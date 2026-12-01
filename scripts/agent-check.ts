@@ -964,4 +964,27 @@ await check("轮次标题去重 (singleTitle): 只留外层轮次头", () => {
   assert.deepEqual(follow.turnChrome({ status: "streaming", parts: [tool] }, true), { header: false, groupElapsed: true, stoppedNotice: false, errorNotice: false });
 });
 
+await check("markdown 链接: 相对 / 锚点链接放行并可改写, 协议链接仍经 harden", async () => {
+  const links = await import("../src/agent/markdown/links.ts");
+  assert.equal(links.isRelativeHref("page.md"), true);
+  assert.equal(links.isRelativeHref("../a/b.md#x"), true);
+  assert.equal(links.isRelativeHref("#top"), true);
+  assert.equal(links.isRelativeHref("javascript:alert(1)"), false);
+  assert.equal(links.isRelativeHref("//evil.example/x"), false);
+  assert.equal(links.safeResolved("/wiki/hx/page"), "/wiki/hx/page");
+  assert.equal(links.safeResolved("https://a.example/"), "https://a.example/");
+  assert.equal(links.safeResolved("javascript:alert(1)"), null);
+  const a = (href: string) => ({ type: "element", tagName: "a", properties: { href }, children: [{ type: "text", value: href }] });
+  const run = (resolve?: (h: string) => string | null) => {
+    const tree = { type: "root", children: [a("page.md"), a("#sec"), a("https://ok.example/"), a("javascript:alert(1)"), a("../x.md")] };
+    const entry = links.rehypeWithLinks(resolve).find((p) => Array.isArray(p) && (p[1] as { harden?: unknown })?.harden) as unknown as [(o: unknown) => (t: unknown) => void, unknown];
+    entry[0](entry[1])(tree);
+    return tree.children.map((n) => (n as { tagName: string; properties: { href?: string } }).tagName === "a" ? (n as { properties: { href: string } }).properties.href : "blocked");
+  };
+  assert.deepEqual(run(), ["page.md", "#sec", "https://ok.example/", "blocked", "../x.md"]);
+  assert.deepEqual(run((h) => (h.endsWith(".md") ? "/wiki/" + h.replace(/^\.\.\//, "") : null)), ["/wiki/page.md", "#sec", "https://ok.example/", "blocked", "/wiki/x.md"]);
+  // 改写成危险协议时丢弃改写结果, 保留原相对地址
+  assert.deepEqual(run(() => "javascript:alert(1)").slice(0, 1), ["page.md"]);
+});
+
 console.log(`\nagent-check: ${passed} 项通过`);

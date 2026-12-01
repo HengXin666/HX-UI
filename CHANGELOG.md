@@ -4,6 +4,36 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.16.0
+
+原生观感收尾 (表单控件, 表格, 快捷键, 命令面板的强调色与交互态), 工具型界面的几块基础件, Markdown 相对链接不再显示 [blocked], DiffView 语法高亮. 组件 API 全部向后兼容, 只新增属性与变体.
+
+### 新增
+
+- `Tag` (`@hx/ui/ui/tag`): 列表行里的短标签, `tone` 六种语义色调, `variant` soft / outline / solid, `dot`, `mono`
+- `Toolbar` / `ToolbarTitle` / `ToolbarGroup` / `ToolbarSeparator` / `ToolbarSpacer` (`@hx/ui/ui/toolbar`): 面板顶栏, role="toolbar", 左右方向键移动焦点
+- `StatusBar` / `StatusBarItem` / `StatusBarSpacer` / `StatusBarSeparator` (`@hx/ui/ui/status-bar`): 窗口顶部或底部的状态细栏
+- `ActivityBar` / `ActivityBarItem` / `ActivityBarSpacer` (`@hx/ui/ui/activity-bar`): 左侧图标导航列, 选中竖条用强调色, 计数角标, 上下方向键
+- `RelativeTime` (`@hx/ui/ui/relative-time`): 相对时间, 悬停显示带偏移的 ISO 8601; 纯函数 `formatRelative`, `toLocalIso`
+- `Button` 的 `brand` (强调色实底) 与 `soft` (强调色淡底) 变体; `Badge` 的 `brand`, `soft`, `success`, `warning`, `info` 变体
+- `Markdown` 的 `resolveLink(href)`: 把相对链接和锚点改写成真正的地址 (例如路由), 结果只接受站内地址或 http(s) / mailto; `isRelativeHref`, `safeResolved` 从 `@hx/ui/agent` 导出
+- `CommandDialog` 的 `commandProps`: 传给内部 Command 的属性 (自定义 filter, shouldFilter, loop)
+- `DiffView` 的 `lang` (Shiki 语法高亮), `theme` ("dark" / "auto"), `wrap`; 增删行左侧加色条, hunk 行加底色
+
+### 变更
+
+- 表单控件 (Input, Textarea, SelectTrigger, Checkbox, RadioGroup, Switch, Slider, Toggle, Tabs, Button, Badge) 的 focus-visible 光环改用强调色; 输入类控件加悬停描边, Select 打开时保持聚焦描边
+- Checkbox, RadioGroup, Switch, Slider, Progress 的选中 / 填充色从近黑的 primary 改为强调色 brand; ink 皮肤下 brand 仍是前景色, 观感不变
+- Tabs 的 line 指示条改用强调色
+- Table: 表头淡底, 小号次要字色, 单元格左右留白加大; 选中行用 brand-soft
+- Kbd: 细描边与底部内阴影, 像实体按键; 在提示气泡里去掉描边
+- Command: 选中项用 brand-soft, 空结果文字降为次要色
+
+### 修复
+
+- `Badge` / `Tag` 的 `asChild`: Slot 只收到一个子元素, 不再报 "Slot failed to slot onto its children"
+- `Markdown`: 没有协议的相对链接 (page.md, ../a/b.md) 不再被替换成 "[blocked]"; 协议链接仍经过 rehype-harden 检查
+
 ## 2.15.0
 
 会话贴底跟随, 用户消息操作位, 轮次标题去重 (来自 HX-AIOA #126, 对齐 T3 Code 的 timeline). 不传新属性时行为与原来一致, 只有贴底跟随本身更稳.
