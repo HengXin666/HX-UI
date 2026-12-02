@@ -33,6 +33,7 @@
 
 - `Badge` / `Tag` 的 `asChild`: Slot 只收到一个子元素, 不再报 "Slot failed to slot onto its children"
 - `Markdown`: 没有协议的相对链接 (page.md, ../a/b.md) 不再被替换成 "[blocked]"; 协议链接仍经过 rehype-harden 检查
+- mermaid 围栏: 亮色下节点底色不再偏粉, 淡底与描边改在 oklab 里混色
 
 ## 2.15.0
 

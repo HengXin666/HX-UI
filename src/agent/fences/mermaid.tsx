@@ -41,9 +41,10 @@ function themeVariables(dark: boolean) {
   const fg = resolveColor("var(--foreground)", dark ? "#eeeeee" : "#222222");
   const bg = resolveColor("var(--card)", dark ? "#1c1c1f" : "#ffffff");
   const muted = resolveColor("var(--muted)", dark ? "#2a2a2e" : "#f4f4f5");
-  const border = resolveColor("color-mix(in oklch, var(--foreground) 28%, var(--card))", "#888888");
+  // 用 oklab 混色: 白色卡片的 oklch 色相是 0, 在 oklch 里混会把强调色拉向粉色
+  const border = resolveColor("color-mix(in oklab, var(--foreground) 28%, var(--card))", "#888888");
   const brand = resolveColor("var(--brand)", "#6366f1");
-  const soft = resolveColor("color-mix(in oklch, var(--brand) 14%, var(--card))", muted);
+  const soft = resolveColor("color-mix(in oklab, var(--brand) 14%, var(--card))", muted);
   return {
     darkMode: dark,
     background: bg,
