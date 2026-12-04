@@ -2,7 +2,7 @@
 import * as React from "react";
 import { ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { DiffRow } from "../parts/diff";
+import type { DiffRow } from "@/lib/code/diff";
 
 export interface DiffViewProps {
   rows: DiffRow[];

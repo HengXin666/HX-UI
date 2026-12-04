@@ -4,7 +4,7 @@
  */
 import { Bot, FilePen, FilePlus2, FileText, Globe, Image as ImageIcon, ListTodo, MessageCircleQuestion, Search, SquareTerminal, Wrench } from "lucide-react";
 import { StatusPill } from "../../parts/disclosure";
-import { countDiff } from "../../parts/diff";
+import { countDiff } from "@/lib/code/diff";
 import { formatBytes } from "../../parts/format";
 import { basename, COMMAND_KEYS, DESC_KEYS, firstLine, num, PATH_KEYS, QUERY_KEYS, shortPath, str, URL_KEYS } from "../args";
 import type { ToolView, ToolViews } from "../context";

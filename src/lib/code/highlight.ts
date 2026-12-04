@@ -112,3 +112,15 @@ export async function highlight(code: string, lang: string, themes: CodeThemePai
 export function preloadHighlighter(themes: CodeThemePair = ONE_DARK, langs: string[] = []): void {
   void getCore().then((h) => Promise.all([ensureTheme(h, themes.light), ensureTheme(h, themes.dark), ...langs.map((l) => ensureLang(h, l))]));
 }
+
+/**
+ * 新文本每行对应旧文本的哪一行 (-1 = 改过或新来的): 开头对齐与结尾对齐两头复用,
+ * 流式追加只动末尾, 编辑中间插删行时后面的行也能接着用上次的高亮.
+ */
+export function alignLines(prev: readonly string[], next: readonly string[]): number[] {
+  let head = 0;
+  while (head < next.length && head < prev.length && prev[head] === next[head]) head++;
+  let tail = 0;
+  while (tail < next.length - head && tail < prev.length - head && prev[prev.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
+  return next.map((_, i) => (i < head ? i : i >= next.length - tail ? prev.length - (next.length - i) : -1));
+}

@@ -9,8 +9,9 @@ import * as React from "react";
 import { ChevronsUpDown, Download, WrapText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CopyIconButton, IconButton } from "../parts/copy";
-import { ONE_AUTO, ONE_DARK, type HighlightToken } from "./highlight";
-import { useHighlight } from "./use-highlight";
+import { ONE_AUTO, ONE_DARK } from "@/lib/code/highlight";
+import { useHighlight } from "@/lib/code/use-highlight";
+import { CodeLines, lineVars } from "@/components/ui/code-lines";
 import { normalizeLang } from "../markdown/fence";
 import "../agent.css";
 
@@ -50,18 +51,6 @@ export interface CodeBlockProps {
 const EXT: Record<string, string> = { typescript: "ts", javascript: "js", tsx: "tsx", jsx: "jsx", python: "py", cpp: "cpp", c: "c", rust: "rs", go: "go", java: "java", bash: "sh", json: "json", yaml: "yaml", markdown: "md", html: "html", css: "css", csharp: "cs", kotlin: "kt", sql: "sql", svg: "svg", mermaid: "mmd" };
 const LINE_HEIGHT = 22;
 
-function Tokens({ tokens }: { tokens: HighlightToken[] }) {
-  return (
-    <>
-      {tokens.map((t, i) => (
-        <span key={i} data-tk="" style={t.style} className={cn(t.fontStyle && t.fontStyle & 1 && "italic", t.fontStyle && t.fontStyle & 2 && "font-semibold", t.fontStyle && t.fontStyle & 4 && "underline")}>
-          {t.content}
-        </span>
-      ))}
-    </>
-  );
-}
-
 export const CodeBlock = React.memo(function CodeBlock({
   code,
   language = "",
@@ -87,7 +76,6 @@ export const CodeBlock = React.memo(function CodeBlock({
   const [open, setOpen] = React.useState(false);
   const hl = React.useMemo(() => new Set(highlightLines ?? []), [highlightLines]);
   const folded = collapse > 0 && lines.length > collapse && !open && !incomplete;
-  const lnWidth = String(startLine + lines.length - 1).length;
 
   const download = () => {
     const name = filename ?? (typeof title === "string" && title.includes(".") ? title : `code.${EXT[lang] ?? "txt"}`);
@@ -141,21 +129,8 @@ export const CodeBlock = React.memo(function CodeBlock({
           aria-label={typeof title === "string" ? title : `${language || "代码"} 代码`}
         >
           <pre className={cn("m-0 py-3 font-mono leading-[22px]", wrap ? "min-w-0" : "w-max min-w-full")}>
-            <code className="block" style={{ ["--ln-w" as string]: `${lnWidth}ch` }}>
-              {lines.map((l, i) => {
-                const n = startLine + i;
-                const last = i === lines.length - 1;
-                return (
-                  <span key={i} data-hl={hl.has(n) || undefined} className="hx-code-row flex data-[hl]:bg-[var(--hx-code-hl)] data-[hl]:shadow-[inset_2px_0_0_var(--hx-code-hl-bar)]">
-                    {lineNumbers && <span aria-hidden className="w-[calc(var(--ln-w)+2rem)] shrink-0 select-none pl-4 pr-4 text-right text-[var(--hx-code-ln)] tabular">{n}</span>}
-                    <span className={cn("min-w-0 flex-1 pr-24", !lineNumbers && "pl-4", wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre")}>
-                      {l.tokens ? <Tokens tokens={l.tokens} /> : l.text}
-                      {l.text === "" && !l.tokens && "\u200b"}
-                      {last && incomplete && <span aria-hidden className="hx-caret" />}
-                    </span>
-                  </span>
-                );
-              })}
+            <code className="block" style={lineVars(lines.length, startLine)}>
+              <CodeLines lines={lines} startLine={startLine} lineNumbers={lineNumbers} highlight={hl} wrap={wrap} caret={incomplete} textClassName="pr-24" />
             </code>
           </pre>
         </div>
