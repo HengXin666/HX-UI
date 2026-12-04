@@ -170,7 +170,7 @@ for (const f of jsFiles) {
   else if (lines.some((l) => DIRECTIVE.test(l.trim()))) fail(`${f}: "use client" 不在第一行, 打包器会忽略`);
 }
 if (clientJs === 0) fail('包里一个带 "use client" 的模块都没有, build:lib 的指令补回失效了');
-for (const f of ["dist/hooks/theme.js", "dist/hooks/theme-script.js", "dist/lib/utils.js", "dist/data/charts/helpers.js", "dist/blueprint/index.js", "dist/agent/index.js", "dist/agent/code/highlight.js", "dist/agent/markdown/fence.js"]) {
+for (const f of ["dist/hooks/theme.js", "dist/hooks/theme-script.js", "dist/lib/utils.js", "dist/data/charts/helpers.js", "dist/blueprint/index.js", "dist/agent/index.js", "dist/lib/code/highlight.js", "dist/agent/markdown/fence.js"]) {
   if (has.has(f) && DIRECTIVE.test(readFileSync(join(PKG, f), "utf8").split("\n", 1)[0].trim())) fail(`${f} 应该是服务端安全的, 却带了 "use client"`);
 }
 

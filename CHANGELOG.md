@@ -4,7 +4,28 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## 2.15.0
+## 2.16.0
+
+通用代码编辑框 `CodeEditor` (来自 HX-AIOA #314 提示词页). 原来 VS Code 式的代码面板只在 Agent 拓展包的 `CodeBlock` 里, 只读; 现在抽成基础件, 能输入, 能对比. `CodeBlock` 改用同一套行渲染, 外观与行为不变.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.16.0/hx-ui-2.16.0.tgz
+```
+
+### 新增
+
+- `CodeEditor` (`@hx/ui/ui/code-editor`): 原生 textarea 透明叠在高亮层上 (光标, 选区, 输入法, 撤销都是原生的). 形态: 多行随内容长高 (`minLines` / `maxLines`), 固定高度滚动 (`height={px}`), 单行 (`multiline={false}`, 与 Input 同高, Enter 调 `onEnter`), 只读 (`readOnly`), 与原文对比 (`original` + `diff="inline" | "split"`, `diffContext` 折叠未改动行). 另有 `language` (shiki, 按需加载), `lineNumbers`, `wrap`, `highlightLines`, `tabSize` (Tab / Shift+Tab 整块缩进, Esc 后 Tab 照常移焦点), `disabled`, `aria-invalid` (放进 Field 自动带上)
+- `decorations` 与 `TEMPLATE_DECORATIONS`: 给 `{{变量}}` 与 `{{#if x}}` / `{{/if}}` / `{{else}}` 上色
+- 底色, 边框, 行号, 增删色都取 HX-UI 令牌, 亮暗跟随; 语法色亮色 One Light, 暗色 One Dark Pro
+- 文档站「编辑器 / 代码编辑框」页, 各形态都有预设
+
+### 变更
+
+- 高亮工具 (`highlight`, `useHighlight`) 与行级 diff (`diffLines` 等) 从 `src/agent` 移到 `src/lib/code`, `@hx/ui/agent` 照旧导出
+- 输入或流式中的增量高亮: 上次的高亮按开头与结尾两头对齐复用, 中间插删行时后面的行不再先变回纯文字
+
 
 会话贴底跟随, 用户消息操作位, 轮次标题去重 (来自 HX-AIOA #126, 对齐 T3 Code 的 timeline). 不传新属性时行为与原来一致, 只有贴底跟随本身更稳.
 

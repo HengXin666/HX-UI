@@ -3,7 +3,7 @@
  */
 import { normalizePlanStatus } from "../../model/todos";
 import type { ToolCallData } from "../../model/types";
-import { diffLines, parseUnifiedDiff, withContext, type DiffRow } from "../../parts/diff";
+import { diffLines, parseUnifiedDiff, withContext, type DiffRow } from "../../../lib/code/diff";
 import { arr, num, obj, PATH_KEYS, resultText, str } from "../args";
 
 export const isRunning = (c: ToolCallData) => c.status === "running" || c.status === "preparing";

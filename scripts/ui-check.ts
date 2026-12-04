@@ -1,6 +1,7 @@
 /**
  * 基础件 (src/components/ui) 的纯逻辑自检.  Run: node scripts/ui-check.ts   (Node 22.18+, 直接跑 TS)
  * 覆盖 Tree (tree-model.ts): 摊平可见行与 aria 位置, WAI-ARIA 方向键导航, 字母跳转, 展开集合, 连选, 级联勾选;
+ * 代码编辑框 (code-editor-model.ts): 装饰切段, 并排 diff 配对, Tab 缩进, 增量高亮的行对齐;
  * 展开动效 (motion/unfold.ts): 缓动与反解, 参数归一, 列表合并, 逐行关键帧规划 (自上而下揭示, 反向收起, 打断接续, 视口裁剪).
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
@@ -8,6 +9,8 @@ import assert from "node:assert/strict";
 
 const tm = await import("../src/components/ui/tree-model.ts");
 const uf = await import("../src/motion/unfold.ts");
+const ce = await import("../src/components/ui/code-editor-model.ts");
+const hlm = await import("../src/lib/code/highlight.ts");
 type Node = import("../src/components/ui/tree-model.ts").TreeNode;
 
 let passed = 0;
@@ -278,5 +281,58 @@ await check("Unfold 大量子行: 200 个孩子也封顶时长, 下方行只走�
   const span = seen[9] - seen[0];
   assert.ok(span > 40, `视口内的十行不是一闪而过 (${Math.round(span)}ms)`);
 });
+
+await check("CodeEditor 装饰: {{变量}} 与 {{#if}} 分开着色, 切开语法 token, 没高亮时整行切", () => {
+  const text = "hi {{name}}, {{#if vip}}vip{{/if}}"
+  const r = ce.decorationRanges(text, ce.TEMPLATE_DECORATIONS)
+  assert.deepEqual(r.map(([a, b]) => text.slice(a, b)), ["{{name}}", "{{#if vip}}", "{{/if}}"])
+  assert.ok(r[0][2].includes("brand") && r[1][2].includes("info") && r[2][2].includes("info"))
+  const tokens = [{ content: "hi {{na", style: { c: "1" } }, { content: "me}}, ", style: { c: "2" } }, { content: "{{#if vip}}vip{{/if}}" }]
+  const segs = ce.decorateLine(text, tokens, ce.TEMPLATE_DECORATIONS)
+  assert.equal(segs.map((x) => x.content).join(""), text, "切完拼回原文")
+  assert.deepEqual(segs.filter((x) => x.className).map((x) => x.content), ["{{na", "me}}", "{{#if vip}}", "{{/if}}"])
+  assert.deepEqual(segs[0], { content: "hi ", style: { c: "1" }, fontStyle: undefined })
+  assert.deepEqual(ce.decorateLine("a {{x}} b", null, ce.TEMPLATE_DECORATIONS).map((x) => [x.content, !!x.className]), [["a ", false], ["{{x}}", true], [" b", false]])
+  assert.deepEqual(ce.decorateLine("", null, ce.TEMPLATE_DECORATIONS), [])
+  assert.deepEqual(ce.decorationRanges("{{a}}", [{ pattern: /\{\{a\}\}/, className: "x" }]).length, 1, "没带 g 的正则也全找")
+})
+
+await check("CodeEditor 并排 diff: 连续删加配对, 多出的一边留空, 上下文两边都有", () => {
+  const rows = [
+    { kind: "ctx" as const, text: "a", oldNo: 1, newNo: 1 },
+    { kind: "del" as const, text: "b", oldNo: 2 },
+    { kind: "del" as const, text: "c", oldNo: 3 },
+    { kind: "add" as const, text: "B", newNo: 2 },
+    { kind: "hunk" as const, text: "… 3 行未改动" },
+    { kind: "add" as const, text: "z", newNo: 9 },
+  ]
+  const p = ce.pairRows(rows)
+  assert.equal(p.length, 5)
+  assert.deepEqual(p[1], { kind: "pair", left: rows[1], right: rows[3] })
+  assert.deepEqual(p[2], { kind: "pair", left: rows[2], right: undefined })
+  assert.deepEqual(p[3], { kind: "hunk", text: "… 3 行未改动" })
+  assert.deepEqual(p[4], { kind: "pair", left: undefined, right: rows[5] })
+})
+
+await check("CodeEditor Tab: 光标处插空格, 跨行整块缩进与反缩进, 选区跟着走", () => {
+  const run = (v: string, a: number, b: number, out: boolean) => {
+    const e = ce.indent(v, a, b, "  ", out)
+    return e && { value: ce.applyEdit(v, e), start: e.start, end: e.end }
+  }
+  assert.deepEqual(run("ab", 1, 1, false), { value: "a  b", start: 3, end: 3 })
+  assert.deepEqual(run("x\ny\nz", 0, 3, false), { value: "  x\n  y\nz", start: 2, end: 7 })
+  assert.deepEqual(run("  x\n y\nz", 0, 5, true), { value: "x\ny\nz", start: 0, end: 2 })
+  assert.deepEqual(run("q\n    w", 6, 6, true), { value: "q\n  w", start: 4, end: 4 }, "单行反缩进只动所在行")
+  assert.equal(run("abc", 1, 1, true), null, "没有可反缩进的")
+  assert.equal(ce.singleLine("a\nb\r\nc"), "a b c")
+})
+
+await check("增量高亮行对齐: 开头与结尾两头复用, 中间插行只让新行等高亮", () => {
+  assert.deepEqual(hlm.alignLines(["a", "b", "c"], ["a", "X", "b", "c"]), [0, -1, 1, 2])
+  assert.deepEqual(hlm.alignLines(["a", "b"], ["a", "b", "c"]), [0, 1, -1], "流式追加")
+  assert.deepEqual(hlm.alignLines(["a", "b", "c"], ["a", "c"]), [0, 2])
+  assert.deepEqual(hlm.alignLines(["x", "x"], ["x", "x", "x"]), [0, 1, -1], "重复行不重叠复用")
+  assert.deepEqual(hlm.alignLines([], ["a"]), [-1])
+})
 
 console.log(`\n${passed} checks passed`);

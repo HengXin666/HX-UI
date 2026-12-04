@@ -24,7 +24,7 @@ const { mergeGroupBlocks, parseBlocksWithGroups, remarkCodeGroups, fenceGroupOf 
 const { parsePartialJson, parsePartialArgs } = await import("../src/agent/model/partial-json.ts");
 const { reduceAgentEvents, emptyAgentState } = await import("../src/agent/model/events.ts");
 type AgentEvent = import("../src/agent/model/events.ts").AgentEvent;
-const { diffLines, withContext, countDiff, parseUnifiedDiff } = await import("../src/agent/parts/diff.ts");
+const { diffLines, withContext, countDiff, parseUnifiedDiff } = await import("../src/lib/code/diff.ts");
 const { parseAnsi, stripAnsi, collapseCarriageReturns, tailLines } = await import("../src/agent/parts/ansi.ts");
 const { summarizeActivity, rankActivity } = await import("../src/agent/model/summary.ts");
 const usage = await import("../src/agent/model/usage.ts");
