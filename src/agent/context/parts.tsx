@@ -89,13 +89,12 @@ export function CategoryLegend({ byCategory, total, hover, onHover, className }:
 /** 分段切换 (步 / 轮, 总量 / 增量) */
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
-    <span role="radiogroup" aria-label={label} className="inline-flex items-center rounded-md border bg-muted/50 p-0.5">
+    <span role="group" aria-label={label} className="inline-flex items-center rounded-md border bg-muted/50 p-0.5">
       {options.map(([v, text]) => (
         <button
           key={v}
           type="button"
-          role="radio"
-          aria-checked={value === v}
+          aria-pressed={value === v}
           onClick={() => onChange(v)}
           className={cn("h-6 rounded-[5px] px-2 text-xs transition-colors duration-150 motion-reduce:transition-none", value === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
         >

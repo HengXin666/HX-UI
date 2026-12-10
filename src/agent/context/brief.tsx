@@ -41,7 +41,7 @@ export function RequestBrief({ request: r, granularity, hover, onHover }: HoverP
         {input ? (
           <span className="flex min-w-0 items-center gap-1.5 rounded-md border px-1.5 py-0.5">
             <span className="shrink-0 rounded bg-muted px-1.5 font-mono text-xs">{input.name}</span>
-            <span className="truncate">{input.text || "工具结果"}</span>
+            <span className="truncate">{input.text || "无参数"}</span>
           </span>
         ) : (
           <span className="text-muted-foreground">只有提示与对话</span>
@@ -54,7 +54,7 @@ export function RequestBrief({ request: r, granularity, hover, onHover }: HoverP
             <span className="truncate">{response.text || "工具调用"}</span>
           </span>
         ) : (
-          <span className="text-muted-foreground">还在生成</span>
+          <span className="text-muted-foreground">{r.durationMs == null ? "还在生成" : "没有回复"}</span>
         )}
       </Row>
       <StackedBar className="mt-1" byCategory={r.byCategory} scale={r.tokens} height={10} hover={hover} onHover={onHover} />

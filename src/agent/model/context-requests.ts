@@ -60,7 +60,7 @@ function lastCall(parts: readonly AgentPart[]): RequestBrief["input"] {
  */
 export function contextRequests(messages: readonly AgentMessage[], opts: ContextOptions = {}, cache?: ContextSeriesCache): ContextRequest[] {
   const thread = contextThread(messages, opts);
-  const snaps = new Map(contextSeries(messages, opts, cache).map((s) => [`${s.messageId}@${s.at}@${s.tokens}`, s]));
+  const snaps = new Map(contextSeries(messages, opts, cache).map((s) => [`${s.messageId}@${s.at}@${s.tokens}@${s.cached}@${s.compacted}`, s]));
   const out: ContextRequest[] = [];
   let turn = 0;
   let user: string | undefined;
@@ -75,7 +75,7 @@ export function contextRequests(messages: readonly AgentMessage[], opts: Context
     }
     const samples = m.contextSamples ?? [];
     samples.forEach((s, i) => {
-      const snap = snaps.get(`${m.id}@${s.at}@${s.tokens}`);
+      const snap = snaps.get(`${m.id}@${s.at}@${s.tokens}@${s.cached}@${s.compacted}`);
       if (!snap) return;
       const next = samples[i + 1];
       const cut = s.parts ?? m.parts.length;
@@ -102,7 +102,7 @@ export function requestsByTurn(requests: readonly ContextRequest[]): ContextRequ
   for (const r of requests) {
     const last = out[out.length - 1];
     if (last && last.turn === r.turn) {
-      const ms = last.durationMs != null || r.durationMs != null ? (last.durationMs ?? 0) + (r.durationMs ?? 0) : undefined;
+      const ms = last.durationMs != null && r.durationMs != null ? last.durationMs + r.durationMs : undefined;
       out[out.length - 1] = { ...r, brief: { ...r.brief, user: r.brief.user ?? last.brief.user }, durationMs: ms };
     } else out.push({ ...r });
   }

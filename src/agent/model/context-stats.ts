@@ -30,8 +30,8 @@ export interface ContextStats {
 
 const IO_RE: [Exclude<IoKind, "user">, RegExp][] = [
   ["image", /image|screenshot|view_image/i],
-  ["write", /write|edit|patch|replace|create_file|str_replace|notebook_edit/i],
-  ["search", /grep|glob|search|find|^ls$|list_dir/i],
+  ["write", /write|edit|patch|replace|create_file|^create$|str_replace|notebook_edit/i],
+  ["search", /grep|glob|search|find|^ls$|list_dir|list_files/i],
   ["read", /read|cat|view|open|fetch/i],
 ];
 
@@ -42,8 +42,12 @@ export function ioKindOf(name: string): IoKind | undefined {
   return undefined;
 }
 
+/** 跑命令的工具 (编辑工具的 command 参数是动作名, 不算) */
+const SHELL_RE = /bash|shell|exec|terminal|command|^run|powershell|^sh$/i;
+
 /** 命令的程序名: "npx vitest run" -> "vitest", "git diff" -> "git" */
-export function commandName(call: Pick<ToolCallData, "args">): string | undefined {
+export function commandName(call: Pick<ToolCallData, "name" | "args">): string | undefined {
+  if (!SHELL_RE.test(call.name)) return undefined;
   const cmd = str(call.args, ...COMMAND_KEYS)?.trim();
   if (!cmd) return undefined;
   const words = cmd.split(/\s+/).filter((w) => !/^\w+=/.test(w) && w !== "sudo");
@@ -73,7 +77,7 @@ export function contextStats(messages: readonly AgentMessage[], opts: ContextOpt
       continue;
     }
     for (const p of m.parts) {
-      if (p.type === "text" && p.text.trim()) answers++;
+      if (p.type === "text" && p.text.trim() && m.role === "assistant") answers++;
       if (p.type !== "tool") continue;
       bump(tools, p.call.name);
       const cmd = commandName(p.call);
@@ -146,6 +150,9 @@ export interface TimingStats {
   tps: number | null;
 }
 
+/** 生成时长短于这个不算速率 (同 messageTiming) */
+const MIN_DECODE_MS = 200;
+
 const PRIORITY: TimingKey[] = ["tools", "reasoning", "ttft"];
 
 /** 一段区间里按优先级切出各段, 剩下的空隙算 "回答" */
@@ -191,18 +198,18 @@ export function timingStats(messages: readonly AgentMessage[], opts: ContextOpti
   for (const m of contextThread(messages, opts)) {
     if (m.role === "user" || m.startedAt == null) continue;
     const meter = m.meter;
-    const end = m.endedAt ?? meter?.lastTokenAt ?? m.startedAt;
-    if (end <= m.startedAt) continue;
     const spans: TimingSpan[] = [];
     if (meter?.firstTokenAt != null) {
       spans.push({ key: "ttft", start: m.startedAt, end: meter.firstTokenAt });
       counts.ttft++;
     }
     partSpans(m.parts, spans, counts);
+    const end = m.endedAt ?? spans.reduce((a, s) => Math.max(a, s.end), meter?.lastTokenAt ?? m.startedAt);
+    if (end <= m.startedAt) continue;
     strip.push(...paint(m.startedAt, end, spans));
     activeMs += end - m.startedAt;
     const out = m.usage?.outputTokens ?? meter?.streamedTokens ?? 0;
-    if (out && meter?.firstTokenAt != null && meter.lastTokenAt != null && meter.lastTokenAt > meter.firstTokenAt) {
+    if (out && meter?.firstTokenAt != null && meter.lastTokenAt != null && meter.lastTokenAt - meter.firstTokenAt >= MIN_DECODE_MS) {
       output += out;
       decodeMs += meter.lastTokenAt - meter.firstTokenAt;
     }

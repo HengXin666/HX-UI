@@ -16,18 +16,18 @@ const FILTER_AT = 8;
 
 type Against = "step" | "turn";
 
-/** 对比的基准: 最后一次请求 (上一步), 或上一轮最后一次请求 */
-function baseline(requests: readonly ContextRequest[], against: Against): ContextRequest | undefined {
+/** 对比的基准: 最后一次请求 (上一步), 或当前轮之前最后一次请求 (上一轮) */
+function baseline(requests: readonly ContextRequest[], against: Against, turn: number): ContextRequest | undefined {
   const last = requests[requests.length - 1];
   if (against === "step" || !last) return last;
-  for (let i = requests.length - 1; i >= 0; i--) if (requests[i].turn < last.turn) return requests[i];
+  for (let i = requests.length - 1; i >= 0; i--) if (requests[i].turn < turn) return requests[i];
   return undefined;
 }
 
-export function ContextBrowserCard({ breakdown: b, requests, topItems, hover, onHover }: HoverProps & { breakdown: ContextBreakdown; requests: readonly ContextRequest[]; topItems: number }) {
+export function ContextBrowserCard({ breakdown: b, requests, turn, topItems, hover, onHover }: HoverProps & { breakdown: ContextBreakdown; requests: readonly ContextRequest[]; turn: number; topItems: number }) {
   const [open, setOpen] = React.useState<ContextCategory | null>(null);
   const [against, setAgainst] = React.useState<Against>("step");
-  const base = baseline(requests, against);
+  const base = baseline(requests, against, turn);
   const groups = React.useMemo(() => {
     const m = new Map<ContextCategory, ContextItem[]>(CONTEXT_CATEGORIES.map((c) => [c, []]));
     for (const it of b.items) m.get(it.category)!.push(it);
@@ -78,7 +78,7 @@ function CategoryRow({ c, items, tokens, total, delta, open, onToggle, topItems,
         type="button"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        disabled={empty}
+        disabled={empty && !open}
         onClick={onToggle}
         onMouseEnter={() => onHover?.(c)}
         onMouseLeave={() => onHover?.(null)}
@@ -111,7 +111,7 @@ function ItemList({ items, total, topItems }: { items: readonly ContextItem[]; t
   const shown = all || needle ? hits : hits.slice(0, topItems);
   return (
     <div className="border-t px-2.5 pt-2 pb-2.5">
-      {items.length > FILTER_AT && (
+      {(items.length > FILTER_AT || q) && (
         <label className="mb-1.5 flex h-7 items-center gap-1.5 rounded-md border bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring/50">
           <Search aria-hidden className="size-3 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="按名称或对象筛选" aria-label="筛选" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />

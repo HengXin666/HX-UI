@@ -10,7 +10,7 @@ import * as React from "react";
 import { Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { flattenAgentTree, type AgentTree } from "./model/agents";
-import { CONTEXT_CATEGORIES, contextBreakdown, type ContextBreakdown, type ContextCategory, type ContextSeriesCache } from "./model/context";
+import { CONTEXT_CATEGORIES, contextBreakdown, contextThread, type ContextBreakdown, type ContextCategory, type ContextSeriesCache } from "./model/context";
 import { contextRequests } from "./model/context-requests";
 import { contextStats, timingStats, tokenStats } from "./model/context-stats";
 import type { AgentMessage } from "./model/types";
@@ -112,7 +112,7 @@ export function AgentContextView({ messages: messagesProp, agents: agentsProp, a
     return flat.length > 1 ? flat.map(({ node, depth }) => ({ node, depth, breakdown: contextBreakdown(messages, { agents, agentId: node.parentId ? node.id : undefined, contextWindow }) })) : [];
   }, [agents, messages, contextWindow]);
   const viewing = agentId ? agents.nodes[agentId] : undefined;
-  const model = [...messages].reverse().find((m) => m.model && (agentId ? m.agentId === agentId : true))?.model;
+  const model = React.useMemo(() => contextThread(messages, opts).reverse().find((m) => m.model)?.model, [messages, opts]);
   const subtitle = [viewing ? (viewing.name ?? viewing.id) : fleet.length ? "主线程" : undefined, model].filter(Boolean).join(" · ") || undefined;
 
   if (b.empty) {
@@ -138,7 +138,7 @@ export function AgentContextView({ messages: messagesProp, agents: agentsProp, a
           <CurrentContextCard breakdown={b} subtitle={subtitle} hover={hover} onHover={setHover} />
           <TimelineCard requests={requests} compactAt={b.compactAt} hover={hover} onHover={setHover} />
         </div>
-        <ContextBrowserCard breakdown={b} requests={requests} topItems={topItems} hover={hover} onHover={setHover} />
+        <ContextBrowserCard breakdown={b} requests={requests} turn={stats.turns} topItems={topItems} hover={hover} onHover={setHover} />
       </div>
     </div>
   );

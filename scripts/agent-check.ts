@@ -1087,6 +1087,8 @@ await check("上下文页: 每次请求的轮 / 步 / 耗时 / 步骤简报, 按
   assert.equal(st.io.user, 2);
   assert.deepEqual(st.tools, [{ key: "bash", count: 1 }]);
   assert.deepEqual(st.commands, [{ key: "vitest", count: 1 }], "npx 后面的程序名");
+  assert.equal(ctxStats.commandName({ name: "str_replace_based_edit_tool", args: { command: "view" } }), undefined, "编辑工具的 command 是动作名, 不算命令");
+  assert.equal(ctxReq.requestsByTurn([{ ...reqs[0], durationMs: undefined }, reqs[1]])[0].durationMs, undefined, "有一步还没结束时不给轮耗时");
   assert.deepEqual(["read_file", "edit", "grep", "todo_write", "view_image", "task"].map(ctxStats.ioKindOf), ["read", "write", "search", undefined, "image", undefined]);
   const tm = ctxStats.timingStats(s.messages);
   assert.equal(tm.activeMs, 90, "两条助手消息各自从开始到结束");

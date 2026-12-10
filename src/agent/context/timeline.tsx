@@ -59,7 +59,14 @@ export function TimelineCard({ requests: steps, compactAt, hover, onHover }: Hov
   const slots = Math.max(MIN_SLOTS, bars.length);
   const ticks = Array.from({ length: Math.round(range / step) + 1 }, (_, i) => -bottom + i * step);
   const x = (i: number) => ((i + 0.5) / slots) * 100;
-  const curve = maxDur > 0 ? bars.map((b, i) => (b.r.durationMs != null ? `${x(i)},${100 - (b.r.durationMs / maxDur) * 100}` : null)).filter(Boolean) : [];
+  // 耗时折线: 没有耗时的请求断开, 不把两头连起来
+  const curves: string[][] = [[]];
+  if (maxDur > 0)
+    bars.forEach((b, i) => {
+      if (b.r.durationMs == null) curves.push([]);
+      else curves[curves.length - 1].push(`${x(i)},${100 - (b.r.durationMs / maxDur) * 100}`);
+    });
+  const lines = curves.filter((c) => c.length > 1);
   const turns: { turn: number; from: number; to: number }[] = [];
   bars.forEach((b, i) => {
     const last = turns[turns.length - 1];
@@ -104,9 +111,11 @@ export function TimelineCard({ requests: steps, compactAt, hover, onHover }: Hov
                   <BarView key={b.r.index} bar={b} on={i === current} range={range} zero={zero} width={`${100 / slots}%`} hover={hover} onHover={onHover} onPick={() => pick(i)} />
                 ))}
               </div>
-              {curve.length > 1 && (
+              {lines.length > 0 && (
                 <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full overflow-visible">
-                  <polyline points={curve.join(" ")} fill="none" stroke="var(--muted-foreground)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+                  {lines.map((c) => (
+                    <polyline key={c[0]} points={c.join(" ")} fill="none" stroke="var(--muted-foreground)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+                  ))}
                 </svg>
               )}
             </div>

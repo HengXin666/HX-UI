@@ -115,8 +115,9 @@ export function ContextStatsCard({ stats: s, fleet, agentId, onPick, className }
                     <button
                       type="button"
                       aria-pressed={on}
+                      disabled={b.empty && !on}
                       onClick={() => onPick(id)}
-                      className={cn("flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left transition-colors duration-150 hover:bg-accent motion-reduce:transition-none", on && "bg-accent")}
+                      className={cn("flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left transition-colors duration-150 hover:bg-accent disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent motion-reduce:transition-none", on && "bg-accent")}
                       style={{ paddingLeft: 6 + depth * 12 }}
                     >
                       <StatusDot node={node} />

@@ -14,7 +14,7 @@ const LEVEL = {
 
 export function CurrentContextCard({ breakdown: b, subtitle, hover, onHover }: HoverProps & { breakdown: ContextBreakdown; subtitle?: string }) {
   const scale = b.window ?? b.total;
-  const used = b.window ? pct(b.total, b.window) : null;
+  const used = b.ratio != null ? b.ratio * 100 : null;
   return (
     <Card icon={<Gauge />} title="当前上下文" right={subtitle}>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">

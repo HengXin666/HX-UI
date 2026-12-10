@@ -299,7 +299,7 @@
 - 上下文统计: 轮次 / 请求 / 技能加载 / 回答数字块, 上下文事件 (注入 / 压缩 / 大块结果), 输入输出 · 工具调用 · 命令执行的彩色标签计数, 各 Agent (点了切过去).
 - Token 统计与耗时统计: 环形图 + 两列图例; 耗时拆成首 token / 思考 / 工具运行 / 生成回复, 下面按时间铺开的条带.
 - 上下文浏览: 此刻 (下一次请求) 的构成, 按类别折叠, 每类条数 / ≈tokens / 占比 / 与上一步或上一轮相比的增量徽标, 展开列出每项, 多于 8 项可筛选.
-- 数据: 新纯函数 `contextRequests` / `requestsByTurn` / `requestDelta` (model/context-requests.ts), `contextStats` / `tokenStats` / `timingStats` (model/context-stats.ts).
+- 数据: 新纯函数 `contextRequests` / `requestsByTurn` / `requestDelta` (model/context-requests.ts), `contextStats` / `tokenStats` / `timingStats` / `ioKindOf` / `commandName` (model/context-stats.ts), 都从 `@hx/ui/agent` 导出.
 
 ### 考虑过的其他做法
 
