@@ -18,6 +18,8 @@ const MORE: Region[] = [{ name: "西南", v: 44 }, { name: "华中", v: 73 }, { 
 export default function GaugeDemo({ values }: DemoProps) {
   const v = Number(values.value);
   const needle = values.variant === "needle";
+  // 小表盘弧粗固定 6px 左右: thickness 按宽 200 计
+  const mini = Number(values.mini ?? 96);
   const reduced = useReducedMotion();
   const [regions, setRegions] = React.useState(REGIONS);
   const rnd = React.useRef(seeded(13));
@@ -40,11 +42,11 @@ export default function GaugeDemo({ values }: DemoProps) {
           onUpdate={() => setRegions((d) => d.map((r) => ({ ...r, v: Math.max(5, Math.min(100, Math.round(r.v + (rnd.current() - 0.5) * 50))) })))}
           onReset={() => setRegions(REGIONS)}
         />
-        <ul className="grid grid-cols-3 gap-3" aria-label="各大区">
+        <ul className="grid grid-cols-3 justify-items-center gap-3" aria-label="各大区">
           <AnimatePresence initial={false} mode="popLayout">
             {regions.map((r) => (
               <m.li key={r.name} data-k={r.name} layout={!reduced} {...item} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="rounded-xl border p-2">
-                <Gauge value={r.v} size={96} thickness={12} sweep={Number(values.sweep)} variant={values.variant as "arc" | "needle"} bands={bands} format={fmt} label={r.name} />
+                <Gauge value={r.v} size={mini} thickness={Math.round(1200 / mini)} sweep={Number(values.sweep)} variant={values.variant as "arc" | "needle"} bands={bands} format={fmt} label={r.name} />
               </m.li>
             ))}
           </AnimatePresence>
