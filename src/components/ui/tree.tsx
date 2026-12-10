@@ -29,8 +29,9 @@ import {
   TREE_KEYS, TREE_MOVE_KEYS, canMoveTo, checkState, flattenVisible, indexTree, isBranch, moveByKey, moveFocus, rangeIds,
   setExpanded, textOf, toggleCascade, toggleOne, typeahead, type DropPosition, type TreeNode, type TreeRow,
 } from "@/components/ui/tree-model"
-import { CHEVRON, DropMark, Guides, ITEM_GAP, PAD, TreeCheck, TreeRenameInput, TreeSkeleton, lineKey, mergeRowProps, useIdList, type Line } from "@/components/ui/tree-parts"
+import { CHEVRON, DropMark, Guides, ITEM_GAP, PAD, ReasonTip, TreeCheck, TreeLoadError, TreeRenameInput, TreeSkeleton, lineKey, mergeRowProps, useIdList, type Line } from "@/components/ui/tree-parts"
 import { useTreeDrag } from "@/components/ui/tree-drag"
+import { useTreeLoad } from "@/components/ui/tree-load"
 import type { TreeItemState, TreeProps, TreeRowProps } from "@/components/ui/tree-types"
 
 export type { TreeNode, TreeRow, CheckState, DropPosition, TreeMoveTarget } from "@/components/ui/tree-model"
@@ -80,7 +81,7 @@ function Tree<T = unknown>({
 }: TreeProps<T>) {
   const [expandedList, setExpandedInner] = useIdList(expandedProp, defaultExpanded)
   const [selectedList, setSelectedInner] = useIdList(selectedProp, defaultSelected)
-  const [pending, setPending] = React.useState<ReadonlySet<string>>(() => new Set())
+  const { pending, failed, load } = useTreeLoad(loadChildren)
   const [focusId, setFocusId] = React.useState<string | null>(null)
   const anchor = React.useRef<string | null>(null)
   const typed = React.useRef({ text: "", at: 0 })
@@ -99,10 +100,11 @@ function Tree<T = unknown>({
   const cascade = multiple && checkboxes
   const display = React.useMemo(
     () =>
-      rows.flatMap((row): Line<T>[] =>
-        row.expanded && pending.has(row.node.id) && !row.node.children?.length ? [{ kind: "row", row }, { kind: "loading", row }] : [{ kind: "row", row }]
-      ),
-    [rows, pending]
+      rows.flatMap((row): Line<T>[] => {
+        const hint = !row.expanded || row.node.children?.length ? null : pending.has(row.node.id) ? "loading" : failed.has(row.node.id) ? "error" : null
+        return hint ? [{ kind: "row", row }, { kind: hint, row }] : [{ kind: "row", row }]
+      }),
+    [rows, pending, failed]
   )
   const unfold = useUnfold<Line<T>>(display, lineKey, animation)
 
@@ -130,22 +132,6 @@ function Tree<T = unknown>({
     const next = setExpanded(expandedList, ids, open)
     setExpandedInner(next)
     for (const id of ids) onExpandedChange?.(next, { id, expanded: open })
-  }
-
-  const load = (node: TreeNode<T>) => {
-    if (!loadChildren || !node.hasChildren || node.children?.length || pending.has(node.id)) return
-    setPending((s) => new Set(s).add(node.id))
-    const done = (ok: boolean) => {
-      setPending((s) => {
-        const next = new Set(s)
-        next.delete(node.id)
-        return next
-      })
-      if (!ok) setExpandedInner((list) => list.filter((x) => x !== node.id))
-    }
-    Promise.resolve()
-      .then(() => loadChildren(node))
-      .then(() => done(true), () => done(false))
   }
 
   const toggle = (node: TreeNode<T>, open = !expandedSet.has(node.id)) => {
@@ -283,7 +269,8 @@ function Tree<T = unknown>({
     }
     if (e.key === "Enter") {
       e.preventDefault()
-      if (row.branch) toggle(node)
+      if (row.expanded && failed.has(node.id)) load(node)
+      else if (row.branch) toggle(node)
       else {
         if (!cascade) select(node)
         if (!node.disabled) onAction?.(node)
@@ -344,9 +331,11 @@ function Tree<T = unknown>({
       {unfold.entries.map(({ key, item, exiting }) => {
         const { row } = item
         const { node, depth, branch, expanded } = row
+        const hintLeft = PAD + (depth + 1) * indent + CHEVRON + ITEM_GAP
+        if (item.kind === "error") return <TreeLoadError key={key} ref={unfold.ref(key)} reason={failed.get(node.id) ?? ""} left={hintLeft} onRetry={() => load(node)} />
         if (item.kind === "loading") {
           return (
-            <div key={key} ref={unfold.ref(key)} aria-hidden className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: PAD + (depth + 1) * indent + CHEVRON + ITEM_GAP }}>
+            <div key={key} ref={unfold.ref(key)} aria-hidden className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: hintLeft }}>
               加载中…
             </div>
           )
@@ -375,6 +364,7 @@ function Tree<T = unknown>({
           "aria-disabled": node.disabled || undefined,
           "aria-busy": busy || undefined,
           "aria-label": typeof node.label === "string" ? undefined : textOf(node),
+          "aria-description": (node.disabled && node.disabledReason) || (expanded && failed.has(node.id) ? `${failed.get(node.id)}, 按 Enter 重试` : undefined),
           tabIndex: !exiting && node.id === tabId ? 0 : -1,
           "data-state": branch ? (expanded ? "open" : "closed") : undefined,
           "data-selected": isSelected && !cascade ? "" : undefined,
@@ -404,60 +394,61 @@ function Tree<T = unknown>({
           style: { paddingLeft: PAD + depth * indent },
         }
         return (
-          <div
-            key={key}
-            ref={(el) => {
-              unfoldRef(el)
-              // 收起中的行不登记: 焦点只会落到真实的可见行上
-              if (el && !exiting) rowEls.current.set(node.id, el)
-              else rowEls.current.delete(node.id)
-            }}
-            {...mergeRowProps(own, rowProps?.(node, state))}
-          >
-            {drop && <DropMark position={drop} left={PAD + depth * indent + CHEVRON} />}
-            {lines && <Guides row={row as TreeRow<unknown>} indent={indent} />}
-            <span
-              aria-hidden
-              className={cn(
-                "grid size-5 shrink-0 place-items-center rounded text-muted-foreground",
-                branch && !node.disabled && "transition-colors duration-150 hover:text-foreground"
-              )}
-              onClick={(e) => {
-                if (!branch || node.disabled) return
-                // 箭头只开合, 不改选中
-                e.stopPropagation()
-                focusRow(node.id)
-                toggle(node)
+          <ReasonTip key={key} reason={node.disabled ? node.disabledReason : undefined}>
+            <div
+              ref={(el) => {
+                unfoldRef(el)
+                // 收起中的行不登记: 焦点只会落到真实的可见行上
+                if (el && !exiting) rowEls.current.set(node.id, el)
+                else rowEls.current.delete(node.id)
               }}
+              {...mergeRowProps(own, rowProps?.(node, state))}
             >
-              {busy ? (
-                <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" />
-              ) : branch ? (
-                <ChevronRightIcon className={cn("size-3.5 transition-transform duration-150 ease-out motion-reduce:transition-none", expanded && "rotate-90")} />
-              ) : null}
-            </span>
-            {cascade && (
+              {drop && <DropMark position={drop} left={PAD + depth * indent + CHEVRON} />}
+              {lines && <Guides row={row as TreeRow<unknown>} indent={indent} />}
               <span
-                className="grid shrink-0 place-items-center"
+                aria-hidden
+                className={cn(
+                  "grid size-5 shrink-0 place-items-center rounded text-muted-foreground",
+                  branch && !node.disabled && "transition-colors duration-150 hover:text-foreground"
+                )}
                 onClick={(e) => {
+                  if (!branch || node.disabled) return
+                  // 箭头只开合, 不改选中
                   e.stopPropagation()
                   focusRow(node.id)
-                  select(node)
+                  toggle(node)
                 }}
               >
-                <TreeCheck state={checked} />
+                {busy ? (
+                  <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" />
+                ) : branch ? (
+                  <ChevronRightIcon className={cn("size-3.5 transition-transform duration-150 ease-out motion-reduce:transition-none", expanded && "rotate-90")} />
+                ) : null}
               </span>
-            )}
-            {icon && <span aria-hidden className="grid size-4 shrink-0 place-items-center text-muted-foreground [&>svg]:size-4">{icon}</span>}
-            {isEditing ? (
-              <span className="min-w-0 flex-1">
-                <TreeRenameInput value={textOf(node)} onDone={(name, refocus) => finishRename(node.id, name, refocus)} />
-              </span>
-            ) : (
-              <span className="min-w-0 flex-1 truncate">{renderLabel ? renderLabel(node, state) : node.label}</span>
-            )}
-            {node.trailing != null && !isEditing && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground tabular">{node.trailing}</span>}
-          </div>
+              {cascade && (
+                <span
+                  className="grid shrink-0 place-items-center"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    focusRow(node.id)
+                    select(node)
+                  }}
+                >
+                  <TreeCheck state={checked} />
+                </span>
+              )}
+              {icon && <span aria-hidden className="grid size-4 shrink-0 place-items-center text-muted-foreground [&>svg]:size-4">{icon}</span>}
+              {isEditing ? (
+                <span className="min-w-0 flex-1">
+                  <TreeRenameInput value={textOf(node)} onDone={(name, refocus) => finishRename(node.id, name, refocus)} />
+                </span>
+              ) : (
+                <span className="min-w-0 flex-1 truncate">{renderLabel ? renderLabel(node, state) : node.label}</span>
+              )}
+              {node.trailing != null && !isEditing && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground tabular">{node.trailing}</span>}
+            </div>
+          </ReasonTip>
         )
       })}
       {contextMenu && (
