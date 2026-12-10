@@ -1,6 +1,6 @@
 /**
  * 基础件 (src/components/ui) 的纯逻辑自检.  Run: node scripts/ui-check.ts   (Node 22.18+, 直接跑 TS)
- * 覆盖 Tree (tree-model.ts): 摊平可见行与 aria 位置, WAI-ARIA 方向键导航, 字母跳转, 展开集合, 连选, 级联勾选;
+ * 覆盖 Tree (tree-model.ts): 摊平可见行与 aria 位置, WAI-ARIA 方向键导航, 字母跳转, 展开集合, 连选, 级联勾选, 拖放落点与移动;
  * 代码编辑框 (code-editor-model.ts): 装饰切段, 并排 diff 配对, Tab 缩进, 增量高亮的行对齐;
  * 终端 (terminal-model.ts): 令牌配色映射, 高度夹取, 快捷键条按键序列与粘住的 Ctrl;
  * 展开动效 (motion/unfold.ts): 缓动与反解, 参数归一, 列表合并, 逐行关键帧规划 (自上而下揭示, 反向收起, 打断接续, 视口裁剪).
@@ -126,6 +126,80 @@ await check("Tree 级联勾选: 勾枝带上后代, 部分勾上半选, 全勾�
   assert.deepEqual(tm.toggleCascade(NODES, ["d"], "c"), ["d"], "禁用的枝不能勾");
   sel = tm.toggleCascade(NODES, sel, "a");
   assert.deepEqual(sel, [], "再点一次全部取消");
+});
+
+// 文件夹树: 会话 s*, 文件夹 f*, 空文件夹 e
+const FOLDERS: Node[] = [
+  { id: "f1", label: "工作", children: [
+    { id: "s1", label: "周报" },
+    { id: "f2", label: "客户", children: [{ id: "s2", label: "报价" }] },
+    { id: "s3", label: "复盘" },
+  ] },
+  { id: "e", label: "归档", children: [] },
+  { id: "s4", label: "草稿" },
+];
+const shape = (list: readonly Node[]): unknown => list.map((n) => (n.children ? { [n.id]: shape(n.children) } : n.id));
+
+await check("Tree 空枝: children: [] 也是枝 (有箭头, 可放入), 展开后没有子行", () => {
+  const rows = tm.flattenVisible(FOLDERS, new Set(["e"]));
+  const e = rows.find((r) => r.node.id === "e")!;
+  assert.equal(e.branch, true);
+  assert.equal(e.expanded, true);
+  assert.deepEqual(ids(rows), ["f1", "e", "s4"]);
+  assert.deepEqual(tm.moveFocus(rows, "e", "ArrowRight"), { kind: "none" }, "空枝展开后右键无处可去");
+});
+
+await check("Tree 落点: 叶子上下两半; 枝上 1/4 前, 下 1/4 后, 中间放入; 展开且有孩子的枝下半也算放入", () => {
+  const rows = tm.flattenVisible(FOLDERS, new Set(["f1"]));
+  const row = (id: string) => rows.find((r) => r.node.id === id)!;
+  assert.equal(tm.dropPosition(row("s4"), 0.3), "before");
+  assert.equal(tm.dropPosition(row("s4"), 0.7), "after");
+  assert.equal(tm.dropPosition(row("e"), 0.1), "before");
+  assert.equal(tm.dropPosition(row("e"), 0.5), "inside");
+  assert.equal(tm.dropPosition(row("e"), 0.9), "after");
+  assert.equal(tm.dropPosition(row("f1"), 0.9), "inside", "展开的 f1 下沿就是它第一个孩子的上沿");
+  assert.equal(tm.dropPosition(row("f2"), 0.9), "after", "收起的枝有 之后");
+});
+
+await check("Tree 能否移动: 不能放到自己或后代上, 叶子不能放入, 原地不动不算", () => {
+  assert.equal(tm.canMoveTo(FOLDERS, "f1", "f1", "inside"), false);
+  assert.equal(tm.canMoveTo(FOLDERS, "f1", "f2", "inside"), false, "文件夹放进自己的子文件夹");
+  assert.equal(tm.canMoveTo(FOLDERS, "f1", "s2", "before"), false, "放到自己后代的旁边也不行");
+  assert.equal(tm.canMoveTo(FOLDERS, "s4", "s1", "inside"), false, "叶子不能放入");
+  assert.equal(tm.canMoveTo(FOLDERS, "s1", "f2", "before"), false, "s1 本来就在 f2 前面");
+  assert.equal(tm.canMoveTo(FOLDERS, "s3", "f2", "after"), false);
+  assert.equal(tm.canMoveTo(FOLDERS, "s3", "f1", "inside"), false, "已经是 f1 的最后一个孩子");
+  assert.equal(tm.canMoveTo(FOLDERS, "s1", "f1", "inside"), true, "挪到 f1 末尾");
+  assert.equal(tm.canMoveTo(FOLDERS, "s4", "e", "inside"), true, "放进空文件夹");
+  assert.equal(tm.canMoveTo(FOLDERS, "f2", "s4", "after"), true);
+  assert.equal(tm.canMoveTo(FOLDERS, "zz", "s4", "after"), false);
+});
+
+await check("Tree 移动: 之前 / 之后 / 放入 (末尾), 文件夹带着子树走, 原数组不变", () => {
+  const before = JSON.stringify(shape(FOLDERS));
+  assert.deepEqual(shape(tm.moveNode(FOLDERS, "s4", "e", "inside")), [{ f1: ["s1", { f2: ["s2"] }, "s3"] }, { e: ["s4"] }]);
+  assert.deepEqual(shape(tm.moveNode(FOLDERS, "f2", "s4", "after")), [{ f1: ["s1", "s3"] }, { e: [] }, "s4", { f2: ["s2"] }]);
+  assert.deepEqual(shape(tm.moveNode(FOLDERS, "s3", "s1", "before")), [{ f1: ["s3", "s1", { f2: ["s2"] }] }, { e: [] }, "s4"]);
+  assert.deepEqual(shape(tm.moveNode(FOLDERS, "s2", "f1", "before")), ["s2", { f1: ["s1", { f2: [] }, "s3"] }, { e: [] }, "s4"]);
+  assert.equal(JSON.stringify(shape(FOLDERS)), before, "不改原树");
+  assert.deepEqual(shape(tm.moveNode(FOLDERS, "f1", "s2", "inside")), shape(FOLDERS), "目标在被拖子树里: 原样返回");
+});
+
+await check("Tree Alt+方向键: 上下与兄弟换位, 到头移出到父级; 右放进上一个文件夹; 左移出", () => {
+  assert.deepEqual(tm.moveByKey(FOLDERS, "s3", "ArrowUp"), { targetId: "f2", position: "before" });
+  assert.deepEqual(tm.moveByKey(FOLDERS, "s1", "ArrowUp"), { targetId: "f1", position: "before" });
+  assert.deepEqual(tm.moveByKey(FOLDERS, "s3", "ArrowDown"), { targetId: "f1", position: "after" });
+  assert.equal(tm.moveByKey(FOLDERS, "s4", "ArrowDown"), null, "根级最后一个");
+  assert.equal(tm.moveByKey(FOLDERS, "f1", "ArrowUp"), null, "根级第一个");
+  assert.deepEqual(tm.moveByKey(FOLDERS, "s4", "ArrowRight"), { targetId: "e", position: "inside" });
+  assert.equal(tm.moveByKey(FOLDERS, "f2", "ArrowRight"), null, "上一个兄弟 s1 不是文件夹");
+  assert.deepEqual(tm.moveByKey(FOLDERS, "s2", "ArrowLeft"), { targetId: "f2", position: "after" });
+  assert.equal(tm.moveByKey(FOLDERS, "f1", "ArrowLeft"), null);
+  // 每一步都是 canMoveTo 认可的真实移动
+  for (const [id, key] of [["s3", "ArrowUp"], ["s1", "ArrowUp"], ["s4", "ArrowRight"], ["s2", "ArrowLeft"]] as const) {
+    const t = tm.moveByKey(FOLDERS, id, key)!;
+    assert.equal(tm.canMoveTo(FOLDERS, id, t.targetId, t.position), true, `${id} ${key}`);
+  }
 });
 
 // ---- 展开动效 (motion/unfold.ts) ----

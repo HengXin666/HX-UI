@@ -22,6 +22,7 @@ const USAGE: Record<string, (v: Values) => string> = {
   controlled: (v) => `import { Tree, branchIds, type TreeNode } from "@/components/ui/tree";\n\nexport function Outline({ nodes }: { nodes: TreeNode[] }) {\n  const [expanded, setExpanded] = React.useState<string[]>([]);\n  return (\n    <>\n      <button type="button" onClick={() => setExpanded(branchIds(nodes))}>全部展开</button>\n      <button type="button" onClick={() => setExpanded([])}>全部收起</button>\n      <Tree aria-label="大纲" nodes={nodes} expanded={expanded} onExpandedChange={setExpanded} selectionMode="none"${flags(v)} />\n    </>\n  );\n}\n`,
   anim: (v) => `${IMPORT}\n// 展开: 下方的行平滑让位, 子行自上而下依次淡入; 收起反过来. 只动 transform / opacity, 减弱动效时直接显示.\n// animation: "slide" (默认) | "fade" | "none", 或 { type, duration, stagger, maxDuration, easing }\nexport function ProjectTree({ nodes }: { nodes: TreeNode[] }) {\n  return <Tree aria-label="项目" nodes={nodes} defaultExpanded={["src"]}${flags(v)} />;\n}\n`,
   custom: (v) => `${IMPORT}\nexport function Filtered({ nodes, query }: { nodes: TreeNode[]; query: string }) {\n  return (\n    <Tree\n      aria-label="文档目录"\n      nodes={nodes}\n      empty={\`没有包含「\${query}」的条目\`}\n      renderLabel={(node, state) => <span className={state.branch ? "font-medium" : undefined}>{node.label}</span>}${v.lines ? "\n      lines" : ""}${v.size === "sm" ? `\n      size="sm"` : ""}${animProp(v) ? `\n     ${animProp(v)}` : ""}\n    />\n  );\n}\n`,
+  folders: (v) => `import { Tree, moveNode, type TreeNode } from "@/components/ui/tree";\nimport { Pencil, Trash2 } from "lucide-react";\n\n// 文件夹树: 拖放移动 / 排序, 行上右键 (长按, Shift+F10) 菜单, F2 就地改名; 树不改数据, 撤销 / 重做存前后两棵树\nexport function SessionTree({ initial }: { initial: TreeNode[] }) {\n  const [nodes, setNodes] = React.useState(initial);\n  const [past, setPast] = React.useState<TreeNode[][]>([]);\n  const apply = (next: TreeNode[]) => (setPast((p) => [...p, nodes]), setNodes(next));\n  const undo = () => past.length && (setNodes(past[past.length - 1]), setPast(past.slice(0, -1)));\n  return (\n    <div onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "z" && undo()}>\n    <Tree\n      aria-label="会话"\n      nodes={nodes}\n      draggable\n      onMove={(id, target, position) => apply(moveNode(nodes, id, target, position))}\n      onRename={(id, name) => name && apply(rename(nodes, id, name))}\n      contextMenu={(node, tree) => [\n        { id: "rename", label: "重命名", icon: <Pencil />, shortcut: "F2", onSelect: tree.rename },\n        { id: "move", label: "移动到", children: folderTargets(nodes, node) },\n        { id: "delete", label: "删除", icon: <Trash2 />, destructive: true, separatorBefore: true, onSelect: () => apply(remove(nodes, node.id)) },\n      ]}${v.lines ? "\n      lines" : ""}${v.size === "sm" ? `\n      size="sm"` : ""}\n    />\n    </div>\n  );\n}\n`,
   states: (v) => `${IMPORT}\nexport function Regions({ loading }: { loading: boolean }) {\n  const [nodes, setNodes] = React.useState<TreeNode[]>([{ id: "east", label: "华东", hasChildren: true }]);\n  // 第一次展开 hasChildren 的枝时调用; 把 children 填回 nodes 即可, 期间箭头位置转圈\n  const loadChildren = async (node: TreeNode) => {\n    const kids = await fetchZones(node.id);\n    setNodes((list) => list.map((n) => (n.id === node.id ? { ...n, children: kids } : n)));\n  };\n  return <Tree aria-label="机房" nodes={nodes} loading={loading} loadChildren={loadChildren} empty="还没有机房"${flags(v)} />;\n}\n`,
 };
 
@@ -31,7 +32,7 @@ export const tree: DocEntry = {
   title: "树",
   section: "ui",
   group: "导航",
-  description: "多级嵌套的层级列表：文件树、文档目录、组织架构、权限勾选。可折叠，单选 / 多选 / 级联勾选，懒加载子节点，可选连接线；图标、行尾附加内容和标签都能自定义。展开时下方的行平滑让位、子行自上而下依次出现，收起反向收回，动画类型和时长可调。键盘按 WAI-ARIA treeview：上下移动，左右收起展开，Home / End，Enter，空格，打字跳转。",
+  description: "多级嵌套的层级列表：文件树、文档目录、组织架构、权限勾选。可折叠，单选 / 多选 / 级联勾选，懒加载子节点，可选连接线；图标、行尾附加内容和标签都能自定义。展开时下方的行平滑让位、子行自上而下依次出现，收起反向收回，动画类型和时长可调。键盘按 WAI-ARIA treeview：上下移动，左右收起展开，Home / End，Enter，空格，打字跳转。文件夹树：整行拖放排序 / 放进文件夹（插入线与放入框，停在收起的文件夹上自动展开，Alt+方向键等价），行上右键 / 长按 / Shift+F10 弹出数据驱动的菜单（子菜单、快捷键提示、危险项，关闭后焦点回到该行），F2 就地改名。",
   file: "src/components/ui/tree.tsx",
   importFrom: "@/components/ui/tree",
   demo: () => import("./tree.demo"),
@@ -47,6 +48,7 @@ export const tree: DocEntry = {
     { label: "自定义渲染", values: { example: "custom", lines: false } },
     { label: "空 / 加载", values: { example: "states", lines: false } },
     { label: "展开动画", values: { example: "anim", lines: false, ...ANIM } },
+    { label: "文件夹树", values: { example: "folders", lines: false } },
   ],
   controls: [
     {
@@ -61,6 +63,7 @@ export const tree: DocEntry = {
         { value: "custom", label: "自定义渲染" },
         { value: "states", label: "空 / 加载" },
         { value: "anim", label: "展开动画" },
+        { value: "folders", label: "文件夹树" },
       ],
     },
     { type: "toggle", key: "lines", label: "连接线" },
@@ -86,6 +89,11 @@ export const tree: DocEntry = {
     { name: "loading", type: "boolean", default: "false", description: "整棵树在加载，显示骨架行。" },
     { name: "empty", type: "ReactNode", default: '"暂无内容"', description: "没有节点时显示。" },
     { name: "renderLabel", type: "(node, state) => ReactNode", description: "换掉标签部分；state 有 depth、branch、expanded、selected、checked、focused、loading。" },
-    { name: "branchIds / subtreeIds / flattenVisible / checkState", type: "函数", description: "一并导出的工具：全部枝的 id（全部展开用）、某节点及其后代、摊平可见行、勾选态。" },
+    { name: "draggable / onMove / canDrop", type: "boolean | (node) => boolean; (dragId, targetId, position) => void", description: "拖放移动：鼠标拖整行，落在行的上 / 下沿是之前 / 之后（插入线），落在文件夹中间是放入（末尾，放入框）；停在收起的文件夹上 600ms 自动展开。Alt+↑↓ 与兄弟换位（到头移出到父级），Alt+→ 放进上一个文件夹，Alt+← 移出。放到自己或后代上、叶子放入、原地不动已内置排除，canDrop 再加限制。树不改 nodes：用 moveNode 生成新树，撤销 / 重做存前后两棵树即可。触屏不拖，用菜单里的移动。" },
+    { name: "contextMenu", type: "(node, { rename }) => ContextMenuEntry[]", description: "行上右键、触屏长按、ContextMenu 键或 Shift+F10 弹出的菜单；菜单项是数据：id、label、icon、shortcut、disabled、destructive、separatorBefore、children（子菜单）、onSelect（返回函数时在菜单关闭后再跑）。rename() 在菜单关闭后进入改名。返回空数组不弹。关闭后焦点回到该行。" },
+    { name: "onRename / editing / onEditingChange", type: "(id, name | null) => void; string | null", description: "就地改名：F2 或菜单进入，Enter / 失焦保存，Esc 取消；name 为 null 表示没改（Esc、空名、与原名相同）。编辑时按键不触发打字跳转，点击不选中整行，这一行不能拖。editing 可受控。" },
+    { name: "rowProps", type: "(node, state) => HTMLAttributes & data-*", description: "每行附加属性（data-*、className、事件）；同名事件先调它，preventDefault 可拦下树自己的处理。每行另有 data-id。" },
+    { name: "children: []", type: "TreeNode", description: "空数组也是枝：空文件夹有箭头、可放入。" },
+    { name: "branchIds / subtreeIds / flattenVisible / checkState / moveNode / canMoveTo / moveByKey", type: "函数", description: "一并导出的工具：全部枝的 id（全部展开用）、某节点及其后代、摊平可见行、勾选态、执行一次移动（返回新树）、某次移动是否允许、Alt+方向键对应的移动。" },
   ],
 };

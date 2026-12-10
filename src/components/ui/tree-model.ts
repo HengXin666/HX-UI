@@ -1,5 +1,5 @@
 /**
- * Tree 的纯逻辑: 摊平可见行, 键盘导航 (WAI-ARIA treeview), 字母跳转, 选中 (单选 / 多选 / 级联勾选).
+ * Tree 的纯逻辑: 摊平可见行, 键盘导航 (WAI-ARIA treeview), 字母跳转, 选中 (单选 / 多选 / 级联勾选), 拖放移动.
  * 不带 "use client": 组件 (tree.tsx) 和自检脚本 (scripts/ui-check.ts) 共用, 服务端也能 import.
  *
  * 为什么摊平: 上下键要的是"视觉上的下一行". 嵌套 DOM 里下一行可能是孩子, 兄弟, 或某个祖先的兄弟,
@@ -19,6 +19,7 @@ export interface TreeNode<T = unknown> {
   iconExpanded?: React.ReactNode;
   /** 行尾附加内容: 计数, 徽标, 大小, 时间 */
   trailing?: React.ReactNode;
+  /** 给了就是枝, 空数组 = 空枝 (空文件夹, 有箭头, 可放入) */
   children?: readonly TreeNode<T>[];
   /** 有孩子但还没加载 (children 为空或未给): 第一次展开时调用 Tree 的 loadChildren */
   hasChildren?: boolean;
@@ -46,7 +47,7 @@ export interface TreeRow<T = unknown> {
   last: boolean;
 }
 
-export const isBranch = (n: TreeNode<unknown>): boolean => Boolean(n.children?.length) || Boolean(n.hasChildren);
+export const isBranch = (n: TreeNode<unknown>): boolean => n.children !== undefined || Boolean(n.hasChildren);
 export const textOf = (n: TreeNode<unknown>): string => n.textValue ?? (typeof n.label === "string" || typeof n.label === "number" ? String(n.label) : n.id);
 
 /** 只摊平看得见的行: 折起的枝不往下走 */
@@ -212,4 +213,100 @@ export function toggleCascade<T>(nodes: readonly TreeNode<T>[], selected: readon
     else set.delete(p);
   }
   return [...set];
+}
+
+/** 拖放落点: 目标之前 / 之后 (同级), 或放进目标枝 (作为最后一个孩子) */
+export type DropPosition = "before" | "after" | "inside";
+
+/** 一次移动: 把 id 挪到 targetId 的 position */
+export interface TreeMoveTarget {
+  targetId: string;
+  position: DropPosition;
+}
+
+/**
+ * 指针在行内的纵向位置 (0 顶, 1 底) 换成落点. 叶子上下两半; 枝上 1/4 之前, 下 1/4 之后, 中间放入;
+ * 展开且有孩子的枝没有 "之后": 那条线会落在它第一个孩子上方, 看着像放进去, 所以下半也算放入
+ */
+export function dropPosition(row: TreeRow<unknown>, ratio: number): DropPosition {
+  if (!row.branch) return ratio < 0.5 ? "before" : "after";
+  if (ratio < 0.25) return "before";
+  if (ratio > 0.75 && !(row.expanded && row.node.children?.length)) return "after";
+  return "inside";
+}
+
+const siblingsOf = <T>(nodes: readonly TreeNode<T>[], byId: Map<string, TreeNode<T>>, parent: string | null) =>
+  parent === null ? nodes : (byId.get(parent)?.children ?? []);
+
+/** 能不能这样移动: 不能放到自己或自己的后代上, 只有枝能放入, 原地不动的移动 (落点就是现在的位置) 也不算 */
+export function canMoveTo<T>(nodes: readonly TreeNode<T>[], dragId: string, targetId: string, position: DropPosition): boolean {
+  const { byId, parentOf } = indexTree(nodes);
+  const target = byId.get(targetId);
+  if (!target || !byId.has(dragId)) return false;
+  for (let p: string | null = targetId; p; p = parentOf.get(p) ?? null) if (p === dragId) return false;
+  const parent = parentOf.get(dragId) ?? null;
+  const sibs = siblingsOf(nodes, byId, parent);
+  const i = sibs.findIndex((n) => n.id === dragId);
+  if (position === "inside") return isBranch(target) && !(parent === targetId && i === sibs.length - 1);
+  if (parentOf.get(targetId) !== parent) return true;
+  const j = sibs.findIndex((n) => n.id === targetId);
+  return position === "before" ? j !== i + 1 : j !== i - 1;
+}
+
+/** 执行一次移动, 返回新树 (不改原数组); 节点或目标找不到时原样返回. 撤销 / 重做时把前后两棵树存起来即可 */
+export function moveNode<T>(nodes: readonly TreeNode<T>[], dragId: string, targetId: string, position: DropPosition): TreeNode<T>[] {
+  let moving: TreeNode<T> | undefined;
+  const strip = (list: readonly TreeNode<T>[]): TreeNode<T>[] =>
+    list.flatMap((n) => {
+      if (n.id === dragId) {
+        moving = n;
+        return [];
+      }
+      return n.children ? [{ ...n, children: strip(n.children) }] : [n];
+    });
+  const rest = strip(nodes);
+  const node = moving;
+  if (!node || dragId === targetId) return [...nodes];
+  let placed = false;
+  const put = (list: readonly TreeNode<T>[]): TreeNode<T>[] =>
+    list.flatMap((n) => {
+      if (n.id === targetId) {
+        placed = true;
+        if (position === "inside") return [{ ...n, children: [...(n.children ?? []), node] }];
+        return position === "before" ? [node, n] : [n, node];
+      }
+      return n.children ? [{ ...n, children: put(n.children) }] : [n];
+    });
+  const out = put(rest);
+  return placed ? out : [...nodes];
+}
+
+export const TREE_MOVE_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] as const;
+
+/**
+ * 拖放的键盘等价 (Alt+方向键): 上 / 下 和相邻的兄弟换位, 到头就移出到父级之前 / 之后;
+ * 右 放进上一个兄弟 (它得是枝); 左 移出到父级之后. 没有可去的位置返回 null
+ */
+export function moveByKey<T>(nodes: readonly TreeNode<T>[], id: string, key: string): TreeMoveTarget | null {
+  const { byId, parentOf } = indexTree(nodes);
+  if (!byId.has(id)) return null;
+  const parent = parentOf.get(id) ?? null;
+  const sibs = siblingsOf(nodes, byId, parent);
+  const i = sibs.findIndex((n) => n.id === id);
+  const prev = sibs[i - 1];
+  const next = sibs[i + 1];
+  switch (key) {
+    case "ArrowUp":
+      if (prev) return { targetId: prev.id, position: "before" };
+      return parent ? { targetId: parent, position: "before" } : null;
+    case "ArrowDown":
+      if (next) return { targetId: next.id, position: "after" };
+      return parent ? { targetId: parent, position: "after" } : null;
+    case "ArrowRight":
+      return prev && isBranch(prev) ? { targetId: prev.id, position: "inside" } : null;
+    case "ArrowLeft":
+      return parent ? { targetId: parent, position: "after" } : null;
+    default:
+      return null;
+  }
 }

@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { UNFOLD_DEFAULTS } from "@/motion/unfold";
 import type { DemoProps } from "../types";
+import { FolderTreeExample } from "./tree-folders.demo";
 
 /**
  * 外框照 HX-CF-Drive "移动到" 对话框: 实心面板, 树放在带 1px 边框的浅底框里.
@@ -280,7 +281,7 @@ function Anim({ lines, size, animation }: Common) {
   );
 }
 
-const EXAMPLES: Record<string, (p: Common) => React.ReactElement> = { basic: Basic, files: Files, multiple: Multiple, controlled: Controlled, custom: Custom, states: States, anim: Anim };
+const EXAMPLES: Record<string, (p: Common) => React.ReactElement> = { basic: Basic, files: Files, multiple: Multiple, controlled: Controlled, custom: Custom, states: States, anim: Anim, folders: FolderTreeExample };
 
 export default function TreeDemo({ values, onEvent }: DemoProps) {
   const Example = EXAMPLES[String(values.example)] ?? Basic;
