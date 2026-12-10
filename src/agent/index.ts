@@ -201,6 +201,8 @@ export {
   type ContextLevel,
   type ContextOptions,
 } from "./model/context";
+export { contextRequests, requestsByTurn, requestDelta, type ContextRequest, type RequestBrief, type RequestGranularity, type RequestMode } from "./model/context-requests";
+export { contextStats, tokenStats, timingStats, ioKindOf, commandName, type ContextStats, type IoKind, type Tally, type TokenStats, type TokenSliceKey, type TimingStats, type TimingKey, type TimingSpan } from "./model/context-stats";
 export { buildTrajectory, flattenRows, toolText, type TrajectoryRow, type TrajectoryTurn, type TrajectoryKind } from "./model/trajectory";
 export { reduceAgentEvent, reduceAgentEvents, emptyAgentState, type AgentEvent, type AgentState } from "./model/events";
 export { useAgentStream, type AgentStream } from "./model/use-agent-stream";
