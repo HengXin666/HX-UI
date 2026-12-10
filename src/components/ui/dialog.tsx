@@ -51,10 +51,22 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  dismissible = true,
+  onInteractOutside,
+  onPointerDownOutside,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** false 时点遮罩, 按 Esc 都不关, 只能用关闭按钮或受控 open 关 */
+  dismissible?: boolean
 }) {
+  const guard =
+    <E extends Event>(handler?: (e: E) => void) =>
+    (e: E) => {
+      handler?.(e)
+      if (!dismissible) e.preventDefault()
+    }
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -65,6 +77,9 @@ function DialogContent({
           className
         )}
         {...props}
+        onInteractOutside={guard(onInteractOutside)}
+        onPointerDownOutside={guard(onPointerDownOutside)}
+        onEscapeKeyDown={guard(onEscapeKeyDown)}
       >
         {children}
         {showCloseButton && (
