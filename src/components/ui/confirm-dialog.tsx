@@ -76,4 +76,61 @@ function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, descripti
   )
 }
 
-export { ConfirmDialog }
+export type ConfirmOptions = Omit<ConfirmDialogProps, "trigger" | "open" | "onOpenChange" | "onConfirm"> & {
+  /** 确认后要做的事; 返回 Promise 时对话框转圈等它, 抛错留在对话框里可重试, 成功后 confirm() 才得到 true */
+  onConfirm?: () => void | Promise<unknown>
+}
+
+type ConfirmRequest = { id: number; options: ConfirmOptions; closing: boolean; confirmed: () => void; settle: () => void }
+
+let requests: ConfirmRequest[] = []
+let nextId = 0
+let hosts = 0
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach((l) => l())
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
+const snapshot = () => requests
+
+/** 命令式确认: `if (await confirm({ title: "删除？", tone: "destructive" })) ...`; 取消得到 false. 需要页面里挂一个 <ConfirmHost />; 同时多次调用会排队依次弹出 */
+function confirm(options: ConfirmOptions): Promise<boolean> {
+  if (hosts === 0) {
+    console.error("confirm() needs a mounted <ConfirmHost />")
+    return Promise.resolve(false)
+  }
+  return new Promise((resolve) => {
+    const id = nextId++
+    let ok = false
+    requests = [...requests, {
+      id,
+      options,
+      closing: false,
+      confirmed: () => { ok = true },
+      settle: () => {
+        resolve(ok)
+        requests = requests.map((r) => (r.id === id ? { ...r, closing: true } : r))
+        emit()
+        // 等退场动画播完再卸载
+        setTimeout(() => { requests = requests.filter((r) => r.id !== id); emit() }, 300)
+      },
+    }]
+    emit()
+  })
+}
+
+/** confirm() 的宿主: 在应用根部挂一次 */
+function ConfirmHost() {
+  const list = React.useSyncExternalStore(subscribe, snapshot, snapshot)
+  React.useEffect(() => { hosts++; return () => { hosts-- } }, [])
+  const active = list.find((r) => !r.closing)
+  return list.filter((r) => r.closing || r === active).map((r) => (
+    <ConfirmDialog
+      key={r.id}
+      {...r.options}
+      open={!r.closing}
+      onOpenChange={(open) => { if (!open && !r.closing) r.settle() }}
+      onConfirm={async () => { await r.options.onConfirm?.(); r.confirmed() }}
+    />
+  ))
+}
+
+export { ConfirmDialog, ConfirmHost, confirm }

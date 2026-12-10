@@ -6,7 +6,7 @@ export const dialog: DocEntry = {
   title: "对话框",
   section: "ui",
   group: "反馈",
-  description: "打断当前操作、要用户做决定时用。ConfirmDialog 内置异步提交、失败留在原处重试、输入名称才能删除；自由内容用 Dialog 组合。",
+  description: "打断当前操作、要用户做决定时用。ConfirmDialog 内置异步提交、失败留在原处重试、输入名称才能删除；事件里要 await 时用 confirm()；自由内容用 Dialog 组合。",
   file: "src/components/ui/confirm-dialog.tsx",
   importFrom: "@/components/ui/confirm-dialog",
   demo: () => import("./dialog.demo"),
@@ -34,6 +34,8 @@ export const dialog: DocEntry = {
     { name: "confirmText", type: "string", description: "要求输入这段文字才能确认。" },
     { name: "onConfirm", type: "() => void | Promise", description: "返回 Promise 时按钮转圈且不能关闭；抛错则显示错误、留在对话框。" },
     { name: "open / onOpenChange", type: "boolean / (open) => void", description: "受控打开。" },
+    { name: "confirm(options)", type: "(ConfirmOptions) => Promise<boolean>", description: "命令式确认，写在事件里：if (await confirm({ title, tone: \"destructive\" })) …。选项同 ConfirmDialog（不含 trigger / open）；onConfirm 可选，返回 Promise 时对话框转圈等它，成功才得到 true，取消得到 false。多次调用排队依次弹出。" },
+    { name: "ConfirmHost", type: "组件", description: "confirm() 的宿主，在应用根部挂一次；没挂时 confirm() 直接得到 false 并在控制台报错。" },
     { name: "Dialog 系列", type: "Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter", description: "需要表单等自由内容时直接组合。DialogContent 传 dismissible={false} 时点遮罩、按 Esc 都不关。" },
   ],
 };
