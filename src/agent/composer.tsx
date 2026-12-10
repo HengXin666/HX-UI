@@ -8,11 +8,13 @@
  *   ComposerActivity    生成中输入框正上方的一条: "• 工作中 (12s · esc 中断)" (TUI 的 status indicator) + 此刻在做什么 + 速率;
  *                       点一下打开轨迹 (DSH Go 的活动条).
  *   ComposerSheet       手机上的底部弹层外壳 (把手, 标题, 关闭), 弹层代替悬浮菜单与侧栏.
+ *   ComposerChip        框里 / 框下的只读小条 ("⑂ main", 路径); asChild 包使用方自己的按钮 ("+59 -7").
+ *   ComposerInput       框下的自由文本小框 (项目目录, 模型覆盖), 可带 datalist 建议.
  * 输入框本体是 PromptInput (左下 "+", 右下圆形发送 / 停止). 研究笔记: docs/dsh-conversation-research.md
  */
 import * as React from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
+import { DropdownMenu as DropdownMenuPrimitive, Slot } from "radix-ui";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -21,10 +23,67 @@ import { EFFORT_LABEL, EFFORT_ORDER, effortsOf, findModel, modelName, resolveMod
 import { EffortBadge, EffortTrack } from "./effort-track";
 import { useElapsed } from "./parts/elapsed";
 import { formatDuration } from "./parts/format";
+import { COMPOSER_CHIP } from "./composer-chip";
 
-/** 输入框里那一排小控件的共同样子 (Codex: 无边框, 淡色字, 悬停变深) */
-export const COMPOSER_CHIP =
-  "inline-flex h-7 min-w-0 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 data-[state=open]:bg-accent data-[state=open]:text-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5";
+/* ---------------- 小条与小输入框 ---------------- */
+
+export interface ComposerChipProps extends React.ComponentProps<"span"> {
+  /** 把样子交给唯一的子元素 (button, a), 这时与 ComposerSelect 一样悬停变深 */
+  asChild?: boolean;
+}
+
+/** "⑂ main" 这类小条: 默认只读, 悬停不变色; asChild 包按钮 / 链接时可点 */
+export function ComposerChip({ asChild, className, ...props }: ComposerChipProps) {
+  const Comp = asChild ? Slot.Root : "span";
+  return <Comp data-slot="composer-chip" className={cn(COMPOSER_CHIP, !asChild && "hover:bg-transparent hover:text-muted-foreground", className)} {...props} />;
+}
+
+export interface ComposerInputProps extends Omit<React.ComponentProps<"input">, "size"> {
+  /** 读屏名称 (框本身只有占位字) */
+  label: string;
+  /** 左边的小图标 */
+  icon?: React.ReactNode;
+  /** 建议值 (原生 datalist), 仍可随意输入 */
+  suggestions?: readonly string[];
+  /** 输入框本身的类名; className 给外层小条 */
+  inputClassName?: string;
+}
+
+/** 框下的自由文本小框: 与 ComposerSelect 同高同字号, 宽度随内容 (field-sizing), 聚焦时底色同打开的下拉 */
+export function ComposerInput({ label, icon, suggestions, inputClassName, className, id, list, disabled, ...props }: ComposerInputProps) {
+  const auto = React.useId();
+  const listId = suggestions?.length ? `${id ?? auto}-suggestions` : list;
+  return (
+    <label
+      data-slot="composer-input"
+      data-disabled={disabled ? "" : undefined}
+      className={cn(
+        COMPOSER_CHIP,
+        "cursor-text focus-within:bg-accent focus-within:text-foreground has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring data-disabled:pointer-events-none data-disabled:opacity-50",
+        className,
+      )}
+    >
+      {icon}
+      <input
+        id={id}
+        aria-label={label}
+        list={listId}
+        disabled={disabled}
+        autoComplete="off"
+        spellCheck={false}
+        {...props}
+        className={cn("field-sizing-content h-full min-w-12 max-w-56 bg-transparent outline-none placeholder:text-muted-foreground/70", inputClassName)}
+      />
+      {suggestions?.length ? (
+        <datalist id={listId}>
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+      ) : null}
+    </label>
+  );
+}
 
 /* ---------------- 底部弹层 ---------------- */
 

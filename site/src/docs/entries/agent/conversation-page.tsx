@@ -10,6 +10,7 @@ import {
   AGENT_WAITING,
   agentTail,
   ComposerActivity,
+  ComposerChip,
   ComposerMeters,
   ComposerModelMenu,
   ComposerSelect,
@@ -593,10 +594,10 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
             ) : (
               <div data-slot="composer-footer" className="flex min-w-0 items-center gap-1 px-1 pt-1">
                 <ComposerSelect label="运行位置" options={ENVS} value={env} onValueChange={setEnv} side="top" />
-                <span className="inline-flex h-7 shrink-0 items-center gap-1 px-1.5 text-[13px] text-muted-foreground [&_svg]:size-3.5">
+                <ComposerChip title="当前分支">
                   <GitBranch />
                   main
-                </span>
+                </ComposerChip>
                 <ComposerMeters messages={messages} agents={agents} contextWindow={WINDOW} onOpenContext={onOpenContext} turnTime={!busy} className="ml-auto" />
                 <span aria-hidden className="h-3.5 w-px shrink-0 bg-border" />
                 <ContextLeft messages={messages} agents={agents} contextWindow={WINDOW} onOpenContext={onOpenContext} />

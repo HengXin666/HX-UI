@@ -64,12 +64,17 @@ export {
   ComposerSelect,
   ComposerActivity,
   ComposerSheet,
+  ComposerChip,
+  ComposerInput,
   type ComposerModelMenuProps,
   type ComposerSelectProps,
   type ComposerOption,
   type ComposerActivityProps,
   type ComposerSheetProps,
+  type ComposerChipProps,
+  type ComposerInputProps,
 } from "./composer";
+export { COMPOSER_CHIP } from "./composer-chip";
 export { AgentTrajectory, type AgentTrajectoryProps } from "./trajectory";
 export { AgentOrchestraBlock, OrchestraFrame, OrchestraDock, type AgentOrchestraBlockProps, type OrchestraFrameProps, type OrchestraDockProps, type OrchestraDockPosition } from "./orchestra/orchestra-block";
 export { AgentThread, SubagentConversation, type AgentThreadProps, type SubagentConversationProps } from "./orchestra/agent-thread";
