@@ -283,3 +283,36 @@
 - `src/agent/meter.tsx` (ComposerMeters, UsageDetails) + `src/agent/model/usage.ts` / `events.ts` (scope request): 底栏指标与命中率
 - `src/agent/agent-parts.tsx` + `src/agent/model/plan-index.ts` (isRepeatPlanCall): planCalls hidden
 - `src/agent/orchestra/agent-graph.tsx` + `agent.css` (.hx-otree-card grid): 紧凑节点; `src/agent/trajectory.tsx` (layout list): 手机轨迹
+
+## 第七轮 (2026-12-11): 上下文页照 dsh-context 的 Context 页重做 (#81)
+
+### 参考
+
+- 主人原话 "不要自己发挥, 直接照 dsh-context 做" (HengXin666/HX-AIOA#181). dsh-context v0.88.0 的 `docs/context-overview.png`, `current-context.png`, `context-timeline.png`, `context-stats.png`, `token-stats-and-timing-stats.png`;
+  组件 `src/client/components/currentComposition.tsx`, `stackedBar.tsx`, `timelineChart.tsx`, `timelineModel.ts`, `requestDetail.tsx`, `statsContext.tsx`, `statsTokens.tsx`, `statsTiming.tsx`, `donut.tsx`, `timingStrip.tsx`, `browser.tsx`.
+
+### 落地
+
+- 版式: 紧凑表格换成卡片网格, 卡头图标 + 标题, 13px 正文, 数字等宽, token 单位 K / M. 顺序同 dsh-context: 上下文统计 (整宽) / Token 统计 | 耗时统计 / 当前上下文 + 上下文趋势 | 上下文浏览; 窄容器依次堆叠.
+- 当前上下文: 大号 "45.2K / 200K tokens" + 右侧 "22.6% 已用", 按窗口缩放的堆叠条 (余下灰轨, 输出预留斜纹, 压缩线竖线), 三列图例 (类别, ≈tokens, 占比).
+- 上下文趋势: 每次请求一根堆叠柱, 纵轴按数据最大值缩放 (不按窗口), 右轴每次请求耗时折线; 步 / 轮, 总量 / 增量切换; 柱下轮带; 点柱 (或左右键) 看步骤简报: 第几轮第几步, 实际 / 缓存 / 耗时, 用户 / 输入 / 回复三行, 这次请求的构成.
+- 上下文统计: 轮次 / 请求 / 技能加载 / 回答数字块, 上下文事件 (注入 / 压缩 / 大块结果), 输入输出 · 工具调用 · 命令执行的彩色标签计数, 各 Agent (点了切过去).
+- Token 统计与耗时统计: 环形图 + 两列图例; 耗时拆成首 token / 思考 / 工具运行 / 生成回复, 下面按时间铺开的条带.
+- 上下文浏览: 此刻 (下一次请求) 的构成, 按类别折叠, 每类条数 / ≈tokens / 占比 / 与上一步或上一轮相比的增量徽标, 展开列出每项, 多于 8 项可筛选.
+- 数据: 新纯函数 `contextRequests` / `requestsByTurn` / `requestDelta` (model/context-requests.ts), `contextStats` / `tokenStats` / `timingStats` (model/context-stats.ts).
+
+### 考虑过的其他做法
+
+- 后端每次请求推完整 RequestRecord (dsh-context 的做法): 最准. 否决: 宿主已经给了 contextSamples 与每个采样时的部件数, 前端切线程就能算出构成与简报.
+- 上下文事件照抄 Inject / Compact / Prune: 否决: 事件流里没有裁剪 (prune), 写个永远为 0 的数是假信息; 第三项换成已有的 "大块结果".
+
+### 影响与破坏性变化
+
+- AgentContextView 的版式整体换了 (props 不变; topItems 现在是浏览器每类默认列几项). 原来的 "最大项" 与 "事件" 列表不再单独出, 最大项进浏览器各类, 事件只计数.
+- ContextBar 仍从 context-view 导出, 外观不变.
+
+### 代码入口
+
+- `src/agent/context-view.tsx`: AgentContextView 组合 + ContextBar
+- `src/agent/context/`: parts (卡片, 图例, 堆叠条), current, timeline + brief, stats, usage (环形图, 条带), browser
+- `src/agent/model/context-requests.ts`, `src/agent/model/context-stats.ts`: 数据层

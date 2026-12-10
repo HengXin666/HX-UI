@@ -42,6 +42,8 @@ const picks = await import("../src/agent/model/model-picks.ts");
 const planIndex = await import("../src/agent/model/plan-index.ts");
 const ctx = await import("../src/agent/model/context.ts");
 const follow = await import("../src/agent/model/follow.ts");
+const ctxReq = await import("../src/agent/model/context-requests.ts");
+const ctxStats = await import("../src/agent/model/context-stats.ts");
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -1044,6 +1046,52 @@ await check("Agent 客户端识别: ACP 常见写法, 字段优先级, 认不出
     if (c.path) assert.match(c.path, /^[Mm][\d.-]/);
     if (c.color) assert.match(c.color, /^#[0-9A-F]{6}$/);
   }
+});
+
+await check("上下文页: 每次请求的轮 / 步 / 耗时 / 步骤简报, 按轮聚合, 增量; 统计 (轮, 步, 工具, 命令, 输入输出) 与耗时分布", () => {
+  const s = reduceAgentEvents(emptyAgentState(), [
+    { type: "user-message", messageId: "u1", text: "改一下 debounce", at: 0 },
+    { type: "message-start", messageId: "m1", at: 0 },
+    { type: "context", messageId: "m1", context: { window: 100_000, system: 2_000, tools: 2_000 } },
+    { type: "usage", messageId: "m1", usage: { contextTokens: 5_000, cachedInputTokens: 4_000 }, at: 10 },
+    { type: "tool-start", messageId: "m1", callId: "c", name: "bash", at: 20 },
+    { type: "tool-args", messageId: "m1", callId: "c", args: { command: "npx vitest run src/utils" } },
+    { type: "tool-result", messageId: "m1", callId: "c", result: "9 passed", tokens: 3_000, at: 30 },
+    { type: "usage", messageId: "m1", usage: { contextTokens: 9_000 }, at: 40 },
+    { type: "text-delta", messageId: "m1", partId: "t1", delta: "改好了" },
+    { type: "message-end", messageId: "m1", at: 60 },
+    { type: "user-message", messageId: "u2", text: "再跑一遍", at: 100 },
+    { type: "message-start", messageId: "m2", at: 100 },
+    { type: "usage", messageId: "m2", usage: { contextTokens: 9_500 }, at: 110 },
+    { type: "text-delta", messageId: "m2", partId: "t2", delta: "全部通过" },
+    { type: "message-end", messageId: "m2", at: 130 },
+  ]);
+  const reqs = ctxReq.contextRequests(s.messages);
+  assert.deepEqual(reqs.map((r) => [r.index, r.turn, r.step, r.steps]), [[1, 1, 1, 2], [2, 1, 2, 2], [3, 2, 1, 1]]);
+  assert.deepEqual(reqs.map((r) => r.durationMs), [30, 20, 20], "到下一次请求或消息结束");
+  assert.equal(reqs[0].brief.user, "改一下 debounce");
+  assert.deepEqual(reqs[0].brief.response, { kind: "tool", name: "bash", text: "npx vitest run src/utils" }, "第一次请求产出的是工具调用");
+  assert.deepEqual(reqs[1].brief.input, { name: "bash", text: "npx vitest run src/utils" }, "第二次请求读进的是这次调用的结果");
+  assert.equal(reqs[1].brief.response?.text, "改好了");
+  assert.equal(reqs[2].brief.user, "再跑一遍");
+  assert.equal(reqs[2].brief.input, undefined, "新一轮不带上一轮的工具");
+  const turns = ctxReq.requestsByTurn(reqs);
+  assert.deepEqual(turns.map((r) => [r.turn, r.tokens, r.durationMs]), [[1, 9_000, 50], [2, 9_500, 20]]);
+  const d = ctxReq.requestDelta(reqs[1], reqs[0]);
+  assert.equal(Object.values(d).reduce((a, n) => a + n, 0), 4_000, "增量合计 = 两次请求之差");
+  assert.equal(Object.values(ctxReq.requestDelta(reqs[0], undefined)).every((n) => n === 0), true, "第一根没有增量");
+  const st = ctxStats.contextStats(s.messages);
+  assert.equal(st.turns, 2);
+  assert.equal(st.steps, 3);
+  assert.equal(st.answers, 2);
+  assert.equal(st.io.user, 2);
+  assert.deepEqual(st.tools, [{ key: "bash", count: 1 }]);
+  assert.deepEqual(st.commands, [{ key: "vitest", count: 1 }], "npx 后面的程序名");
+  assert.deepEqual(["read_file", "edit", "grep", "todo_write", "view_image", "task"].map(ctxStats.ioKindOf), ["read", "write", "search", undefined, "image", undefined]);
+  const tm = ctxStats.timingStats(s.messages);
+  assert.equal(tm.activeMs, 90, "两条助手消息各自从开始到结束");
+  assert.equal(tm.slices.find((x) => x.key === "tools")?.ms, 10);
+  assert.equal(tm.strip.reduce((a, x) => a + x.end - x.start, 0), 90, "条带铺满活跃时间, 不重叠");
 });
 
 console.log(`\nagent-check: ${passed} 项通过`);
