@@ -5,7 +5,7 @@ import * as React from "react"
 import { CheckIcon, MinusIcon, RotateCwIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { CheckState, DropPosition, TreeRow } from "@/components/ui/tree-model"
 import type { TreeRowProps } from "@/components/ui/tree-types"
 
@@ -26,10 +26,10 @@ export type Line<T> = { kind: "row" | "loading" | "error"; row: TreeRow<T> }
 // 提示行的 key 后缀用节点 id 里不会有的字符
 export const lineKey = (line: Line<unknown>) => (line.kind === "row" ? line.row.node.id : `${line.row.node.id}\u0000${line.kind}`)
 
-/** 懒加载失败: 原因 + 重试; 按钮不进 Tab 序, 键盘在枝上按 Enter 重试 */
-export function TreeLoadError({ reason, onRetry, left, ref }: { reason: string; onRetry: () => void; left: number; ref: React.Ref<HTMLDivElement> }) {
+/** 懒加载失败: 原因 + 重试, 只给鼠标; 读屏从枝的 aria-description 读到原因, 键盘在枝上按 Enter 重试 */
+export function TreeLoadError({ reason, onRetry, left, exiting, ref }: { reason: string; onRetry: () => void; left: number; exiting: boolean; ref: React.Ref<HTMLDivElement> }) {
   return (
-    <div ref={ref} data-slot="tree-error" className="flex items-center gap-2 py-1 text-xs text-destructive" style={{ paddingLeft: left }}>
+    <div ref={ref} aria-hidden inert={exiting || undefined} data-slot="tree-error" className="flex items-center gap-2 py-1 text-xs text-destructive" style={{ paddingLeft: left }}>
       <span className="min-w-0 truncate">{reason}</span>
       <button
         type="button"
@@ -44,16 +44,14 @@ export function TreeLoadError({ reason, onRetry, left, ref }: { reason: string; 
   )
 }
 
-/** 禁用原因的悬停提示; 没有原因时原样返回子元素 */
+/** 禁用原因的悬停提示; 没有原因时原样返回子元素. 需要外层 TooltipProvider (Tree 根部有一个) */
 export function ReasonTip({ reason, children }: { reason?: string; children: React.ReactElement }) {
   if (!reason) return children
   return (
-    <TooltipProvider delayDuration={300}>
-      <Tooltip>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
-        <TooltipContent side="right">{reason}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right">{reason}</TooltipContent>
+    </Tooltip>
   )
 }
 

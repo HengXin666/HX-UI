@@ -184,7 +184,7 @@ export function DataTable<T>({
                 <TableRow key={i}>
                   {cols.map((c, j) => {
                     const m = metaProps(c.meta);
-                    return <TableCell key={j} className={cn(compact && "py-1.5", m.className)} style={m.style}><Skeleton className="h-4 w-full max-w-[140px]" /></TableCell>;
+                    return <TableCell key={j} className={cn(compact && "py-1.5", m.className, c.meta?.className)} style={m.style}><Skeleton className="h-4 w-full max-w-[140px]" /></TableCell>;
                   })}
                 </TableRow>
               ))

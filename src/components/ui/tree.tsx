@@ -32,6 +32,7 @@ import {
 import { CHEVRON, DropMark, Guides, ITEM_GAP, PAD, ReasonTip, TreeCheck, TreeLoadError, TreeRenameInput, TreeSkeleton, lineKey, mergeRowProps, useIdList, type Line } from "@/components/ui/tree-parts"
 import { useTreeDrag } from "@/components/ui/tree-drag"
 import { useTreeLoad } from "@/components/ui/tree-load"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import type { TreeItemState, TreeProps, TreeRowProps } from "@/components/ui/tree-types"
 
 export type { TreeNode, TreeRow, CheckState, DropPosition, TreeMoveTarget } from "@/components/ui/tree-model"
@@ -269,7 +270,7 @@ function Tree<T = unknown>({
     }
     if (e.key === "Enter") {
       e.preventDefault()
-      if (row.expanded && failed.has(node.id)) load(node)
+      if (row.expanded && failed.has(node.id) && !node.disabled) load(node)
       else if (row.branch) toggle(node)
       else {
         if (!cascade) select(node)
@@ -313,6 +314,7 @@ function Tree<T = unknown>({
   }
 
   return (
+    <TooltipProvider delayDuration={300}>
     <div
       data-slot="tree"
       role="tree"
@@ -332,7 +334,7 @@ function Tree<T = unknown>({
         const { row } = item
         const { node, depth, branch, expanded } = row
         const hintLeft = PAD + (depth + 1) * indent + CHEVRON + ITEM_GAP
-        if (item.kind === "error") return <TreeLoadError key={key} ref={unfold.ref(key)} reason={failed.get(node.id) ?? ""} left={hintLeft} onRetry={() => load(node)} />
+        if (item.kind === "error") return <TreeLoadError key={key} ref={unfold.ref(key)} exiting={exiting} reason={failed.get(node.id) ?? ""} left={hintLeft} onRetry={() => load(node)} />
         if (item.kind === "loading") {
           return (
             <div key={key} ref={unfold.ref(key)} aria-hidden className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: hintLeft }}>
@@ -364,7 +366,7 @@ function Tree<T = unknown>({
           "aria-disabled": node.disabled || undefined,
           "aria-busy": busy || undefined,
           "aria-label": typeof node.label === "string" ? undefined : textOf(node),
-          "aria-description": (node.disabled && node.disabledReason) || (expanded && failed.has(node.id) ? `${failed.get(node.id)}, 按 Enter 重试` : undefined),
+          "aria-description": (node.disabled && node.disabledReason) || (expanded && failed.has(node.id) && !busy ? `${failed.get(node.id)}, 按 Enter 重试` : undefined),
           tabIndex: !exiting && node.id === tabId ? 0 : -1,
           "data-state": branch ? (expanded ? "open" : "closed") : undefined,
           "data-selected": isSelected && !cascade ? "" : undefined,
@@ -465,6 +467,7 @@ function Tree<T = unknown>({
         />
       )}
     </div>
+    </TooltipProvider>
   )
 }
 

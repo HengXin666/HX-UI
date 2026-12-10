@@ -120,8 +120,15 @@ function confirm(options: ConfirmOptions): Promise<boolean> {
 /** confirm() 的宿主: 在应用根部挂一次 */
 function ConfirmHost() {
   const list = React.useSyncExternalStore(subscribe, snapshot, snapshot)
-  React.useEffect(() => { hosts++; return () => { hosts-- } }, [])
-  const active = list.find((r) => !r.closing)
+  React.useEffect(() => {
+    hosts++
+    return () => {
+      // 最后一个宿主卸载: 还没答复的确认一律当取消, 不留到下一个宿主
+      if (--hosts === 0) for (const r of requests) if (!r.closing) r.settle()
+    }
+  }, [])
+  // 上一个还在退场时不弹下一个, 排队的依次出现
+  const active = list.some((r) => r.closing) ? undefined : list.find((r) => !r.closing)
   return list.filter((r) => r.closing || r === active).map((r) => (
     <ConfirmDialog
       key={r.id}

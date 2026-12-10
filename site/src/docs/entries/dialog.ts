@@ -34,7 +34,7 @@ export const dialog: DocEntry = {
     { name: "confirmText", type: "string", description: "要求输入这段文字才能确认。" },
     { name: "onConfirm", type: "() => void | Promise", description: "返回 Promise 时按钮转圈且不能关闭；抛错则显示错误、留在对话框。" },
     { name: "open / onOpenChange", type: "boolean / (open) => void", description: "受控打开。" },
-    { name: "confirm(options)", type: "(ConfirmOptions) => Promise<boolean>", description: "命令式确认，写在事件里：if (await confirm({ title, tone: \"destructive\" })) …。选项同 ConfirmDialog（不含 trigger / open）；onConfirm 可选，返回 Promise 时对话框转圈等它，成功才得到 true，取消得到 false。多次调用排队依次弹出。" },
+    { name: "confirm(options)", type: "(ConfirmOptions) => Promise<boolean>", description: "命令式确认，写在事件里：if (await confirm({ title, tone: \"destructive\" })) …。选项同 ConfirmDialog（不含 trigger / open / onOpenChange）；onConfirm 可选，返回 Promise 时对话框转圈等它，成功才得到 true，取消得到 false。多次调用排队依次弹出。" },
     { name: "ConfirmHost", type: "组件", description: "confirm() 的宿主，在应用根部挂一次；没挂时 confirm() 直接得到 false 并在控制台报错。" },
     { name: "Dialog 系列", type: "Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter", description: "需要表单等自由内容时直接组合。DialogContent 传 dismissible={false} 时点遮罩、按 Esc 都不关。" },
   ],

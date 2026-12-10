@@ -23,7 +23,7 @@ export default function SidebarDemo({ values }: DemoProps) {
       {values.banner && <div className="bg-primary px-3 py-1.5 text-center text-xs text-primary-foreground">演示站：数据每小时重置一次</div>}
       <div className="min-h-0 flex-1">
         <SidebarProvider contained>
-          <Sidebar variant={values.variant as "sidebar" | "floating" | "inset"} collapsible={values.collapsible as "offcanvas" | "icon"}>
+          <Sidebar variant={values.variant as "sidebar" | "floating" | "inset"} collapsible={values.collapsible as "offcanvas" | "icon" | "none"}>
             <SidebarHeader>
               <SidebarMenu>
                 <SidebarMenuItem>

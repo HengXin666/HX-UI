@@ -22,7 +22,7 @@ export const sidebar: DocEntry = {
   ],
   controls: [
     { type: "select", key: "variant", label: "形态", options: [{ value: "sidebar", label: "贴边" }, { value: "floating", label: "浮起" }, { value: "inset", label: "内嵌" }] },
-    { type: "select", key: "collapsible", label: "收起", options: [{ value: "icon", label: "图标条" }, { value: "offcanvas", label: "整栏滑出" }] },
+    { type: "select", key: "collapsible", label: "收起", options: [{ value: "icon", label: "图标条" }, { value: "offcanvas", label: "整栏滑出" }, { value: "none", label: "不可收起" }] },
     { type: "toggle", key: "banner", label: "顶部横幅" },
   ],
   usage: (v) => `import { Sidebar, SidebarContent, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";\n\nexport function DriveLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <div className="flex h-svh flex-col">\n      <DemoBanner />\n      <div className="min-h-0 flex-1">\n        {/* contained: 侧栏相对这个区域定位, 不被横幅盖住 */}\n        <SidebarProvider contained>\n          <Sidebar${v.variant !== "sidebar" ? ` variant="${v.variant}"` : ""}${v.collapsible !== "offcanvas" ? ` collapsible="${v.collapsible}"` : ""}>\n            <SidebarContent>\n              <SidebarMenu>\n                <SidebarMenuItem>\n                  <SidebarMenuButton isActive>全部文件</SidebarMenuButton>\n                </SidebarMenuItem>\n              </SidebarMenu>\n            </SidebarContent>\n          </Sidebar>\n          <SidebarInset>\n            <SidebarTrigger />\n            {children}\n          </SidebarInset>\n        </SidebarProvider>\n      </div>\n    </div>\n  );\n}\n`,

@@ -77,12 +77,20 @@ function TreeSelect<T = unknown>(props: TreeSelectProps<T>) {
     }
     return out
   }
-  // 展开: 默认展开集 + 已选节点的祖先, 下拉关掉再开仍保留
-  const [expanded, setExpanded] = React.useState<string[]>(() => {
-    const ids = new Set(defaultExpanded)
+  // 展开集并上已选节点的祖先; 初始一次, 每次打开再并一次 (值或 nodes 可能在关着时变了), 不动用户已有的展开
+  const withAncestors = (base: Iterable<string>) => {
+    const ids = new Set(base)
     for (const id of selected) for (let p = index.parentOf.get(id); p; p = index.parentOf.get(p)) ids.add(p)
     return [...ids]
-  })
+  }
+  const [expanded, setExpanded] = React.useState<string[]>(() => withAncestors(defaultExpanded ?? []))
+  const onOpenChange = (next: boolean) => {
+    if (next) {
+      const merged = withAncestors(expanded)
+      if (merged.length !== expanded.length) setExpanded(merged)
+    }
+    setOpen(next)
+  }
 
   const commit = (ids: string[]) => {
     if (props.value === undefined) setInner(ids)
@@ -97,7 +105,7 @@ function TreeSelect<T = unknown>(props: TreeSelectProps<T>) {
 
   return (
     <div data-slot="tree-select" className={cn("relative w-full", className)}>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
           <button
             type="button"
@@ -132,7 +140,7 @@ function TreeSelect<T = unknown>(props: TreeSelectProps<T>) {
             <ChevronDownIcon aria-hidden className={cn("size-4 shrink-0 opacity-50 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className={cn("max-h-80 w-(--radix-popover-trigger-width) min-w-56 overflow-y-auto p-1.5", contentClassName)}>
+        <PopoverContent align="start" aria-label={props["aria-label"] ?? placeholder} className={cn("max-h-80 w-(--radix-popover-trigger-width) min-w-56 overflow-y-auto p-1.5", contentClassName)}>
           <Tree<T>
             aria-label={props["aria-label"] ?? placeholder}
             nodes={nodes}
