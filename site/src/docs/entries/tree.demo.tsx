@@ -43,7 +43,7 @@ const DOCS: TreeNode[] = [
     { id: "form", label: "表单", children: [
       { id: "input", label: "输入框" },
       { id: "select", label: "选择器" },
-      { id: "date", label: "日期选择", disabled: true, trailing: "即将上线" },
+      { id: "date", label: "日期选择", disabled: true, disabledReason: "文档还在写，下个版本上线", trailing: "即将上线" },
     ] },
     { id: "nav", label: "导航", children: [
       { id: "tabs", label: "标签页" },
@@ -78,7 +78,7 @@ const PERMS: TreeNode[] = [
   { id: "proj", label: "项目", children: [
     { id: "proj.read", label: "查看项目" },
     { id: "proj.edit", label: "编辑设置" },
-    { id: "proj.delete", label: "删除项目", disabled: true },
+    { id: "proj.delete", label: "删除项目", disabled: true, disabledReason: "只有项目所有者能授予" },
   ] },
   { id: "deploy", label: "部署", children: [
     { id: "deploy.preview", label: "预览环境" },
@@ -204,9 +204,15 @@ function States({ lines, size, animation }: Common) {
     { id: "north", label: "华北", hasChildren: true },
     { id: "south", label: "华南", hasChildren: true },
   ]);
+  // 华南第一次展开模拟超时, 点重试 (或在行上按 Enter) 再拉一次就成功
+  const failedOnce = React.useRef(false);
   const load = (node: TreeNode) =>
-    new Promise<void>((done) =>
+    new Promise<void>((done, fail) =>
       window.setTimeout(() => {
+        if (node.id === "south" && !failedOnce.current) {
+          failedOnce.current = true;
+          return fail(new Error("华南机房列表拉取超时"));
+        }
         const kids = [1, 2, 3].map((i) => ({ id: `${node.id}-${i}`, label: `${String(node.label)} ${i} 区`, trailing: `${8 * i} 台` }));
         setNodes((list) => list.map((n) => (n.id === node.id ? { ...n, children: kids } : n)));
         done();

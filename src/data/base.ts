@@ -12,7 +12,7 @@ export { BarCompare } from "./charts/bar-compare";
 export { Donut } from "./charts/donut";
 export { Sparkline, type SparklineProps } from "./charts/sparkline";
 export { DataTable } from "./table/data-table";
-export type { ColumnDef } from "./table/data-table";
+export type { ColumnDef, ColumnMeta } from "./table/data-table";
 export { ComboChart } from "./charts/combo-chart";
 export { MixChart, type MixChartProps, type MixSeries, type MixStyle } from "./charts/mix-chart";
 export { StatTile, type StatTileProps } from "./charts/stat-tile";

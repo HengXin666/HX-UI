@@ -25,6 +25,8 @@ export interface TreeNode<T = unknown> {
   hasChildren?: boolean;
   /** 可聚焦但不能选中 / 展开 */
   disabled?: boolean;
+  /** 为什么禁用: 悬停或聚焦时提示, 也作为读屏的 aria-description */
+  disabledReason?: string;
   /** 业务数据, 原样带回回调 */
   data?: T;
 }

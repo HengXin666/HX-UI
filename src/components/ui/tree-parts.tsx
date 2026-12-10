@@ -2,9 +2,10 @@
 
 // Tree 的行内部件: 复选框, 连接线, 拖放落点标记, 就地改名输入框, 以及 rowProps 的合并
 import * as React from "react"
-import { CheckIcon, MinusIcon } from "lucide-react"
+import { CheckIcon, MinusIcon, RotateCwIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { CheckState, DropPosition, TreeRow } from "@/components/ui/tree-model"
 import type { TreeRowProps } from "@/components/ui/tree-types"
 
@@ -20,12 +21,39 @@ const CHEVRON_INSET = 3
 export const ITEM_GAP = 6
 const SKELETON_ROWS = [72, 56, 64, 44]
 const NO_IDS: readonly string[] = []
-/** 懒加载提示行的 key 后缀 (节点 id 里不会有的字符) */
-const LOADING_KEY = "\u0000loading"
+/** 要渲染的一条: 树行, 或懒加载时跟在枝后面的 "加载中" / "加载失败" 提示 */
+export type Line<T> = { kind: "row" | "loading" | "error"; row: TreeRow<T> }
+// 提示行的 key 后缀用节点 id 里不会有的字符
+export const lineKey = (line: Line<unknown>) => (line.kind === "row" ? line.row.node.id : `${line.row.node.id}\u0000${line.kind}`)
 
-/** 要渲染的一条: 树行, 或懒加载时跟在枝后面的 "加载中" 提示 */
-export type Line<T> = { kind: "row"; row: TreeRow<T> } | { kind: "loading"; row: TreeRow<T> }
-export const lineKey = (line: Line<unknown>) => (line.kind === "row" ? line.row.node.id : line.row.node.id + LOADING_KEY)
+/** 懒加载失败: 原因 + 重试, 只给鼠标; 读屏从枝的 aria-description 读到原因, 键盘在枝上按 Enter 重试 */
+export function TreeLoadError({ reason, onRetry, left, exiting, ref }: { reason: string; onRetry: () => void; left: number; exiting: boolean; ref: React.Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} aria-hidden inert={exiting || undefined} data-slot="tree-error" className="flex items-center gap-2 py-1 text-xs text-destructive" style={{ paddingLeft: left }}>
+      <span className="min-w-0 truncate">{reason}</span>
+      <button
+        type="button"
+        tabIndex={-1}
+        onClick={onRetry}
+        className="inline-flex shrink-0 items-center gap-1 rounded px-1 text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <RotateCwIcon className="size-3" />
+        重试
+      </button>
+    </div>
+  )
+}
+
+/** 禁用原因的悬停提示; 没有原因时原样返回子元素. 需要外层 TooltipProvider (Tree 根部有一个) */
+export function ReasonTip({ reason, children }: { reason?: string; children: React.ReactElement }) {
+  if (!reason) return children
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right">{reason}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 /** 受控 / 非受控的 string[] 状态 */
 export function useIdList(value: readonly string[] | undefined, initial: readonly string[] | undefined) {

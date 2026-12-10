@@ -22,12 +22,12 @@ const TONE = { 待发货: "warning", 已发货: "info", 已完成: "success", �
 const yuan = (n: number) => `¥${n.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const COLUMNS: ColumnDef<Order>[] = [
-  { accessorKey: "id", header: "订单号", cell: ({ getValue }) => <span className="font-mono text-xs">{getValue<string>()}</span> },
+  { accessorKey: "id", header: "订单号", meta: { width: 112 }, cell: ({ getValue }) => <span className="font-mono text-xs">{getValue<string>()}</span> },
   { accessorKey: "who", header: "客户" },
-  { accessorKey: "city", header: "城市" },
-  { accessorKey: "amount", header: "金额", cell: ({ getValue }) => <span className="tabular-nums">{yuan(getValue<number>())}</span> },
-  { accessorKey: "status", header: "状态", cell: ({ getValue }) => { const s = getValue<Order["status"]>(); return <Badge variant="secondary" dot={TONE[s]}>{s}</Badge>; } },
-  { accessorKey: "at", header: "下单时间", cell: ({ getValue }) => <span className="text-muted-foreground tabular-nums">{getValue<string>()}</span> },
+  { accessorKey: "city", header: "城市", meta: { hideBelow: "md" } },
+  { accessorKey: "amount", header: "金额", meta: { align: "right", width: 128, className: "tabular-nums" }, cell: ({ getValue }) => yuan(getValue<number>()) },
+  { accessorKey: "status", header: "状态", meta: { width: 104 }, cell: ({ getValue }) => { const s = getValue<Order["status"]>(); return <Badge variant="secondary" dot={TONE[s]}>{s}</Badge>; } },
+  { accessorKey: "at", header: "下单时间", meta: { hideBelow: "sm", className: "text-muted-foreground tabular-nums" } },
 ];
 
 /** 真实场景: 运营后台的订单列表 */
