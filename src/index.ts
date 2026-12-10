@@ -9,6 +9,10 @@ export { ThemeProvider, useTheme, themeScript, THEME_STORAGE_KEY } from "./hooks
 export type { ThemeMode, ThemeAccent } from "./hooks/theme";
 export * as Motion from "./motion";
 export * as Effects from "./effects";
+export { Glow } from "./effects/glow";
+export type { GlowProps, GlowLook, GlowTrigger } from "./effects/glow";
+export { HxProvider, useHxEffects, WorkingText } from "./effects/working";
+export type { HxProviderProps, HxEffects, WorkingEffectProps, WorkingTextProps } from "./effects/working";
 export * as Data from "./data/base";
 export * from "./interactions";
 export { SplitText } from "./text/split-text";

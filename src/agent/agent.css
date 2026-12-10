@@ -70,13 +70,6 @@
   animation: hx-caret-blink 1s steps(1) infinite;
 }
 
-/* 进行中的标题 ("思考中", "运行中 npm test"): 只做透明度呼吸, 不用渐变扫光 */
-@keyframes hx-shimmer-text { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-.hx-shimmer-text { animation: hx-shimmer-text 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .hx-shimmer-text { animation: none; }
-}
-
 /* 新到的文字淡入 (Markdown animated) */
 @keyframes hx-token-in { from { opacity: 0; } to { opacity: 1; } }
 .hx-md [data-sd-animate] { animation: hx-token-in var(--sd-duration, 280ms) var(--sd-easing, ease-out) var(--sd-delay, 0ms) both; }

@@ -10,6 +10,7 @@
  * - 语法错误: 回落到源码 + 错误信息
  */
 import * as React from "react";
+import { WorkingText } from "@/effects/working";
 import { CodeBlock } from "../code/code-block";
 import type { FenceRendererProps } from "../markdown/context";
 import { DiagramFrame } from "../parts/diagram-frame";
@@ -131,7 +132,7 @@ export function MermaidFence({ code, incomplete, theme, meta }: FenceRendererPro
       source={code}
       showSource={incomplete || rendering}
       error={ready ? (state.error ?? null) : null}
-      status={incomplete ? <span className="hx-shimmer-text text-xs">生成中</span> : rendering ? <span className="hx-shimmer-text text-xs">渲染中</span> : null}
+      status={incomplete || rendering ? <WorkingText active className="text-xs">{incomplete ? "生成中" : "渲染中"}</WorkingText> : null}
       download={() => (state.svg ? [`${meta.title ?? "diagram"}.svg`, state.svg, "image/svg+xml"] : null)}
       sourceView={<CodeBlock bare code={code} language="mermaid" theme={theme} incomplete={incomplete} hideLanguage maxHeight={420} />}
     >

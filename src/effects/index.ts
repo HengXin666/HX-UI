@@ -6,3 +6,7 @@ export { ShimmerButton } from "./shimmer-button";
 export { Magnetic } from "./magnetic";
 export { TiltCard } from "./tilt-card";
 export { LiveDot } from "./live-dot";
+export { Glow } from "./glow";
+export type { GlowProps, GlowLook, GlowTrigger } from "./glow";
+export { HxProvider, useHxEffects, WorkingText } from "./working";
+export type { HxProviderProps, HxEffects, WorkingEffectProps, WorkingTextProps } from "./working";

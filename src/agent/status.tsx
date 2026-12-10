@@ -4,6 +4,7 @@
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { WorkingText } from "@/effects/working";
 import type { AgentUsage } from "./model/types";
 import { useElapsed } from "./parts/elapsed";
 import { formatDuration, formatTokens } from "./parts/format";
@@ -27,7 +28,7 @@ export function WorkingIndicator({ startedAt, label = "工作中", hint, classNa
           <span key={i} className="size-1.5 rounded-full bg-brand motion-safe:animate-bounce" style={{ animationDelay: `${i * 140}ms`, animationDuration: "1s" }} />
         ))}
       </span>
-      <span className="hx-shimmer-text font-medium">{label}</span>
+      <WorkingText active className="font-medium">{label}</WorkingText>
       {startedAt != null && <span className="tabular">{formatDuration(ms)}</span>}
       {hint && <span className="ml-auto text-xs">{hint}</span>}
     </div>
