@@ -1,7 +1,7 @@
 /**
  * Agent 拓展包的逻辑自检.  Run: node scripts/agent-check.ts   (Node 22.18+, 直接跑 TS)
  * 只测纯逻辑 (档位样式的单调分级, 实时上下文与累计 tokens 的分开标签, 上下文构成 / 演变 / 事件, 推理强度升降档, 渐变档位条的吸附 / 键盘 / 强度, 累计与本次请求的缓存命中率, planCalls=hidden 的过滤, 计划树 / 待办派生, 按 Agent 区分的速率, 模型与推理强度选择, 围栏 meta, 组合代码块切块, 部分 JSON, 事件 reducer, 多 Agent 树与选择器, 实时用量 / 速率, 会话编排块的范围, 轨迹账本,
- * diff, ANSI, 活动摘要 / 分段, AI SDK 适配, 工具数据提取, 会话贴底跟随 (底部容差, 滚动区变矮), 轮次标题去重).
+ * diff, ANSI, 活动摘要 / 分段, AI SDK 适配, 工具数据提取, 会话贴底跟随 (底部容差, 滚动区变矮), 轮次标题去重, 客户端品牌识别).
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
 import assert from "node:assert/strict";
@@ -962,6 +962,30 @@ await check("轮次标题去重 (singleTitle): 只留外层轮次头", () => {
   assert.equal(follow.turnChrome({ status: "error", parts: [tool] }, true).errorNotice, true);
   // 生成中: 没有轮次头, 分组标题照常 (正在运行 / 已处理)
   assert.deepEqual(follow.turnChrome({ status: "streaming", parts: [tool] }, true), { header: false, groupElapsed: true, stoppedNotice: false, errorNotice: false });
+});
+
+await check("Agent 客户端识别: ACP 常见写法, 字段优先级, 认不出返回 null", async () => {
+  const { AGENT_CLIENTS, agentClientOf } = await import("../src/agent/model/clients.ts");
+  assert.equal(agentClientOf("npx -y @agentclientprotocol/claude-agent-acp"), "claude");
+  assert.equal(agentClientOf({ cmd: "npx", args: ["-y", "@agentclientprotocol/codex-acp"] }), "codex");
+  assert.equal(agentClientOf({ cmd: "gemini", args: ["--experimental-acp"] }), "gemini");
+  assert.equal(agentClientOf({ name: "DeepSeek", cmd: "npx", args: ["@openma/deepseek-harness-acp"] }), "deepseek");
+  assert.equal(agentClientOf("opencode acp"), "opencode", "opencode 不被认成 codex");
+  assert.equal(agentClientOf({ id: "cursor-agent" }), "cursor");
+  assert.equal(agentClientOf({ kind: "codex", name: "Claude 风格的封装" }), "codex", "kind 先于 name");
+  assert.equal(agentClientOf("amp"), "amp");
+  assert.equal(agentClientOf({ name: "OpenAI 兼容网关", cmd: "./bin/gateway" }), null, "openai 不等于 Codex");
+  assert.equal(agentClientOf({ cmd: "vibe", args: ["--acp"] }), "mistral");
+  assert.equal(agentClientOf({ name: "vibe coding 助手", cmd: "./bin/helper" }), null, "名字里的 vibe 不算 Mistral");
+  assert.equal(agentClientOf({ name: "自建 ACP", cmd: "./bin/my-agent", args: ["--stdio"] }), null);
+  assert.equal(agentClientOf(undefined), null);
+  assert.equal(agentClientOf("toString"), null, "原型上的名字不算品牌 id");
+  for (const [id, c] of Object.entries(AGENT_CLIENTS)) {
+    assert.equal(c.id, id);
+    assert.equal(agentClientOf(id), id);
+    if (c.path) assert.match(c.path, /^[Mm][\d.-]/);
+    if (c.color) assert.match(c.color, /^#[0-9A-F]{6}$/);
+  }
 });
 
 console.log(`\nagent-check: ${passed} 项通过`);

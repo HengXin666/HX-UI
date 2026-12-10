@@ -300,7 +300,7 @@ export default async function Page() {
 | `src/interactions` | StatefulButton (Button 的提交流程), SpeedCounter (并入 NumberRoll) | 自写 |
 | `src/data` | AreaTrend, BarCompare, Donut, Sparkline, ComboChart, RadarCompare, Gauge, ScatterBubble, ConversionFunnel, ShareTreemap, SankeyFlow, HeatCalendar, Candlestick, DataTable | Recharts + TanStack Table v8 |
 | `src/text` | 文字组件 (SplitText ...) | 自写, 思路参考 React Bits |
-| `src/agent` | Agent 拓展包: Markdown (流式), CodeBlock, 围栏 (svg / mermaid / 公式 / html), Reasoning, ToolCall + 内置工具视图, ActivityGroup, Conversation, MessageList (含对话内编排框), PromptInput, SessionMeter (实时上下文 / 用量), AgentContextView (上下文检视器), PlanPanel (计划 / TODO), AgentModelPicker + EffortControl (客户端 / 模型, 推理强度), AgentSwitcher, OrchestraDock, AgentTrajectory, AgentThread, 事件 reducer, AI SDK 适配 | Streamdown (解析切块) + Shiki (高亮) + 自写; 交互参考 T3 Code / DSH / dsh-context / Codex / oh-my-pi, 代码块参考 HXLoLi 博客 |
+| `src/agent` | Agent 拓展包: Markdown (流式), CodeBlock, 围栏 (svg / mermaid / 公式 / html), Reasoning, ToolCall + 内置工具视图, ActivityGroup, Conversation, MessageList (含对话内编排框), PromptInput, SessionMeter (实时上下文 / 用量), AgentContextView (上下文检视器), PlanPanel (计划 / TODO), AgentModelPicker + EffortControl (客户端 / 模型, 推理强度), AgentClientIcon + agentClientOf (客户端品牌图标与识别, 标志取自 Simple Icons, CC0, Copilot 为 MIT, 商标归各公司), AgentSwitcher, OrchestraDock, AgentTrajectory, AgentThread, 事件 reducer, AI SDK 适配 | Streamdown (解析切块) + Shiki (高亮) + 自写; 交互参考 T3 Code / DSH / dsh-context / Codex / oh-my-pi, 代码块参考 HXLoLi 博客 |
 | `site` | 文档站, 三个分区: UI 组件 (操作 / 导航 / 展示 / 反馈 / 表单 / 数据 / 图表 / 3D / 编辑器 / Agent), 视觉组件, 落地页. 旧的 #/agent/* 链接重定向到 #/ui/*. 每个组件一页: 预览 / 代码 / 调参 / 属性表 / 复制给 AI. 新组件写 `site/src/docs/entries/<slug>.ts` + `<slug>.demo.tsx`, 在 `registry.ts` 登记 | |
 
 ## 规则 (只有这几条)

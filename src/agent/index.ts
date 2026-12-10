@@ -51,6 +51,8 @@ export { STICK_THRESHOLD, normalizeBand, endGap, atEnd, followAfterScroll, shoul
 export { MessageList, UserMessage, AssistantMessage, type MessageListProps, type AssistantMessageProps, type UserMessageProps } from "./message";
 export { PromptInput, type PromptInputProps, type PromptSuggestion } from "./prompt-input";
 export { AgentModelPicker, EffortControl, EffortSlider, EffortBars, type AgentModelPickerProps, type EffortControlProps, type EffortSliderProps } from "./model-picker";
+export { AgentClientIcon, type AgentClientIconProps } from "./client-icon";
+export { AGENT_CLIENTS, agentClientOf, type AgentClient, type AgentClientId, type AgentClientLike } from "./model/clients";
 export { AgentContextView, ContextBar, type AgentContextViewProps, type ContextBarProps } from "./context-view";
 export { PlanTree, PlanCard, PlanPanel, PlanProgressBar, TodoCallCard, useSessionPlan, type PlanTreeProps, type PlanCardProps, type PlanPanelProps, type PlanPlacement } from "./plan";
 export { WorkingIndicator, ContextMeter, UsageSummary, TurnDuration } from "./status";

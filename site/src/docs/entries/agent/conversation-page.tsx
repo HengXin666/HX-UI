@@ -1,7 +1,8 @@
 import * as React from "react";
 import "katex/dist/katex.min.css";
-import { ArrowLeft, Bot, Braces, ChevronLeft, Cloud, FileCode2, FolderGit2, Gauge, Gem, GitBranch, Laptop, MessagesSquare, Pause, Play, Quote, RotateCcw, Rows3, Shield, ShieldAlert, ShieldCheck, Sparkles, SquareTerminal } from "lucide-react";
+import { ArrowLeft, Bot, ChevronLeft, Cloud, FileCode2, FolderGit2, Gauge, GitBranch, Laptop, MessagesSquare, Pause, Play, Quote, RotateCcw, Rows3, Shield, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
 import {
+  AgentClientIcon,
   AgentContextView,
   AgentProvider,
   AgentStatusDot,
@@ -81,7 +82,7 @@ const CLIENTS: AgentClientOption[] = [
   {
     id: "claude-code",
     name: "Claude Code",
-    icon: <Sparkles />,
+    icon: <AgentClientIcon client="claude" tone="brand" />,
     description: "终端里的编码 Agent",
     models: [
       { id: "hx-opus", name: "hx-opus", description: "最强推理, 适合大改动与编排", efforts: ["off", "low", "medium", "high", "max"], defaultEffort: "high", contextWindow: 200_000 },
@@ -92,7 +93,7 @@ const CLIENTS: AgentClientOption[] = [
   {
     id: "codex",
     name: "Codex",
-    icon: <SquareTerminal />,
+    icon: <AgentClientIcon client="codex" tone="brand" />,
     description: "本地 CLI",
     models: [
       { id: "hx-codex", name: "hx-codex", description: "为编码调过的推理模型", efforts: ["minimal", "low", "medium", "high", "xhigh"], defaultEffort: "medium", contextWindow: 400_000, badge: "新" },
@@ -102,14 +103,14 @@ const CLIENTS: AgentClientOption[] = [
   {
     id: "opencode",
     name: "OpenCode",
-    icon: <Braces />,
+    icon: <AgentClientIcon client="opencode" tone="brand" />,
     description: "开源, 可接任意模型",
     models: [
       { id: "hx-open-coder", name: "hx-open-coder", description: "开源权重的编码模型", contextWindow: 128_000 },
       { id: "hx-qwen-coder", name: "hx-qwen-coder", description: "长上下文, 思考可开关", efforts: ["off", "medium", "high"], contextWindow: 256_000 },
     ],
   },
-  { id: "gemini", name: "Gemini CLI", icon: <Gem />, unavailable: "未登录", models: [{ id: "hx-gemini", name: "hx-gemini", efforts: ["low", "high"] }] },
+  { id: "gemini", name: "Gemini CLI", icon: <AgentClientIcon client="gemini" tone="brand" />, unavailable: "未登录", models: [{ id: "hx-gemini", name: "hx-gemini", efforts: ["low", "high"] }] },
 ];
 
 export interface ConversationPageProps {
