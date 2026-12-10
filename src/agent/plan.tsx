@@ -15,6 +15,7 @@
 import * as React from "react";
 import { Check, ChevronDown, ChevronRight, Circle, CircleDot, ListTodo, PanelBottom, PanelRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { WorkingText } from "@/effects/working";
 import { planOf, describePlanStep, flattenPlan, planFromParts, planProgress, planStatus, type Plan, type PlanItem, type PlanStatus, type PlanStep } from "./model/todos";
 import { MAIN_THREAD } from "./model/usage";
 import { useAgentSession, usePlanIndex, useSessionMessages } from "./orchestra/session-context";
@@ -168,7 +169,7 @@ function PlanHeader({ items, live, right, onToggle, collapsed }: { items: readon
       {collapsed && p.current && (
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <CircleDot aria-hidden className="size-3 shrink-0 text-brand" />
-          <span className={cn("min-w-0 truncate text-foreground/85", live && "hx-shimmer-text")}>{p.current.activeForm ?? p.current.content}</span>
+          <WorkingText active={!!live} className="min-w-0 truncate text-foreground/85">{p.current.activeForm ?? p.current.content}</WorkingText>
         </span>
       )}
       {collapsed && done && <span className="text-xs text-success">全部完成</span>}
@@ -279,7 +280,7 @@ function PlanLine({ step, live, first }: { step: PlanStep; live: boolean; first:
       <span className="grid size-5 shrink-0 place-items-center opacity-70 [&_svg]:size-3.5">
         <ListTodo />
       </span>
-      <span className={cn("shrink-0", live && "hx-shimmer-text")}>{first ? "列出计划" : "更新计划"}</span>
+      <WorkingText active={live} className="shrink-0">{first ? "列出计划" : "更新计划"}</WorkingText>
       {what && <span className="min-w-0 truncate opacity-80">· {what}</span>}
       <span className="ml-auto shrink-0 pl-2 tabular opacity-80">
         {p.closed}/{p.total}

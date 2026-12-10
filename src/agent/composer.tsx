@@ -16,6 +16,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { WorkingText } from "@/effects/working";
 import { EFFORT_LABEL, EFFORT_ORDER, effortsOf, findModel, modelName, resolveModelSelection, stepEffort, type AgentClientOption, type AgentModelSelection, type ReasoningEffort } from "./model/models";
 import { EffortBadge, EffortTrack } from "./effort-track";
 import { useElapsed } from "./parts/elapsed";
@@ -356,7 +357,7 @@ export function ComposerActivity({ startedAt, activity, meta, onOpen, escHint = 
         <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand" />
         <span className="relative size-1.5 rounded-full bg-brand" />
       </span>
-      <span className="hx-shimmer-text shrink-0 font-medium text-foreground">工作中</span>
+      <WorkingText active className="shrink-0 font-medium text-foreground">工作中</WorkingText>
       <span className="shrink-0 text-muted-foreground tabular">
         ({[secs, escHint ? "esc 中断" : null].filter(Boolean).join(" · ")})
       </span>

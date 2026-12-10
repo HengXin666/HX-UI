@@ -10,6 +10,7 @@ import * as React from "react";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { WorkingText } from "@/effects/working";
 import type { AgentTree } from "./model/agents";
 import { buildTrajectory, flattenRows, type TrajectoryKind, type TrajectoryRow, type TrajectoryTurn } from "./model/trajectory";
 import type { AgentMessage } from "./model/types";
@@ -110,7 +111,7 @@ function Row({ row, index, depth, t0, span, expanded, onToggle }: { row: Traject
           </button>
         ) : null}
         {row.label && <span className={cn("shrink-0 font-mono text-[12px]", row.kind === "agent" ? "font-sans font-medium text-foreground" : "text-foreground/85")}>{row.label}</span>}
-        <span className={cn("min-w-0 truncate text-muted-foreground", row.live && "hx-shimmer-text")}>{row.text}</span>
+        <WorkingText active={row.live} className="min-w-0 truncate text-muted-foreground">{row.text}</WorkingText>
         {st && <span className={cn("shrink-0 text-xs", st.cls)}>{st.label}</span>}
       </span>
       <span className="text-right text-xs text-muted-foreground tabular">{num(row.input)}</span>
@@ -152,7 +153,7 @@ function ListRow({ row, index, depth, expanded, onToggle }: { row: TrajectoryRow
       )}
       {(row.text || tokens) && (
         <span className="flex min-w-0 items-baseline gap-2 pl-[2.125rem] text-xs text-muted-foreground">
-          <span className={cn("min-w-0 flex-1 truncate", row.live && "hx-shimmer-text")}>{row.text}</span>
+          <WorkingText active={row.live} className="min-w-0 flex-1 truncate">{row.text}</WorkingText>
           {tokens && <span className="shrink-0 text-[11px] tabular opacity-80">{tokens}</span>}
         </span>
       )}

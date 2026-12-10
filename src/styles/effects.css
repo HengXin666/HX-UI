@@ -80,14 +80,6 @@
   color: transparent;
 }
 
-.hx-shimmer-text {
-  background: linear-gradient(90deg, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* 噪点: 用内联 SVG, 给大色块加质感 */
 .hx-noise::after {
   content: "";
@@ -125,6 +117,75 @@
 }
 @keyframes hx-sweep { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .hx-btn-shimmer::before { animation: none; opacity: 0; } }
+}
+
+@layer components {
+/* Glow 流光着色 (effects/glow.tsx): 光带颜色 --hx-glow-1..3 (默认 info, chart-4, chart-3), 一轮 --hx-glow-duration (默认 2200ms, 前 8/11 扫, 后 3/11 停), 缓动 --hx-glow-ease; 与 HX-AIOA KitGlow 同一份画法 */
+.hx-glow-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.hx-glow-band {
+  position: absolute;
+  inset: -25% auto -25% 0;
+  width: 60%;
+  pointer-events: none;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, var(--hx-glow-1, var(--info)) 30%, var(--hx-glow-2, var(--chart-4)) 58%, var(--hx-glow-3, var(--chart-3)) 82%, transparent);
+  filter: blur(6px);
+  mix-blend-mode: lighten;
+  opacity: 0;
+}
+.hx-glow-band:is(.dark *) { mix-blend-mode: darken; }
+@keyframes hx-glow-sweep {
+  0% { opacity: 1; transform: translateX(-100%); }
+  72.7% { opacity: 1; transform: translateX(170%); }
+  72.8%, 100% { opacity: 0; transform: translateX(170%); }
+}
+.hx-glow[data-trigger="always"] > .hx-glow-clip > .hx-glow-band {
+  animation: hx-glow-sweep var(--hx-glow-duration, 2200ms) var(--hx-glow-ease, cubic-bezier(0.42, 0, 0.58, 1)) infinite;
+}
+/* 触屏点一下 :hover 会一直生效, 悬停触发只给有指针悬停的设备 */
+@media (hover: hover) {
+  .hx-glow[data-trigger="hover"]:hover > .hx-glow-clip > .hx-glow-band {
+    animation: hx-glow-sweep var(--hx-glow-duration, 2200ms) var(--hx-glow-ease, cubic-bezier(0.42, 0, 0.58, 1)) infinite;
+  }
+}
+.hx-glow[data-trigger="once"] > .hx-glow-clip > .hx-glow-band {
+  animation: hx-glow-sweep var(--hx-glow-duration, 2200ms) var(--hx-glow-ease, cubic-bezier(0.42, 0, 0.58, 1)) 1 both;
+}
+/* ink: 渐变裁到字上, 光带外是字自己的颜色 */
+.hx-glow[data-look="ink"] {
+  background-image: linear-gradient(90deg, currentColor 38%, var(--hx-glow-1, var(--info)) 44%, var(--hx-glow-2, var(--chart-4)) 50%, var(--hx-glow-3, var(--chart-3)) 56%, currentColor 62%);
+  background-size: 250% 100%;
+  background-position: 103% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@keyframes hx-glow-ink-a { 0% { background-position: 103% 0; } 72.7%, 100% { background-position: -3% 0; } }
+@keyframes hx-glow-ink-b { 0% { background-position: 103% 0; } 72.7%, 100% { background-position: -3% 0; } }
+.hx-glow[data-look="ink"][data-trigger="always"] {
+  animation: hx-glow-ink-a var(--hx-glow-duration, 2200ms) var(--hx-glow-ease, cubic-bezier(0.42, 0, 0.58, 1)) infinite;
+}
+@media (hover: hover) {
+  .hx-glow[data-look="ink"][data-trigger="hover"]:hover {
+    animation: hx-glow-ink-a var(--hx-glow-duration, 2200ms) var(--hx-glow-ease, cubic-bezier(0.42, 0, 0.58, 1)) infinite;
+  }
+}
+.hx-glow[data-look="ink"][data-play="a"] {
+  animation: hx-glow-ink-a var(--hx-glow-duration, 2200ms) var(--hx-glow-ease, cubic-bezier(0.42, 0, 0.58, 1)) 1;
+}
+.hx-glow[data-look="ink"][data-play="b"] {
+  animation: hx-glow-ink-b var(--hx-glow-duration, 2200ms) var(--hx-glow-ease, cubic-bezier(0.42, 0, 0.58, 1)) 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-glow-band { display: none; }
+  .hx-glow[data-look="ink"] { animation: none !important; }
+}
 }
 
 @layer components {

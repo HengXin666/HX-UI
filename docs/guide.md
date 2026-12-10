@@ -205,6 +205,16 @@ function Chat() {
 
 自定义围栏渲染器拿到 `{ code, lang, meta, incomplete, theme }`, `incomplete` 为真表示围栏还在生成, 可以自己做流式渲染.
 
+"工作中" 的文字 (WorkingIndicator, 输入框上方的 "工作中", 运行中的工具行与折叠标题, 计划当前步, 图表渲染中) 都是同一个 `WorkingText`, 默认 `Glow look="ink" trigger="always"` (令牌色扫光, 扫 1600ms 停 600ms, 系统减弱动效时不动). 只换颜色或节奏覆盖 CSS 变量 `--hx-glow-1..3` (默认 info, chart-4, chart-3) 与 `--hx-glow-duration` (默认 2200ms); 整件换掉用根入口的 `HxProvider`:
+
+```tsx
+import { HxProvider } from "@hx/ui";
+
+<HxProvider effects={{ working: ({ children, className }) => <MyGlow className={className}>{children}</MyGlow> }}>
+  <App />
+</HxProvider>
+```
+
 ### 7. 已经在用 Tailwind v4
 
 不引 `styles.css`, 改在你自己的 CSS 里:

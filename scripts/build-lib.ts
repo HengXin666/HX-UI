@@ -147,7 +147,7 @@ writeFileSync(
  *   @import "tailwindcss";
  *   @import "@hx/ui/tailwind.css";
  *   @import "@hx/ui/agent.css";
- * 带上 Agent 样式 (--hx-code-* 代码面板令牌, Shiki 双主题取色, 流式光标, 微光), 并让你的 Tailwind 扫描 Agent 用到的工具类.
+ * 带上 Agent 样式 (--hx-code-* 代码面板令牌, Shiki 双主题取色, 流式光标), 并让你的 Tailwind 扫描 Agent 用到的工具类.
  * 不用 Tailwind 的项目改引 "@hx/ui/agent/styles.css" (预编译, 排在 styles.css 之后).
  * 公式另需 "katex/dist/katex.min.css".
  */
