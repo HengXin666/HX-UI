@@ -80,10 +80,10 @@ export function isDarkRgb(r: number, g: number, b: number): boolean {
 /** 抽屉高度默认值 (px) */
 export const TERMINAL_HEIGHT = { min: 160, max: 640, initial: 280 } as const
 
-/** 夹到 [min, max] 并取整; max 小于 min 时以 min 为准 */
+/** 夹到 [min, max] 并取整; max 小于 min 时以 min 为准, NaN 当作 min */
 export function clampHeight(h: number, min: number, max: number): number {
   const hi = Math.max(min, max)
-  return Math.round(Math.min(hi, Math.max(min, Number.isFinite(h) ? h : min)))
+  return Math.round(Math.min(hi, Math.max(min, Number.isNaN(h) ? min : h)))
 }
 
 /** 快捷键条上的键 */
@@ -114,7 +114,9 @@ export function keySequence(key: TerminalKey, appCursor = false): string {
 export function ctrlChord(data: string): string | null {
   if (data.length !== 1) return null
   if (data === " ") return "\x00"
-  const c = data.toUpperCase().charCodeAt(0)
+  const code = data.charCodeAt(0)
+  // 只把 ASCII a-z 转大写; 其他字符 (ß, é ...) 不参与, 免得误发 Ctrl+S 这类控制字节
+  const c = code >= 0x61 && code <= 0x7a ? code - 0x20 : code
   return c >= 0x40 && c <= 0x5f ? String.fromCharCode(c & 0x1f) : null
 }
 

@@ -68,6 +68,13 @@ export function TerminalTabs({ tabs, value, defaultValue, onValueChange, onAdd, 
   const current = tabs.find((t) => t.id === wanted) ?? tabs[tabs.length - 1]
   const base = React.useId()
   const tabRefs = React.useRef(new Map<string, HTMLButtonElement>())
+  // 用 Delete 关掉标签后, 焦点落到接着显示的标签上
+  const refocus = React.useRef(false)
+  React.useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    if (current) tabRefs.current.get(current.id)?.focus()
+  })
   const select = (id: string, focus = false) => {
     setInner(id)
     onValueChange?.(id)
@@ -81,6 +88,9 @@ export function TerminalTabs({ tabs, value, defaultValue, onValueChange, onAdd, 
       select(tabs[to].id, true)
     } else if (e.key === "Delete" && onCloseTab) {
       e.preventDefault()
+      const next = tabs[i + 1] ?? tabs[i - 1]
+      refocus.current = true
+      if (next && tabs[i].id === current?.id) select(next.id)
       onCloseTab(tabs[i].id)
     }
   }
@@ -176,7 +186,10 @@ function useVisualViewport() {
   const [vv, setVv] = React.useState<{ height: number; inset: number } | null>(null)
   React.useEffect(() => {
     const v = window.visualViewport
-    const read = () => setVv(v ? { height: v.height, inset: Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) } : { height: window.innerHeight, inset: 0 })
+    const read = () => {
+      const next = v ? { height: Math.round(v.height), inset: Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) } : { height: window.innerHeight, inset: 0 }
+      setVv((prev) => (prev && prev.height === next.height && prev.inset === next.inset ? prev : next))
+    }
     read()
     v?.addEventListener("resize", read)
     v?.addEventListener("scroll", read)
@@ -262,7 +275,7 @@ export function TerminalDrawer({
   }
   const onKeyDown = (e: React.KeyboardEvent) => {
     const step = e.shiftKey ? 64 : 16
-    const next = { ArrowUp: h + step, ArrowDown: h - step, Home: max, End: minHeight }[e.key]
+    const next = { ArrowUp: h + step, ArrowDown: h - step, Home: minHeight, End: max }[e.key]
     if (next === undefined) return
     e.preventDefault()
     commit(next)

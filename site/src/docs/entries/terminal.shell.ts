@@ -59,7 +59,7 @@ export function createFakeShell(write: (s: string) => void, onExit: (code: numbe
       out(["logout"])
       return onExit(Number(exit[1] ?? 0))
     }
-    out(OUTPUT[c] ?? [`bash: ${c.split(" ")[0]}: 未找到命令 (输入 help 看可用命令)`])
+    out(Object.hasOwn(OUTPUT, c) ? OUTPUT[c] : [`bash: ${c.split(" ")[0]}: 未找到命令 (输入 help 看可用命令)`])
     write(PROMPT)
   }
   return {

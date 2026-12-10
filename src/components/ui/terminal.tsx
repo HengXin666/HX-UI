@@ -109,6 +109,12 @@ function readTheme(el: HTMLElement): ITheme {
 
 const readFont = (el: HTMLElement) => getComputedStyle(el).getPropertyValue("--font-mono").trim() || MONO_FALLBACK
 
+/** 键盘用户正停在别处 (例如用方向键切标签): 这时显示出来不抢焦点; 鼠标点出来的照常抢 */
+function keyboardElsewhere(root: HTMLElement | null) {
+  const a = document.activeElement
+  return Boolean(a && a !== document.body && !root?.contains(a) && a.matches(":focus-visible"))
+}
+
 function useCoarsePointer() {
   const [coarse, setCoarse] = React.useState(false)
   React.useEffect(() => {
@@ -138,6 +144,9 @@ export function Terminal({
   keyBar = "auto",
   className,
   "aria-label": ariaLabel = "终端",
+  onFocus,
+  onBlur,
+  onKeyDown,
   ...props
 }: TerminalProps) {
   const root = React.useRef<HTMLDivElement>(null)
@@ -153,7 +162,16 @@ export function Terminal({
   const coarse = useCoarsePointer()
   const cb = React.useRef({ onData, onBinary, onResize, onReady })
   cb.current = { onData, onBinary, onResize, onReady }
-  const init = React.useRef({ fontSize, lineHeight, scrollback, cursorBlink })
+  // 加载 xterm 期间 props 可能变, 建实例时读最新的
+  const latest = React.useRef({ fontSize, lineHeight, scrollback, cursorBlink, exit, active, autoFocus })
+  latest.current = { fontSize, lineHeight, scrollback, cursorBlink, exit, active, autoFocus }
+  const lastSize = React.useRef<TerminalSize | null>(null)
+  const notifyResize = React.useCallback((size: TerminalSize) => {
+    const prev = lastSize.current
+    if (prev && prev.cols === size.cols && prev.rows === size.rows) return
+    lastSize.current = size
+    cb.current.onResize?.(size)
+  }, [])
 
   const armCtrl = React.useCallback((on: boolean) => {
     ctrlRef.current = on
@@ -195,29 +213,35 @@ export function Terminal({
     let disposed = false
     let ro: ResizeObserver | null = null
     let frame = 0
-    const { fontSize: size, lineHeight: lh, scrollback: sb, cursorBlink: blink } = init.current
     const family = readFont(el)
-    const fonts = document.fonts?.load(`${size}px ${family}`).catch(() => undefined)
+    const fonts = document.fonts?.load(`${latest.current.fontSize}px ${family}`).catch(() => undefined)
     Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit"), fonts])
       .then(([{ Terminal: XTermCtor }, { FitAddon: Fit }]) => {
         if (disposed) return
-        const t = new XTermCtor({ fontFamily: family, fontSize: size, lineHeight: lh, scrollback: sb, cursorBlink: blink, theme: readTheme(el) })
+        const o = latest.current
+        const t = new XTermCtor({ fontFamily: family, fontSize: o.fontSize, lineHeight: o.lineHeight, scrollback: o.scrollback, cursorBlink: o.cursorBlink, disableStdin: Boolean(o.exit), theme: readTheme(el) })
         const f = new Fit()
         t.loadAddon(f)
         t.open(box)
         if (t.textarea) t.textarea.tabIndex = -1
         term.current = t
         fitter.current = f
-        let lastEsc = 0
+        // 上一次单独按下 Esc 的时间; 中间按了别的键就作废, 长按的自动重复不算
+        let lastEsc: number | null = null
         t.attachCustomKeyEventHandler((e) => {
           if (e.type !== "keydown") return true
           if (e.ctrlKey && e.shiftKey && e.key.startsWith("Arrow")) {
+            lastEsc = null
             leave()
             return false
           }
-          if (e.key !== "Escape" || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return true
-          if (e.timeStamp - lastEsc < ESC_LEAVE_MS) {
-            lastEsc = 0
+          if (e.key !== "Escape" || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) {
+            if (!["Control", "Shift", "Alt", "Meta"].includes(e.key)) lastEsc = null
+            return true
+          }
+          if (e.repeat) return true
+          if (lastEsc !== null && e.timeStamp - lastEsc < ESC_LEAVE_MS) {
+            lastEsc = null
             leave()
             return false
           }
@@ -233,11 +257,15 @@ export function Terminal({
           cb.current.onData?.(d)
         })
         t.onBinary((d) => cb.current.onBinary?.(d))
-        t.onResize((s) => cb.current.onResize?.({ cols: s.cols, rows: s.rows }))
+        t.onResize((s) => notifyResize({ cols: s.cols, rows: s.rows }))
         for (const chunk of queue.current) t.write(chunk)
         queue.current = []
-        fit()
-        cb.current.onResize?.({ cols: t.cols, rows: t.rows })
+        // 藏着的标签量不出尺寸, 不报默认的 80x24; 显示出来时 ResizeObserver 再算
+        if (box.clientWidth > 0 && box.clientHeight > 0) {
+          fit()
+          notifyResize({ cols: t.cols, rows: t.rows })
+          if (latest.current.active && latest.current.autoFocus && !keyboardElsewhere(el)) t.focus()
+        }
         ro = new ResizeObserver(() => {
           cancelAnimationFrame(frame)
           frame = requestAnimationFrame(fit)
@@ -254,7 +282,7 @@ export function Terminal({
       term.current = null
       fitter.current = null
     }
-  }, [armCtrl, fit, leave])
+  }, [armCtrl, fit, leave, notifyResize])
 
   React.useEffect(() => {
     const t = term.current
@@ -286,7 +314,8 @@ export function Terminal({
       })
     }
     const mo = new MutationObserver(apply)
-    for (let n: HTMLElement | null = el.parentElement; n; n = n.parentElement) mo.observe(n, { attributes: true, attributeFilter: ["class", "style", "data-theme"] })
+    // style 只看根元素 (主题脚本在那里写 color-scheme); 祖先的 style 常随布局变 (抽屉高度), 不必每次重读
+    for (let n: HTMLElement | null = el.parentElement; n; n = n.parentElement) mo.observe(n, { attributes: true, attributeFilter: n === document.documentElement ? ["class", "style", "data-theme"] : ["class", "data-theme"] })
     const mq = window.matchMedia("(prefers-color-scheme: dark)")
     mq.addEventListener("change", apply)
     return () => {
@@ -300,7 +329,7 @@ export function Terminal({
     if (!active) return
     const frame = requestAnimationFrame(() => {
       fit()
-      if (autoFocus) term.current?.focus()
+      if (autoFocus && !keyboardElsewhere(root.current)) term.current?.focus()
     })
     return () => cancelAnimationFrame(frame)
   }, [active, autoFocus, fit])
@@ -323,14 +352,18 @@ export function Terminal({
       aria-describedby={hintId}
       data-slot="terminal"
       data-exited={exit ? "" : undefined}
+      {...props}
       onFocus={(e) => {
+        onFocus?.(e)
         if (e.target === e.currentTarget && !leaving.current) term.current?.focus()
       }}
       onBlur={(e) => {
+        onBlur?.(e)
         if (e.target === e.currentTarget) leaving.current = false
       }}
       onKeyDown={(e) => {
-        if (e.target === e.currentTarget && e.key === "Enter") {
+        onKeyDown?.(e)
+        if (!e.defaultPrevented && e.target === e.currentTarget && e.key === "Enter") {
           e.preventDefault()
           term.current?.focus()
         }
@@ -339,7 +372,6 @@ export function Terminal({
         "relative flex min-h-0 flex-col overflow-hidden bg-[var(--terminal-background,var(--background))] text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
         className
       )}
-      {...props}
     >
       <span id={hintId} className="sr-only">
         按 Enter 进入终端; 在终端里连按两次 Esc 或按 Ctrl+Shift+方向键 离开

@@ -357,6 +357,7 @@ await check("Terminal 抽屉高度: 夹到上下限并取整, 上限小于下限
   assert.equal(tmm.clampHeight(300.6, 160, 640), 301)
   assert.equal(tmm.clampHeight(300, 160, 120), 160)
   assert.equal(tmm.clampHeight(Number.NaN, 160, 640), 160)
+  assert.equal(tmm.clampHeight(Number.POSITIVE_INFINITY, 160, 640), 640)
 })
 
 await check("Terminal 快捷键条: 方向键分普通 / 应用光标模式, 粘住的 Ctrl 只组合单个字母或符号", () => {
@@ -370,6 +371,8 @@ await check("Terminal 快捷键条: 方向键分普通 / 应用光标模式, 粘
   assert.equal(tmm.ctrlChord("["), "\x1b")
   assert.equal(tmm.ctrlChord(" "), "\x00")
   assert.equal(tmm.ctrlChord("1"), null)
+  assert.equal(tmm.ctrlChord("ß"), null, "非 ASCII 字母不组合 (toUpperCase 会把 ß 变成 SS)")
+  assert.equal(tmm.ctrlChord("é"), null)
   assert.equal(tmm.ctrlChord("ab"), null, "粘贴的一串不组合")
   assert.equal(tmm.exitLabel({ code: 2 }), "进程已退出, 退出码 2")
   assert.equal(tmm.exitLabel({ code: 0 }), "进程已结束, 退出码 0")
