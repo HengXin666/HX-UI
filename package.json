@@ -156,7 +156,9 @@
     "three": ">=0.170.0",
     "mermaid": ">=11.0.0",
     "katex": ">=0.16.0",
-    "@streamdown/math": "^1.0.0"
+    "@streamdown/math": "^1.0.0",
+    "@xterm/xterm": ">=5.5.0",
+    "@xterm/addon-fit": ">=0.10.0"
   },
   "peerDependenciesMeta": {
     "three": {
@@ -175,6 +177,12 @@
       "optional": true
     },
     "@streamdown/math": {
+      "optional": true
+    },
+    "@xterm/xterm": {
+      "optional": true
+    },
+    "@xterm/addon-fit": {
       "optional": true
     }
   },
@@ -226,6 +234,8 @@
     "@types/three": "^0.187.0",
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^6.3.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "date-fns": "^4.4.0",
     "katex": "^0.16.47",
     "mermaid": "^12.3.0",
