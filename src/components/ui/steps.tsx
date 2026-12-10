@@ -58,7 +58,7 @@ function Steps({ items, orientation = "horizontal", value, onValueChange, status
   const h = orientation === "horizontal"
   const labels = { ...LABELS, ...statusLabels }
   return (
-    <div data-slot="steps" data-orientation={orientation} className="@container w-full">
+    <div data-slot="steps" className="@container w-full">
       <ol className={cn("flex flex-col", h && LAYOUT.list, className)} {...props}>
         {items.map((item, i) => {
           const status = item.status ?? "todo"

@@ -17,7 +17,7 @@ function accessSteps(scenario: Scenario): StepItem[] {
         ? { value: "register", title: "报到", description: "研发助手已报到，来自 10.2.8.14", meta: "14:05", status: "done" }
         : { value: "register", title: "报到", description: "等待 Agent 调用报到接口", status: "current" },
     scenario === "done"
-      ? { value: "run", title: "开始运行", description: "已加入 #产品讨论，开始接收消息", meta: "14:05", status: "current" }
+      ? { value: "run", title: "开始运行", description: "已加入 #产品讨论，开始接收消息", meta: "14:05", status: "done" }
       : { value: "run", title: "开始运行", description: "报到后自动加入 #产品讨论", status: "todo" },
   ];
 }
@@ -51,7 +51,7 @@ export default function StepsDemo({ values }: DemoProps) {
               <DialogTitle>接入研发助手</DialogTitle>
               <DialogDescription>{values.dismissible ? "点遮罩或按 Esc 可以关闭。" : "接入完成前请不要离开，点「稍后继续」或右上角关闭。"}</DialogDescription>
             </DialogHeader>
-            <Steps items={items} orientation={orientation} />
+            <Steps items={items} orientation={orientation} aria-label="接入进度" />
             <DialogFooter>
               <DialogClose asChild><Button variant="outline">稍后继续</Button></DialogClose>
               <DialogClose asChild><Button disabled={scenario !== "done"}>完成</Button></DialogClose>
