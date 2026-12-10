@@ -3,7 +3,7 @@
 import * as React from "react";
 import {
   flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
-  type ColumnDef, type RowSelectionState, type SortingState,
+  type ColumnDef, type ColumnMeta, type RowData, type RowSelectionState, type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search, X } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,6 +13,34 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PaginationBar } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
+
+declare module "@tanstack/react-table" {
+  interface ColumnMeta<TData extends RowData, TValue> {
+    /** 列宽, 数字按 px; 同时作用到表头和单元格 */
+    width?: number | string;
+    /** 表头和单元格的对齐, 数字列用 "right" */
+    align?: "left" | "center" | "right";
+    /** 加在这一列每个单元格上 */
+    className?: string;
+    /** 只加在表头上 */
+    headerClassName?: string;
+    /** 视口窄于这个断点时整列隐藏 (sm 640px, md 768px) */
+    hideBelow?: "sm" | "md";
+  }
+}
+
+const ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
+const HIDE = { sm: "hidden sm:table-cell", md: "hidden md:table-cell" } as const;
+
+/** 列 meta 转成表头 / 单元格共用的 class 与 style */
+function metaProps(meta: ColumnMeta<any, any> | undefined) {
+  if (!meta) return { className: undefined, style: undefined };
+  const width = typeof meta.width === "number" ? `${meta.width}px` : meta.width;
+  return {
+    className: cn(meta.align && ALIGN[meta.align], meta.hideBelow && HIDE[meta.hideBelow]),
+    style: width ? { width, minWidth: width } : undefined,
+  };
+}
 
 export interface DataTableProps<T> {
   data: T[];
@@ -40,7 +68,7 @@ export interface DataTableProps<T> {
   className?: string;
 }
 
-/** 数据表: TanStack Table 驱动, 排序 / 搜索 / 分页 / 多选与批量操作 / 加载骨架 / 空态 / 行点击. 不接管取数. */
+/** 数据表: TanStack Table 驱动, 排序 / 搜索 / 分页 / 多选与批量操作 / 加载骨架 / 空态 / 行点击; 列的 meta 管宽度, 对齐, 窄屏隐藏. 不接管取数. */
 export function DataTable<T>({
   data, columns, searchable, searchPlaceholder = "搜索…", pageSize = 10, loading, empty = "没有数据", onRowClick, toolbar,
   selectable, bulkActions, onSelectionChange, getRowId, density = "default", className, ...aria
@@ -127,11 +155,14 @@ export function DataTable<T>({
                 {hg.headers.map((h) => {
                   const sort = h.column.getIsSorted();
                   const can = h.column.getCanSort();
+                  const meta = h.column.columnDef.meta;
+                  const m = metaProps(meta);
                   return (
                     <TableHead
                       key={h.id}
                       aria-sort={can ? (sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none") : undefined}
-                      className={cn("text-xs font-medium text-muted-foreground", compact ? "h-9" : "h-10", h.column.id === "__select" && "w-10")}
+                      className={cn("text-xs font-medium text-muted-foreground", compact ? "h-9" : "h-10", h.column.id === "__select" && "w-10", m.className, meta?.headerClassName)}
+                      style={m.style}
                     >
                       {h.isPlaceholder ? null : can ? (
                         <button type="button" onClick={h.column.getToggleSortingHandler()} className="group/sort -mx-1 inline-flex items-center gap-1 rounded px-1 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -151,9 +182,10 @@ export function DataTable<T>({
             {loading ? (
               Array.from({ length: Math.min(pageSize, 5) }, (_, i) => (
                 <TableRow key={i}>
-                  {cols.map((_, j) => (
-                    <TableCell key={j} className={compact ? "py-1.5" : undefined}><Skeleton className="h-4 w-full max-w-[140px]" /></TableCell>
-                  ))}
+                  {cols.map((c, j) => {
+                    const m = metaProps(c.meta);
+                    return <TableCell key={j} className={cn(compact && "py-1.5", m.className)} style={m.style}><Skeleton className="h-4 w-full max-w-[140px]" /></TableCell>;
+                  })}
                 </TableRow>
               ))
             ) : rows.length ? (
@@ -166,9 +198,11 @@ export function DataTable<T>({
                   tabIndex={onRowClick ? 0 : undefined}
                   className={cn("transition-colors duration-150", onRowClick && "cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-none")}
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className={compact ? "py-1.5" : undefined}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                  ))}
+                  {row.getVisibleCells().map((cell) => {
+                    const meta = cell.column.columnDef.meta;
+                    const m = metaProps(meta);
+                    return <TableCell key={cell.id} className={cn(compact && "py-1.5", m.className, meta?.className)} style={m.style}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>;
+                  })}
                 </TableRow>
               ))
             ) : (
@@ -186,4 +220,4 @@ export function DataTable<T>({
   );
 }
 
-export type { ColumnDef };
+export type { ColumnDef, ColumnMeta };
