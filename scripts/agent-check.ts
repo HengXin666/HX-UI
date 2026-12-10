@@ -38,6 +38,7 @@ const data = await import("../src/agent/tool/views/data.ts");
 const { shortPath, langOfPath, resultText } = await import("../src/agent/tool/args.ts");
 const todos = await import("../src/agent/model/todos.ts");
 const models = await import("../src/agent/model/models.ts");
+const picks = await import("../src/agent/model/model-picks.ts");
 const planIndex = await import("../src/agent/model/plan-index.ts");
 const ctx = await import("../src/agent/model/context.ts");
 const follow = await import("../src/agent/model/follow.ts");
@@ -612,6 +613,63 @@ await check("模型选择: 强度按档位排序, 换模型吸附到最近一档
   assert.equal(models.resolveModelSelection(clients, { client: "off" })?.client, "codex", "不可用的客户端换成第一个可用的");
   assert.deepEqual(models.searchModels(clients, "推理").map((g) => g.client.id), ["claude"]);
   assert.equal(models.searchModels(clients, "").length, 3);
+});
+
+await check("模型选择器: 搜索打分跨 Agent, 收藏与最近分组, 左栏轮换, 最近使用 MRU", () => {
+  const many = Array.from({ length: 40 }, (_, i) => ({ id: `woa/model-${i}`, name: i === 7 ? "deepseek-v4.1-flash-extremely-long-model-name" : `模型 ${i}` }));
+  const clients = [
+    { id: "claude", name: "Claude Code", models: [{ id: "opus", name: "Opus 4.5", efforts: ["low", "high"] as const }, { id: "sonnet", name: "Sonnet 4.5" }] },
+    { id: "codex", name: "Codex", models: many },
+    { id: "dsh", name: "DSH", models: [{ id: "deepseek-chat", name: "DeepSeek Chat" }] },
+  ];
+  const { PICKS_TAB } = picks;
+  const sec = (o: Partial<import("../src/agent/model/model-picks.ts").ModelPickQuery>) => picks.modelPickSections(clients, { tab: "claude", query: "", ...o });
+  // 搜索跨全部 Agent, 名字开头 > 包含 > id / 简介 > Agent 名, 多词全部命中
+  const q = sec({ query: "deepseek" });
+  assert.deepEqual(q.map((s) => s.client?.id), ["codex", "dsh"], "搜索不受当前标签限制");
+  assert.equal(q[0].rows[0].model.id, "woa/model-7");
+  const opus = clients[0].models[0];
+  assert.ok(picks.modelMatchScore(clients[0], opus, "op") > picks.modelMatchScore(clients[0], opus, "4.5"), "名字开头高于包含");
+  assert.ok(picks.modelMatchScore(clients[0], opus, "4.5") > picks.modelMatchScore(clients[0], opus, "claude"), "名字包含高于 Agent 名");
+  assert.equal(picks.modelMatchScore(clients[0], { id: "x-opus-id" }, "x-opus"), 4, "没有 name 时 id 就是名字");
+  assert.equal(picks.modelMatchScore(clients[0], { id: "a", name: "A", description: "最强推理" }, "推理"), 2, "简介命中");
+  assert.ok(sec({ query: "codex 模型 39" })[0].rows.some((r) => r.model.id === "woa/model-39"), "Agent 名参与多词搜索");
+  assert.equal(sec({ query: "模型 3 不存在" }).length, 0, "多词须全部命中");
+  // 同分收藏靠前
+  const fav9 = { client: "codex", model: "woa/model-9" };
+  const same = sec({ query: "模型", favorites: [fav9] })[0].rows;
+  assert.equal(same[0].model.id, "woa/model-9", "同分时收藏排前");
+  assert.ok(same[0].favorite);
+  // 收藏与最近: 两组, 最近去掉已收藏, 已不存在的不列
+  const favorites = [fav9, { client: "gone", model: "x" }];
+  const recents = [{ client: "claude", model: "opus" }, fav9];
+  const f = sec({ tab: PICKS_TAB, favorites, recents });
+  assert.deepEqual(f.map((s) => s.kind), ["favorites", "recents"]);
+  assert.equal(f[0].rows.length, 1, "不存在的模型不列");
+  assert.deepEqual(f[1].rows.map((r) => r.model.id), ["opus"], "最近使用去掉已收藏的");
+  assert.deepEqual(sec({ tab: PICKS_TAB }), [], "没有收藏与最近时为空");
+  // 某个 Agent: 它的收藏 / 最近置顶, 再全部
+  const c = sec({ tab: "codex", favorites, recents });
+  assert.deepEqual(c.map((s) => s.kind), ["pinned", "client"]);
+  assert.equal(c[0].rows[0].model.id, "woa/model-9");
+  assert.equal(c[1].rows.length, 40);
+  assert.equal(sec({ tab: "nope" })[1]?.client?.id ?? sec({ tab: "nope" })[0].client?.id, "claude", "未知标签落到第一个 Agent");
+  // 左栏: 收藏与最近在第一项, ← / → 首尾相接
+  const tabs = picks.modelPickTabs(clients, true);
+  assert.deepEqual(tabs, [PICKS_TAB, "claude", "codex", "dsh"]);
+  assert.equal(picks.modelPickTabs(clients, false)[0], "claude");
+  assert.equal(picks.stepPickTab(tabs, "dsh", 1), PICKS_TAB);
+  assert.equal(picks.stepPickTab(tabs, PICKS_TAB, -1), "dsh");
+  assert.equal(picks.stepPickTab(tabs, "nope", 1), PICKS_TAB, "当前不在里面落到第一个");
+  // 最近使用 MRU 与收藏切换
+  let r: { client: string; model: string }[] = [];
+  for (let i = 0; i < picks.RECENT_PICKS_MAX + 3; i++) r = picks.pushRecentPick(r, { client: "codex", model: `m${i}` });
+  r = picks.pushRecentPick(r, { client: "codex", model: "m5" });
+  assert.equal(r.length, picks.RECENT_PICKS_MAX);
+  assert.equal(r[0].model, "m5");
+  assert.equal(new Set(r.map(picks.pickKey)).size, r.length, "不重复");
+  assert.deepEqual(picks.toggleFavoritePick(picks.toggleFavoritePick([], fav9), { ...fav9 }), [], "再点一次取消");
+  assert.notEqual(picks.pickKey({ client: "a", model: "b/c" }), picks.pickKey({ client: "a/b", model: "c" }), "模型 id 带 / 不撞键");
 });
 
 await check("推理强度: Alt+, / Alt+. 只走模型声明的档位, 到头返回 undefined, 当前值不在档位里先吸附", () => {

@@ -50,7 +50,8 @@ export { Conversation, useStickToBottom, type ConversationProps, type StickToBot
 export { STICK_THRESHOLD, normalizeBand, endGap, atEnd, followAfterScroll, shouldPin, turnChrome, type ScrollMetrics, type TurnChrome } from "./model/follow";
 export { MessageList, UserMessage, AssistantMessage, type MessageListProps, type AssistantMessageProps, type UserMessageProps } from "./message";
 export { PromptInput, type PromptInputProps, type PromptSuggestion } from "./prompt-input";
-export { AgentModelPicker, EffortControl, EffortSlider, EffortBars, type AgentModelPickerProps, type EffortControlProps, type EffortSliderProps } from "./model-picker";
+export { AgentModelPicker, type AgentModelPickerProps } from "./model-picker";
+export { EffortControl, EffortSlider, EffortBars, type EffortControlProps, type EffortSliderProps } from "./effort-control";
 export { AgentClientIcon, type AgentClientIconProps } from "./client-icon";
 export { AGENT_CLIENTS, agentClientOf, type AgentClient, type AgentClientId, type AgentClientLike } from "./model/clients";
 export { AgentContextView, ContextBar, type AgentContextViewProps, type ContextBarProps } from "./context-view";
@@ -160,6 +161,21 @@ export {
   type AgentClientOption,
   type AgentModelSelection,
 } from "./model/models";
+export {
+  modelMatchScore,
+  modelPickSections,
+  modelPickTabs,
+  stepPickTab,
+  pushRecentPick,
+  toggleFavoritePick,
+  pickKey,
+  PICKS_TAB,
+  RECENT_PICKS_MAX,
+  type ModelPickRef,
+  type ModelPickRow,
+  type ModelPickSection,
+  type ModelPickQuery,
+} from "./model/model-picks";
 export {
   CONTEXT_CATEGORIES,
   CONTEXT_LABEL,
