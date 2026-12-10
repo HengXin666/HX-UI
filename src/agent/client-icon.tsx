@@ -19,7 +19,7 @@ const VIEW_BOX = "-2.4 -2.4 28.8 28.8";
 export function AgentClientIcon({ client, tone = "mono", title, className, style, ...props }: AgentClientIconProps) {
   const id = agentClientOf(client);
   const brand = id ? AGENT_CLIENTS[id] : undefined;
-  const label = title ?? brand?.name ?? ((typeof client === "object" ? client?.name : undefined) || "Agent");
+  const label = title || brand?.name || (typeof client === "object" ? client?.name : undefined) || "Agent";
   const a11y = { role: "img", "aria-label": label, "data-agent-client": id ?? "generic" } as const;
   if (!brand?.path) {
     return (

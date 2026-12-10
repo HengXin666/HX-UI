@@ -974,6 +974,9 @@ await check("Agent 客户端识别: ACP 常见写法, 字段优先级, 认不出
   assert.equal(agentClientOf({ id: "cursor-agent" }), "cursor");
   assert.equal(agentClientOf({ kind: "codex", name: "Claude 风格的封装" }), "codex", "kind 先于 name");
   assert.equal(agentClientOf("amp"), "amp");
+  assert.equal(agentClientOf({ name: "OpenAI 兼容网关", cmd: "./bin/gateway" }), null, "openai 不等于 Codex");
+  assert.equal(agentClientOf({ cmd: "vibe", args: ["--acp"] }), "mistral");
+  assert.equal(agentClientOf({ name: "vibe coding 助手", cmd: "./bin/helper" }), null, "名字里的 vibe 不算 Mistral");
   assert.equal(agentClientOf({ name: "自建 ACP", cmd: "./bin/my-agent", args: ["--stdio"] }), null);
   assert.equal(agentClientOf(undefined), null);
   assert.equal(agentClientOf("toString"), null, "原型上的名字不算品牌 id");

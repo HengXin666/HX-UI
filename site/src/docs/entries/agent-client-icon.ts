@@ -8,7 +8,7 @@ export const agentClientIcon: DocEntry = {
   group: "Agent",
   sub: "会话",
   description:
-    "区分「这是哪个 Agent 客户端」：Claude Code、Codex、Gemini CLI、GitHub Copilot、Qwen Code、DeepSeek、Mistral Vibe、Cursor、OpenCode、Kimi CLI 画品牌标志，认不出的（如自建 ACP）画通用机器人。可以直接传品牌 id，也可以传实例的 id / 名字 / 命令让它自己认。与 lucide 图标同尺寸同基线，尺寸跟随 className 或外层 [&_svg]:size-*。标志取自 Simple Icons（CC0），商标归各公司，只作标识。",
+    "区分「这是哪个 Agent 客户端」：Claude Code、Codex、Gemini CLI、GitHub Copilot、Qwen Code、DeepSeek、Mistral Vibe、Cursor、OpenCode、Kimi CLI 画品牌标志，认不出的（如自建 ACP）画通用机器人。可以直接传品牌 id，也可以传实例的 id / 名字 / 命令让它自己认。与 lucide 图标同尺寸同基线，尺寸跟随 className 或外层 [&_svg]:size-*。标志取自 Simple Icons（CC0，GitHub Copilot 为 MIT），商标归各公司，只作标识。",
   file: "src/agent/client-icon.tsx",
   importFrom: "@hx/ui/agent",
   demo: () => import("./agent-client-icon.demo"),
