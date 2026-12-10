@@ -34,6 +34,6 @@ export const dialog: DocEntry = {
     { name: "confirmText", type: "string", description: "要求输入这段文字才能确认。" },
     { name: "onConfirm", type: "() => void | Promise", description: "返回 Promise 时按钮转圈且不能关闭；抛错则显示错误、留在对话框。" },
     { name: "open / onOpenChange", type: "boolean / (open) => void", description: "受控打开。" },
-    { name: "Dialog 系列", type: "Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter", description: "需要表单等自由内容时直接组合。" },
+    { name: "Dialog 系列", type: "Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter", description: "需要表单等自由内容时直接组合。DialogContent 传 dismissible={false} 时点遮罩、按 Esc 都不关。" },
   ],
 };
