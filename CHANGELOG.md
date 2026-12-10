@@ -4,6 +4,47 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.17.0
+
+一批下游 (HX-AIOA, HX-CF-Drive) 请求的组件与修复: 步骤条, 终端, 树选择, 命令式确认, 文件夹树拖放与右键, Agent 客户端图标, 模型选择第二版, 上下文页重做, 以及统一的 "工作中" 光效.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.17.0/hx-ui-2.17.0.tgz
+```
+
+### 新增
+
+- `Steps` (`@hx/ui/ui/steps`): 横向 / 纵向步骤条, 容器窄于 36rem 自动转纵向, 传 `onValueChange` 时可点; `DialogContent` 新增 `dismissible` (设为 `false` 时 Esc 与点遮罩都不关) (#87)
+- `Glow` (`@hx/ui/effects`, 根入口也导出): `look` (`ink` / `blend`), `trigger` (`always` / `hover` / `once` + `play`), 颜色取令牌, 扫 1600ms 停 600ms, 减弱动效时静止; CSS 变量 `--hx-glow-1..3`, `--hx-glow-duration`, `--hx-glow-ease`; `HxProvider effects={{ working }}` 与 `WorkingText` 让宿主整件替换 "工作中" 光效 (#90)
+- `AgentClientIcon`, `AGENT_CLIENTS`, `agentClientOf()` (`@hx/ui/agent`): Claude Code, Codex, Gemini CLI 等 11 个客户端的品牌图标与识别, 认不出时回退通用图标 (#75)
+- `Terminal`, `TerminalTabs`, `TerminalDrawer` (`@hx/ui/ui/terminal`, `@hx/ui/ui/terminal-drawer`): xterm.js 终端, 多标签抽屉, 拖动改高, 主题令牌, 手机按键条; xterm 首次挂载时才动态加载 (#73)
+- `ContextMenuPopup` 与 `useContextMenuTrigger` (`@hx/ui/ui/context-menu`): 数据驱动菜单, 右键, 长按, ContextMenu 键 / Shift+F10 都能打开; `Tree` 新增 `draggable` / `onMove` / `canDrop` 拖放, `contextMenu` 行级菜单, `onRename` 就地改名, 以及 `moveNode` / `canMoveTo` / `moveByKey` (#72)
+- `AgentModelPicker`: `open` / `defaultOpen` / `onOpenChange` 受控打开, `sheet` 手机弹层, `favorites` / `recents` / `onToggleFavorite`, `effort="inline"`; 数据工具 `modelPickSections` 等从 `@hx/ui/agent` 导出 (#78)
+- `AgentContextView` 照 dsh-context 的 Context 页重做: 当前上下文卡, 按请求的趋势图与步骤简报, 统计, Token 与耗时环图, 按类别的上下文浏览器; 新导出 `contextRequests`, `contextStats`, `tokenStats`, `timingStats` 等 (#81)
+- `COMPOSER_CHIP` 导出, 新增 `ComposerChip` 与 `ComposerInput` (#69)
+- `DataTable` 读取 `columnDef.meta` (`width`, `align`, `className`, `headerClassName`, `hideBelow`); `SidebarProvider contained`; `confirm()` 与 `<ConfirmHost />`; `TreeNode.disabledReason`; `TreeSelect` (`@hx/ui/ui/tree-select`) (#47)
+- 文档站新增: 步骤条, 流光, 终端, 客户端图标, 模型选择, 输入栏小控件, 侧栏, 树选择
+
+### 变更
+
+- Agent 组件里的 "工作中" (状态, 计划当前步, 运行中的工具行与折叠标题, 输入栏, mermaid 渲染中) 从灰色透明度呼吸改为令牌色扫光, 与 HX-AIOA KitGlow 一致 (#90)
+- `Gauge` 底轨默认改为 `var(--border)`, 新增 `trackColor`; 中心数字随宽度缩放, 指针样式的数字移到轴心下方 (#67)
+- `AgentModelPicker` 去掉 "全部" 标签, 搜索覆盖所有 Agent (#78)
+- `Tree`: `children: []` 显示为空文件夹; `loadChildren` 失败时保持展开并显示错误与重试, 不再静默收起 (#72, #47)
+- `AgentContextView` 去掉单独的 "top items" 与 "events" 列表, `topItems` 改为每个类别显示的条数 (#81)
+
+### 移除
+
+- `.hx-shimmer-text` 两份定义 (`effects.css` 与 `agent.css`) 都已删除, 改用 `Glow` / `WorkingText` (#90)
+
+### Migration
+
+- 直接用了 `.hx-shimmer-text` 类的页面改成 `<Glow look="ink" trigger="always">` 或 `<WorkingText active>`
+- 用 `Terminal` 时安装可选 peer `@xterm/xterm` 与 `@xterm/addon-fit`, 并自行引入 `@xterm/xterm/css/xterm.css`
+- 依赖旧 `AgentContextView` 表格结构的测试需要更新
+
 ## 2.16.0
 
 通用代码编辑框 `CodeEditor` (来自 HX-AIOA #314 提示词页). 原来 VS Code 式的代码面板只在 Agent 拓展包的 `CodeBlock` 里, 只读; 现在抽成基础件, 能输入, 能对比. `CodeBlock` 改用同一套行渲染, 外观与行为不变.
