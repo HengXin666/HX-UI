@@ -22,9 +22,13 @@ interface GaugeProps {
   /** 分段颜色, 不给则整条用 color */
   bands?: GaugeBand[];
   color?: string;
+  /** 底轨颜色, 默认 var(--border), 在 card 与 muted 同色的皮肤 (ink 暗色) 上也看得见 */
+  trackColor?: string;
   /** 弧的角度, 默认 240 */
   sweep?: number;
+  /** 宽度, 像素 */
   size?: number;
+  /** 弧的粗细, 按宽 200 计: 实际像素 = thickness * size / 200 */
   thickness?: number;
   /** 指针 (仪表盘风格) 或进度弧 */
   variant?: "arc" | "needle";
@@ -42,7 +46,7 @@ const arcPath = (cx: number, cy: number, r: number, a0: number, a1: number) => {
 };
 
 /** 仪表盘: 单个指标与目标的距离 (健康分, 达成率, 负载). 数值变化时弧和数字一起过渡. */
-export function Gauge({ value, min = 0, max = 100, label, format = (v) => String(Math.round(v)), bands, color = "var(--chart-1)", sweep = 240, size = 220, thickness = 14, variant = "arc", className }: GaugeProps) {
+export function Gauge({ value, min = 0, max = 100, label, format = (v) => String(Math.round(v)), bands, color = "var(--chart-1)", trackColor = "var(--border)", sweep = 240, size = 220, thickness = 14, variant = "arc", className }: GaugeProps) {
   const uid = useId();
   const reduced = useReducedMotion();
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
@@ -59,12 +63,16 @@ export function Gauge({ value, min = 0, max = 100, label, format = (v) => String
   const needle = useTransform(mv, (v) => `rotate(${angle(v)}deg)`);
   const text = useTransform(mv, (v) => format(v));
   const activeColor = bands ? (bands.find((b) => clamp(value) <= b.to) ?? bands[bands.length - 1]).color : color;
-  const bottom = Math.max(...[a0, a1].map((a) => polar(cx, cy, r + thickness / 2, a)[1]), cy + 26);
+  // 中心数字随宽度连续缩放, 220 时 30px, 小表盘不低于 12px; 说明文字跟着降一档
+  const numPx = Math.min(30, Math.max(12, Math.round(size * 0.15)));
+  const labelPx = size < 140 ? 10 : 12;
+  // 指针样式的数字排在轴心下方, 不压在轴心上
+  const bottom = Math.max(...[a0, a1].map((a) => polar(cx, cy, r + thickness / 2, a)[1]), variant === "needle" ? cy + 10 : cy + 26);
   return (
     <div role="meter" aria-valuemin={min} aria-valuemax={max} aria-valuenow={clamp(value)} aria-valuetext={format(clamp(value))} aria-label={label}
       className={cn("relative mx-auto", className)} style={{ width: size }}>
       <svg viewBox={`0 0 200 ${bottom + 2}`} className="block w-full overflow-visible" aria-hidden>
-        <path d={full} fill="none" stroke="var(--muted)" strokeWidth={thickness} strokeLinecap="round" />
+        <path d={full} fill="none" stroke={trackColor} strokeWidth={thickness} strokeLinecap="round" />
         {bands && variant === "needle" &&
           bands.map((b, i) => {
             const from = i === 0 ? min : bands[i - 1].to;
@@ -81,10 +89,9 @@ export function Gauge({ value, min = 0, max = 100, label, format = (v) => String
           </m.g>
         )}
       </svg>
-      <div className={cn("pointer-events-none absolute inset-x-0 text-center", variant === "needle" ? "bottom-0" : "top-1/2 -translate-y-1/3")}>
-        {/* 小尺寸 (一排小表盘) 时字号跟着缩 */}
-        <m.p className={cn("font-semibold tabular-nums tracking-tight", size < 140 ? "text-base" : "text-3xl")}>{text}</m.p>
-        {label && <p className={cn("text-muted-foreground", size < 140 ? "text-[10px]" : "mt-0.5 text-xs")}>{label}</p>}
+      <div className={cn("pointer-events-none text-center", variant === "needle" ? "mt-1" : "absolute inset-x-0 top-1/2 -translate-y-1/3")}>
+        <m.p className="font-semibold tabular-nums tracking-tight" style={{ fontSize: numPx, lineHeight: 1.15 }}>{text}</m.p>
+        {label && <p className={cn("truncate px-1 text-muted-foreground", size >= 140 && "mt-0.5")} style={{ fontSize: labelPx, lineHeight: 1.3 }}>{label}</p>}
       </div>
     </div>
   );
