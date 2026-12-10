@@ -32,6 +32,7 @@ npm i https://github.com/HengXin666/HX-UI/releases/download/v2.11.0/hx-ui-2.11.0
 | 3D 图表 (`@hx/ui/data/3d`) | `three @react-three/fiber @react-three/drei` | 可选 peer, 只用 Button 的项目不用装. 没装就别引 `@hx/ui/data/3d` |
 | Mermaid 围栏 (`@hx/ui/agent/mermaid`) | `mermaid` | 可选 peer |
 | 公式 (`@hx/ui/agent/math`) | `@streamdown/math katex` | 可选 peer, 另引 `katex/dist/katex.min.css` |
+| 终端 (`@hx/ui/ui/terminal`, `/ui/terminal-drawer`) | `@xterm/xterm @xterm/addon-fit` | 可选 peer, 首次挂载时才加载; 另引 `@xterm/xterm/css/xterm.css` |
 
 ## 调用
 
@@ -82,7 +83,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } from 
 </Dialog>
 ```
 
-`src/components/ui/<name>.tsx` 都能这样引: `@hx/ui/ui/<name>` (accordion, alert, badge, calendar, command, confirm-dialog, date-picker, drawer, dropdown-menu, context-menu, field, pagination, select, sheet, sidebar, spin, tabs, tooltip, tree, item, empty, copy-field, chip-group, mention-input, code-editor, dropzone, upload-list, image-cropper, virtual-list, resizable ...). `cn` 在 `@hx/ui/utils`.
+`src/components/ui/<name>.tsx` 都能这样引: `@hx/ui/ui/<name>` (accordion, alert, badge, calendar, command, confirm-dialog, date-picker, drawer, dropdown-menu, context-menu, field, pagination, select, sheet, sidebar, spin, tabs, tooltip, tree, item, empty, copy-field, chip-group, mention-input, code-editor, terminal, terminal-drawer, dropzone, upload-list, image-cropper, virtual-list, resizable ...). `cn` 在 `@hx/ui/utils`.
 
 ### 4. 图表 / 表格
 

@@ -2,6 +2,7 @@
  * 基础件 (src/components/ui) 的纯逻辑自检.  Run: node scripts/ui-check.ts   (Node 22.18+, 直接跑 TS)
  * 覆盖 Tree (tree-model.ts): 摊平可见行与 aria 位置, WAI-ARIA 方向键导航, 字母跳转, 展开集合, 连选, 级联勾选;
  * 代码编辑框 (code-editor-model.ts): 装饰切段, 并排 diff 配对, Tab 缩进, 增量高亮的行对齐;
+ * 终端 (terminal-model.ts): 令牌配色映射, 高度夹取, 快捷键条按键序列与粘住的 Ctrl;
  * 展开动效 (motion/unfold.ts): 缓动与反解, 参数归一, 列表合并, 逐行关键帧规划 (自上而下揭示, 反向收起, 打断接续, 视口裁剪).
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
@@ -11,6 +12,7 @@ const tm = await import("../src/components/ui/tree-model.ts");
 const uf = await import("../src/motion/unfold.ts");
 const ce = await import("../src/components/ui/code-editor-model.ts");
 const hlm = await import("../src/lib/code/highlight.ts");
+const tmm = await import("../src/components/ui/terminal-model.ts");
 type Node = import("../src/components/ui/tree-model.ts").TreeNode;
 
 let passed = 0;
@@ -333,6 +335,45 @@ await check("增量高亮行对齐: 开头与结尾两头复用, 中间插行只
   assert.deepEqual(hlm.alignLines(["a", "b", "c"], ["a", "c"]), [0, 2])
   assert.deepEqual(hlm.alignLines(["x", "x"], ["x", "x", "x"]), [0, 1, -1], "重复行不重叠复用")
   assert.deepEqual(hlm.alignLines([], ["a"]), [-1])
+})
+
+await check("Terminal 配色: 每个键都先读 --terminal-<键>, 再落到 HX-UI 令牌; 暗底 bright 往前景靠, 亮底 white 压暗", () => {
+  const dark = tmm.terminalThemeExprs(true)
+  const light = tmm.terminalThemeExprs(false)
+  assert.equal(Object.keys(dark).length, 9 + 16)
+  for (const [k, v] of Object.entries(dark)) assert.match(v, /^var\(--terminal-[a-z-]+, /, k)
+  assert.equal(dark.background, "var(--terminal-background, var(--background))")
+  assert.ok(dark.brightRed.startsWith("var(--terminal-bright-red, color-mix(in oklch, var(--destructive) 72%, var(--foreground))"))
+  assert.ok(dark.red.includes("--destructive") && dark.green.includes("--success") && dark.blue.includes("--info") && dark.yellow.includes("--warning"))
+  assert.notEqual(dark.white, light.white, "亮底上的 white 另算")
+  assert.ok(dark.selectionBackground.includes("--brand") && dark.selectionBackground.includes("transparent"), "选区半透明")
+  assert.equal(tmm.isDarkRgb(0, 0, 0), true)
+  assert.equal(tmm.isDarkRgb(253, 253, 253), false)
+})
+
+await check("Terminal 抽屉高度: 夹到上下限并取整, 上限小于下限时以下限为准, 非数退回下限", () => {
+  assert.equal(tmm.clampHeight(100, 160, 640), 160)
+  assert.equal(tmm.clampHeight(900, 160, 640), 640)
+  assert.equal(tmm.clampHeight(300.6, 160, 640), 301)
+  assert.equal(tmm.clampHeight(300, 160, 120), 160)
+  assert.equal(tmm.clampHeight(Number.NaN, 160, 640), 160)
+})
+
+await check("Terminal 快捷键条: 方向键分普通 / 应用光标模式, 粘住的 Ctrl 只组合单个字母或符号", () => {
+  assert.equal(tmm.keySequence("up"), "\x1b[A")
+  assert.equal(tmm.keySequence("left", true), "\x1bOD")
+  assert.equal(tmm.keySequence("esc"), "\x1b")
+  assert.equal(tmm.keySequence("tab"), "\t")
+  assert.equal(tmm.keySequence("ctrl-c"), "\x03")
+  assert.equal(tmm.ctrlChord("c"), "\x03")
+  assert.equal(tmm.ctrlChord("D"), "\x04")
+  assert.equal(tmm.ctrlChord("["), "\x1b")
+  assert.equal(tmm.ctrlChord(" "), "\x00")
+  assert.equal(tmm.ctrlChord("1"), null)
+  assert.equal(tmm.ctrlChord("ab"), null, "粘贴的一串不组合")
+  assert.equal(tmm.exitLabel({ code: 2 }), "进程已退出, 退出码 2")
+  assert.equal(tmm.exitLabel({ code: 0 }), "进程已结束, 退出码 0")
+  assert.equal(tmm.exitLabel({ code: null, reason: "连接已断开" }), "连接已断开")
 })
 
 console.log(`\n${passed} checks passed`);
