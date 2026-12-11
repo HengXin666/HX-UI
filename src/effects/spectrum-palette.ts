@@ -1,0 +1,79 @@
+/**
+ * Spectrum palettes and pure helpers. Colors are token references, so a theme or a CSS variable on any ancestor recolors the effect.
+ */
+
+export type SpectrumMode = "edge" | "band" | "distort";
+export type SpectrumShape = "ring" | "dots";
+export type SpectrumTrigger = "always" | "hover" | "once" | "play" | "value";
+export type SpectrumPaletteName = "rainbow" | "aurora" | "prism";
+export type SpectrumPalette = SpectrumPaletteName | readonly string[];
+
+const tok = (n: number) => `var(--hx-spectrum-${n}, var(--spectrum-${n}))`;
+
+/** Named palettes, each a list of CSS colors from the theme tokens */
+export const SPECTRUM_PALETTES: Record<SpectrumPaletteName, readonly string[]> = {
+  /* prism order around a perimeter: red, orange, yellow, green, cyan, blue, violet */
+  rainbow: [1, 2, 3, 4, 5, 6, 7].map(tok),
+  /* lavender wake, violet, pink, orange, yellow front */
+  aurora: [`color-mix(in oklch, ${tok(6)} 22%, var(--hx-spectrum-wake, oklch(0.93 0.01 280)))`, tok(7), "var(--chart-4)", tok(2), tok(3)],
+  /* transition wavefront from wake to front: amber, green, cyan, violet, pink */
+  prism: [tok(3), tok(4), tok(5), tok(7), "var(--chart-4)"],
+};
+
+export function resolvePalette(palette: SpectrumPalette): readonly string[] {
+  return typeof palette === "string" ? SPECTRUM_PALETTES[palette] : palette.length ? palette : SPECTRUM_PALETTES.rainbow;
+}
+
+/** Closed conic stops (first color repeated at 360deg) for rims and blooms */
+export function conicStops(colors: readonly string[]): string {
+  const ring = [...colors, colors[0]];
+  return ring.map((c, i) => `${c} ${((i / (ring.length - 1)) * 360).toFixed(1)}deg`).join(", ");
+}
+
+/**
+ * Radial wavefront stops: the first color is the faint wake near the origin, the last is the leading edge at radius var(--hx-sp-r).
+ * The colored body spans var(--hx-sp-thick); the wake fades out over 0.8x that inside it.
+ */
+export function ringStops(colors: readonly string[]): string {
+  const r = "var(--hx-sp-r)";
+  const t = "var(--hx-sp-thick)";
+  const [wake, ...body] = colors.length > 1 ? colors : [colors[0], colors[0]];
+  const parts = [`transparent calc(${r} - ${t} * 1.9)`, `${wake} calc(${r} - ${t} * 1.1)`];
+  body.forEach((c, i) => parts.push(`${c} calc(${r} - ${t} * ${(0.85 - (0.85 * i) / Math.max(1, body.length - 1)).toFixed(3)} - 2px)`));
+  parts.push(`transparent ${r}`);
+  return parts.join(", ");
+}
+
+/**
+ * Two light filaments on opposite sides of a rim, each a core-colored arc of half-length var(--hx-sp-len) whose ends split into the palette,
+ * the first half on the clockwise end and the second half on the other, mirrored on the far arc so the split stays horizontal like a lens fringe.
+ */
+export function edgeArcStops(colors: readonly string[]): string {
+  const h = Math.ceil(colors.length / 2);
+  const warm = colors.slice(0, h).reverse();
+  const cool = colors.slice(h);
+  const L = "var(--hx-sp-len)";
+  const T = "var(--hx-sp-tail)";
+  const tail = (c: number, dir: 1 | -1, list: readonly string[]) =>
+    list.map((col, i) => ({ col, at: `calc(${c}deg ${dir > 0 ? "+" : "-"} ${L} ${dir > 0 ? "+" : "-"} ${T} * ${((i + 1) / list.length).toFixed(3)})` }));
+  const arc = (c: number, cw: readonly string[], ccw: readonly string[]) => [
+    { col: "transparent", at: `calc(${c}deg - ${L} - ${T} - 3deg)` },
+    ...tail(c, -1, ccw).reverse(),
+    { col: "var(--hx-sp-core)", at: `calc(${c}deg - ${L})` },
+    { col: "var(--hx-sp-core)", at: `calc(${c}deg + ${L})` },
+    ...tail(c, 1, cw),
+    { col: "transparent", at: `calc(${c}deg + ${L} + ${T} + 3deg)` },
+  ];
+  return [...arc(90, warm, cool), ...arc(270, cool.length ? cool : warm, warm)].map((s) => `${s.col} ${s.at}`).join(", ");
+}
+
+export const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
+
+/** Overall run length of one distort transition at speed 1, ms */
+export const DISTORT_MS = 2200;
+/** Edge loop at speed 1, ms */
+export const EDGE_MS = 5000;
+/** Ring grow and retract at speed 1, ms */
+export const RING_GROW_MS = 800;
+export const RING_HOLD_MS = 120;
+export const RING_RETRACT_MS = 250;

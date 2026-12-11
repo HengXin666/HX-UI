@@ -1,0 +1,334 @@
+"use client";
+/**
+ * Spectrum: shared rainbow light primitive. edge lights the rim of a rounded surface, band paints a color wave behind (and optionally over) content, distort melts content through blur and RGB fringes.
+ */
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { useReducedMotion } from "@/motion/use-reduced-motion";
+import {
+  DISTORT_MS,
+  EDGE_MS,
+  RING_GROW_MS,
+  RING_HOLD_MS,
+  RING_RETRACT_MS,
+  clamp01,
+  conicStops,
+  edgeArcStops,
+  resolvePalette,
+  ringStops,
+  type SpectrumMode,
+  type SpectrumPalette,
+  type SpectrumShape,
+  type SpectrumTrigger,
+} from "./spectrum-palette";
+import { createDotsPainter } from "./spectrum-dots";
+import { DISTORT_IDLE, DISTORT_PEAK, applyDistort, distortAt } from "./spectrum-distort";
+
+export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>, "children" | "as"> {
+  children?: React.ReactNode;
+  /** edge rim light and bloom; band a color wave inside the surface; distort a blur and fringe transition on the content */
+  mode?: SpectrumMode;
+  /** band only: ring a wavefront from origin; dots an LED skyline on the bottom edge */
+  shape?: SpectrumShape;
+  /** always loops; hover runs while hovered, pressed or focused; once runs on mount; play runs each time play grows; value follows value */
+  trigger?: SpectrumTrigger;
+  /** Run counter for trigger="play"; 0 never runs */
+  play?: number;
+  /** 0..1 for trigger="value": edge brightness, ring radius share, dots level, distort progress */
+  value?: number;
+  /** Palette name or CSS colors (tokens welcome) */
+  palette?: SpectrumPalette;
+  /** Time multiplier; 1 is the reference timing */
+  speed?: number;
+  /** Brightness multiplier, 0..2 */
+  intensity?: number;
+  /** px. edge bloom reach; ring body thickness; dots max height; distort peak blur */
+  spread?: number;
+  /** Rim width, px (edge, distort afterglow) */
+  width?: number;
+  /** Ring center as a CSS position */
+  origin?: string;
+  /** How far the ring travels, px; defaults to the surface diagonal */
+  reach?: number;
+  /** Ring also tints the content above it (lighten in light themes, darken in dark) */
+  ink?: boolean;
+  /** Dots cell size, px */
+  density?: number;
+  /** Peak RGB split for distort, px */
+  split?: number;
+  /** distort: called when the content is least readable, swap state here */
+  onPeak?: () => void;
+  as?: React.ElementType;
+}
+
+const TOUCH_LINGER_MS = 1200;
+
+/** Hovered, pressed or focused; touch counts while the finger is down and a moment after */
+function useEngaged(rest: Pick<React.HTMLAttributes<HTMLElement>, "onPointerEnter" | "onPointerLeave" | "onPointerDown" | "onPointerUp" | "onPointerCancel" | "onFocus" | "onBlur">) {
+  const [hover, setHover] = React.useState(false);
+  const [press, setPress] = React.useState(false);
+  const [focus, setFocus] = React.useState(false);
+  const handlers: React.HTMLAttributes<HTMLElement> = {
+    onPointerEnter: (e) => { if (e.pointerType === "mouse") setHover(true); rest.onPointerEnter?.(e); },
+    onPointerLeave: (e) => { setHover(false); if (e.pointerType === "mouse") setPress(false); rest.onPointerLeave?.(e); },
+    onPointerDown: (e) => { setPress(true); rest.onPointerDown?.(e); },
+    onPointerUp: (e) => {
+      /* touch has no hover, so the light lingers briefly after a tap instead of vanishing with the finger */
+      if (e.pointerType === "mouse") setPress(false);
+      else setTimeout(() => setPress(false), TOUCH_LINGER_MS);
+      rest.onPointerUp?.(e);
+    },
+    onPointerCancel: (e) => { setPress(false); rest.onPointerCancel?.(e); },
+    onFocus: (e) => { if ((e.target as HTMLElement).matches?.(":focus-visible")) setFocus(true); rest.onFocus?.(e); },
+    onBlur: (e) => { setFocus(false); rest.onBlur?.(e); },
+  };
+  return [hover || press || focus, handlers] as const;
+}
+
+/** Runs cb with (seconds, dt) on rAF while the host is on screen and the tab is visible */
+function useVisibleFrames(host: React.RefObject<HTMLElement | null>, enabled: boolean, cb: (t: number, dt: number) => void) {
+  const cbRef = React.useRef(cb);
+  cbRef.current = cb;
+  React.useEffect(() => {
+    const el = host.current;
+    if (!enabled || !el) return;
+    let raf = 0;
+    let onScreen = true;
+    let last = 0;
+    const tick = (now: number) => {
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      cbRef.current(now / 1000, dt);
+      raf = requestAnimationFrame(tick);
+    };
+    const sync = () => {
+      const run = onScreen && document.visibilityState === "visible";
+      if (run && !raf) { last = 0; raf = requestAnimationFrame(tick); }
+      if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
+    };
+    const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", sync); cancelAnimationFrame(raf); };
+  }, [host, enabled]);
+}
+
+function useSize(host: React.RefObject<HTMLElement | null>) {
+  const [size, setSize] = React.useState({ w: 0, h: 0 });
+  React.useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [host]);
+  return size;
+}
+
+export function Spectrum({
+  children, mode = "edge", shape = "ring", trigger = "always", play = 0, value = 0, palette = mode === "band" && shape === "ring" ? "aurora" : mode === "distort" ? "prism" : "rainbow",
+  speed = 1, intensity = 1, spread, width = 2, origin = mode === "distort" ? "50% 115%" : "50% 50%", reach, ink = false, density = 4.5, split = 3, onPeak, as: Tag = "div", className, style, ...rest
+}: SpectrumProps) {
+  const reduced = useReducedMotion();
+  const host = React.useRef<HTMLElement>(null);
+  const [engaged, handlers] = useEngaged(rest);
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const size = useSize(host);
+  const colors = resolvePalette(palette);
+  const v = clamp01(value);
+  const sp = Math.max(0.05, speed);
+  const ring = mode === "band" && shape === "ring";
+  const dots = mode === "band" && shape === "dots";
+  const css = mode === "edge" || ring;
+  const sprd = spread ?? (mode === "edge" ? 14 : ring ? 40 : dots ? 44 : 12);
+
+  const lit = trigger === "always" || trigger === "value" || (trigger === "hover" && engaged) || (reduced && trigger !== "hover" && mode === "edge");
+  const runKey = trigger === "play" ? play : trigger === "once" && mounted ? 1 : 0;
+  const run = css && !reduced && runKey > 0 && (trigger === "play" || trigger === "once") ? (runKey % 2 ? "a" : "b") : undefined;
+
+  const vars = React.useMemo(() => {
+    const k = trigger === "value" && mode === "edge" ? intensity * v : intensity;
+    const dur = (mode === "edge" ? EDGE_MS : ring ? RING_GROW_MS + RING_HOLD_MS + RING_RETRACT_MS : DISTORT_MS) / sp;
+    const out: Record<string, string | number> = {
+      "--hx-sp-k": k,
+      "--hx-sp-width": `${width}px`,
+      "--hx-sp-spread": `${sprd}px`,
+      "--hx-sp-dur": `${Math.round(dur)}ms`,
+      "--hx-sp-conic": conicStops(colors),
+    };
+    if (mode === "edge") out["--hx-sp-arcs"] = edgeArcStops(colors);
+    if (ring || mode === "distort") {
+      const far = reach ?? Math.hypot(size.w, size.h);
+      out["--hx-sp-ring"] = ringStops(colors);
+      out["--hx-sp-thick"] = `${mode === "distort" ? sprd * 5 : sprd}px`;
+      out["--hx-sp-origin"] = origin;
+      out["--hx-sp-reach"] = `${Math.round(far)}px`;
+      out["--hx-sp-grow"] = `${Math.round(RING_GROW_MS / sp)}ms`;
+      out["--hx-sp-retract"] = `${Math.round(RING_RETRACT_MS / sp)}ms`;
+      if (trigger === "value" && ring) out["--hx-sp-r"] = `${Math.round(far * v)}px`;
+    }
+    return out;
+  }, [trigger, mode, ring, intensity, v, sp, width, sprd, colors, reach, size.w, size.h, origin]);
+
+  /* dots: canvas painter driven by a smoothed level */
+  const canvas = React.useRef<HTMLCanvasElement>(null);
+  const painter = React.useRef<ReturnType<typeof createDotsPainter> | null>(null);
+  const level = React.useRef(0);
+  const center = React.useRef({ now: 0.5, to: 0.5 });
+  const burst = React.useRef(0);
+  const colorKey = colors.join("|");
+  React.useEffect(() => {
+    if (!dots || !canvas.current || !host.current) return;
+    painter.current = createDotsPainter(canvas.current, host.current, { colors, cell: density, height: sprd, drift: 0.12 * sp, intensity });
+    painter.current.resize(size.w, size.h, Math.min(2, window.devicePixelRatio || 1));
+    if (reduced) painter.current.draw(trigger === "value" ? v : 0.45, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dots, colorKey, density, sprd, sp, intensity, size.w, size.h, reduced]);
+  React.useEffect(() => { if (runKey > 0) burst.current = 1; }, [runKey]);
+  React.useEffect(() => {
+    const el = host.current;
+    if (!dots || !el) return;
+    /* the mound leans toward the pointer, like sound coming from where you point */
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      center.current.to = 0.5 + (clamp01((e.clientX - r.left) / r.width) - 0.5) * 0.7;
+    };
+    const leave = () => { center.current.to = 0.5; };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); };
+  }, [dots]);
+  useVisibleFrames(host, dots && !reduced, (t, dt) => {
+    const synth = 0.25 + 0.55 * Math.abs(Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1.3)) + 0.2 * Math.max(0, Math.sin(t * 9.1));
+    burst.current = Math.max(0, burst.current - dt / 1.2);
+    const target = trigger === "value" ? v : trigger === "always" ? synth : trigger === "hover" ? (engaged ? synth : 0) : burst.current * synth * 1.3;
+    const tau = target > level.current ? 0.12 : 0.3;
+    level.current += (target - level.current) * (1 - Math.exp(-dt / tau));
+    const c = center.current;
+    c.now += (c.to - c.now) * (1 - Math.exp(-dt / 0.25));
+    painter.current?.draw(level.current, t, c.now);
+  });
+
+  /* distort: one timeline per run, or progress straight from value */
+  const content = React.useRef<HTMLDivElement>(null);
+  const red = React.useRef<SVGFEOffsetElement>(null);
+  const blue = React.useRef<SVGFEOffsetElement>(null);
+  const filterId = `hx-sp-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const peakRef = React.useRef(onPeak);
+  peakRef.current = onPeak;
+  const [distortRun, setDistortRun] = React.useState(0);
+  const reachPx = React.useRef(0);
+  reachPx.current = reach ?? Math.hypot(size.w, size.h);
+  const wasEngaged = React.useRef(false);
+  React.useEffect(() => {
+    if (mode !== "distort") return;
+    if (trigger === "play" && play > 0) setDistortRun((n) => n + 1);
+    if (trigger === "once" && mounted) setDistortRun((n) => n + 1);
+  }, [mode, trigger, play, mounted]);
+  React.useEffect(() => {
+    if (mode === "distort" && trigger === "hover" && engaged && !wasEngaged.current) setDistortRun((n) => n + 1);
+    wasEngaged.current = engaged;
+  }, [mode, trigger, engaged]);
+  React.useEffect(() => {
+    if (mode !== "distort" || trigger !== "always" || reduced) return;
+    const id = setInterval(() => setDistortRun((n) => n + 1), (DISTORT_MS * 1.8) / sp);
+    setDistortRun((n) => n + 1);
+    return () => clearInterval(id);
+  }, [mode, trigger, reduced, sp]);
+  React.useEffect(() => {
+    if (mode !== "distort" || !host.current || !content.current) return;
+    const frame = trigger === "value" && !reduced ? distortAt(v * DISTORT_PEAK) : DISTORT_IDLE;
+    applyDistort(host.current, content.current, red.current, blue.current, filterId, frame, reachPx.current, split * intensity);
+  }, [mode, trigger, v, reduced, filterId, split, intensity, size.w, size.h]);
+  React.useEffect(() => {
+    if (mode !== "distort" || distortRun === 0 || trigger === "value") return;
+    if (reduced) { peakRef.current?.(); return; }
+    const el = host.current;
+    const body = content.current;
+    if (!el || !body) return;
+    const total = DISTORT_MS / sp;
+    let start = 0;
+    let peaked = false;
+    let raf = requestAnimationFrame(function step(now) {
+      start ||= now;
+      const t = Math.min(1, (now - start) / total);
+      if (!peaked && t >= DISTORT_PEAK) { peaked = true; peakRef.current?.(); }
+      applyDistort(el, body, red.current, blue.current, filterId, distortAt(t), reachPx.current, split * intensity);
+      if (t < 1) raf = requestAnimationFrame(step);
+    });
+    return () => { cancelAnimationFrame(raf); if (!peaked) peakRef.current?.(); applyDistort(el, body, red.current, blue.current, filterId, DISTORT_IDLE, 0, 0); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [distortRun]);
+
+  const edgeLayers = (
+    <>
+      <span className="hx-sp-under" aria-hidden>
+        <span className="hx-sp-layer hx-sp-bloom" />
+        <span className="hx-sp-layer hx-sp-halo" />
+      </span>
+      <span className="hx-sp-face" aria-hidden />
+      <span className="hx-sp-over" aria-hidden>
+        <span className="hx-sp-layer hx-sp-rim" />
+      </span>
+    </>
+  );
+
+  return (
+    <Tag
+      {...rest}
+      {...(trigger === "hover" ? handlers : {})}
+      ref={host}
+      data-slot="spectrum"
+      data-mode={mode}
+      data-shape={mode === "band" ? shape : undefined}
+      data-trigger={trigger}
+      data-lit={css && !run ? String(lit) : undefined}
+      data-run={run}
+      className={cn("hx-spectrum", className)}
+      style={{ ...vars, ...style } as React.CSSProperties}
+    >
+      {mode === "edge" && edgeLayers}
+      {ring && (
+        <>
+          <span className="hx-sp-under" aria-hidden><span className="hx-sp-layer hx-sp-ring" /></span>
+          {ink && <span className="hx-sp-over hx-sp-ink" aria-hidden><span className="hx-sp-layer hx-sp-ring" /></span>}
+        </>
+      )}
+      {dots && (
+        <span className="hx-sp-under" aria-hidden>
+          <span className="hx-sp-layer hx-sp-clip"><canvas ref={canvas} className="hx-sp-canvas" /></span>
+        </span>
+      )}
+      {mode === "distort" ? (
+        <>
+          <span className="hx-sp-under" aria-hidden><span className="hx-sp-layer hx-sp-halo" /></span>
+          <span className="hx-sp-face" aria-hidden />
+          <div ref={content} className="hx-sp-content">{children}</div>
+          <span className="hx-sp-over" aria-hidden>
+            <span className="hx-sp-layer hx-sp-melt" />
+            <span className="hx-sp-layer hx-sp-clip">
+              <span className="hx-sp-layer hx-sp-wash" />
+              <span className="hx-sp-layer hx-sp-grain" />
+            </span>
+            <span className="hx-sp-layer hx-sp-rim" />
+          </span>
+          <svg aria-hidden width="0" height="0" style={{ position: "absolute" }}>
+            <filter id={filterId} x="-10%" y="-20%" width="120%" height="140%" colorInterpolationFilters="sRGB">
+              <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+              <feOffset ref={red} in="r" dx="0" result="ro" />
+              <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g" />
+              <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b" />
+              <feOffset ref={blue} in="b" dx="0" result="bo" />
+              <feBlend in="ro" in2="g" mode="screen" result="rg" />
+              <feBlend in="rg" in2="bo" mode="screen" />
+            </filter>
+          </svg>
+        </>
+      ) : (
+        children
+      )}
+    </Tag>
+  );
+}

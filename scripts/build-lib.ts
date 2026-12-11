@@ -93,6 +93,7 @@ run(bin("tailwindcss"), ["-i", "src/styles/agent-lib.css", "-o", "dist/agent/sty
 const copies: [string, string][] = [
   ["src/styles/theme.css", "dist/styles/theme.css"],
   ["src/styles/effects.css", "dist/styles/effects.css"],
+  ["src/styles/spectrum.css", "dist/styles/spectrum.css"],
   ["src/blueprint/ui/blueprint.css", "dist/blueprint/ui/blueprint.css"],
   ["src/agent/agent.css", "dist/agent/agent.css"],
   ["src/components/ui/spin.css", "dist/components/ui/spin.css"],
