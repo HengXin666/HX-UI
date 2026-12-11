@@ -58,3 +58,14 @@ function buildSun(): PixelCell[] {
 
 export const MOON_GLYPH: PixelGlyph = buildMoon();
 export const SUN_GLYPH: PixelGlyph = buildSun();
+
+/** Check mark for a done state */
+export const CHECK_GLYPH: PixelGlyph = glyphFromRows([
+  "        #",
+  "       ##",
+  "#     ## ",
+  "##   ##  ",
+  " ## ##   ",
+  "  ###    ",
+  "   #     ",
+]);
