@@ -92,10 +92,6 @@ export function drawGlyph(ctx: CanvasRenderingContext2D, parts: readonly Particl
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
   ctx.fillStyle = `rgb(${ink[0]} ${ink[1]} ${ink[2]})`;
-  // light ink on the dark side blooms a little, like the original's lit pixels
-  const bloom = Math.max(0, (ink[0] + ink[1] + ink[2]) / 765 - 0.6) / 0.4;
-  ctx.shadowColor = `rgb(${ink[0]} ${ink[1]} ${ink[2]} / ${(0.55 * bloom).toFixed(3)})`;
-  ctx.shadowBlur = bloom > 0.05 ? cell * dpr * 0.9 : 0;
   for (const p of parts) {
     const t = clamp01((g - p.delay * 0.3) / 0.7);
     const e = easeInOut(t);
@@ -107,6 +103,17 @@ export function drawGlyph(ctx: CanvasRenderingContext2D, parts: readonly Particl
     const y = c + (p.ay + (p.by - p.ay) * e + p.oy * k) * pitch;
     ctx.globalAlpha = a;
     ctx.fillRect(x - s / 2, y - s / 2, s, s);
+  }
+  // Light ink on the dark side blooms like the original's lit pixels: one blurred additive pass of the whole canvas
+  const bloom = Math.max(0, (ink[0] + ink[1] + ink[2]) / 765 - 0.6) / 0.4;
+  if (bloom > 0.05) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.4 * bloom;
+    ctx.filter = `blur(${(cell * dpr * 0.6).toFixed(1)}px)`;
+    ctx.drawImage(ctx.canvas, 0, 0);
+    ctx.filter = "none";
+    ctx.globalCompositeOperation = "source-over";
   }
   ctx.globalAlpha = 1;
 }
@@ -144,6 +151,8 @@ export interface ToggleMotion {
   spin: number;
   /** thumb stretch while it travels, 0 .. 1 */
   lift: number;
+  /** thumb position at the previous frame, for velocity */
+  last: number;
   tp?: Tween;
   tc?: Tween;
   tg?: Tween;
@@ -153,7 +162,7 @@ export interface ToggleMotion {
 /** Light rests below the thumb in dark (moon glow) and above it in light (sun) */
 export const restAngle = (c: number) => (c < 0.5 ? Math.PI / 2 : -Math.PI / 2);
 
-export const motionAt = (v: number): ToggleMotion => ({ p: v, c: v, g: v, lead: 0, angle: restAngle(v), spin: 0, lift: 0, dragging: false });
+export const motionAt = (v: number): ToggleMotion => ({ p: v, c: v, g: v, lead: 0, angle: restAngle(v), spin: 0, lift: 0, last: v, dragging: false });
 
 /**
  * Click, key or outside change: the glyph starts scattering at once, colours flip in ~120 ms early in the travel,
@@ -184,7 +193,6 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
  */
 export function stepMotion(m: ToggleMotion, now: number, dt: number, speed: number): boolean {
   const k = (tau: number) => 1 - Math.exp((-dt * speed) / tau);
-  const prev = m.p;
   let lifted = m.dragging;
   if (m.tp) {
     const [v, done] = sample(m.tp, now);
@@ -202,7 +210,8 @@ export function stepMotion(m: ToggleMotion, now: number, dt: number, speed: numb
     m.g = v;
     if (done) m.tg = undefined;
   } else m.g += (m.p - m.g) * k(0.09);
-  const v = dt > 0 ? (m.p - prev) / dt : 0;
+  const v = dt > 0 ? (m.p - m.last) / dt : 0;
+  m.last = m.p;
   m.lead += (v - m.lead) * k(Math.abs(v) > Math.abs(m.lead) ? 0.03 : 0.1);
   const lift = m.tp ? (lifted ? 1 : 0) : m.dragging ? 0.35 : 0;
   m.lift += (lift - m.lift) * k(lift > m.lift ? 0.04 : 0.06);

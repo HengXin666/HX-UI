@@ -10,3 +10,5 @@ export { Glow } from "./glow";
 export type { GlowProps, GlowLook, GlowTrigger } from "./glow";
 export { HxProvider, useHxEffects, WorkingText } from "./working";
 export type { HxProviderProps, HxEffects, WorkingEffectProps, WorkingTextProps } from "./working";
+export { glyphFromRows, SUN_GLYPH, MOON_GLYPH } from "./pixel-glyphs";
+export type { PixelGlyph, PixelCell } from "./pixel-glyphs";

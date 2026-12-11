@@ -53,11 +53,11 @@ export const themeToggle: DocEntry = {
       v.draggable ? "" : " draggable={false}",
     ].join("");
     return (
-      `import { ThemeToggle } from "@hx/ui";\n\n` +
+      `import { ThemeToggle } from "@hx/ui/ui/theme-toggle";\n\n` +
       `// 在 <ThemeProvider> 里不传 value, 直接切换整站明暗\n<ThemeToggle${attrs} />\n\n` +
       `// 受控: 自己管值, onProgressChange 拿到 0 (暗) .. 1 (亮) 的实时进度给背景做渐变\n` +
       `<ThemeToggle value={mode} onValueChange={setMode} onProgressChange={(p) => scene.style.setProperty("--p", String(p))}${attrs} />\n\n` +
-      `/* CSS: 颜色都可覆盖 */\n.my-toggle { --hx-tt-warm: #f3b546; --hx-tt-cool: #96a6fb; --hx-tt-ink-light: #3a3936; --hx-tt-ink-dark: #fefcfd; }\n`
+      `/* CSS: 颜色都可覆盖 */\n.my-toggle { --hx-tt-warm: #f4bd3c; --hx-tt-cool: #96a6fb; --hx-tt-ink-light: #3a3936; --hx-tt-ink-dark: #fefcfd; }\n`
     );
   },
   props: [
@@ -71,7 +71,7 @@ export const themeToggle: DocEntry = {
     { name: "warm / cool", type: "string", description: "亮 / 暗两侧的光色, 等同设置 --hx-tt-warm / --hx-tt-cool。" },
     { name: "glyphs", type: "{ light?: PixelGlyph; dark?: PixelGlyph }", description: "换掉像素太阳和月亮; 用 glyphFromRows([\"..#..\", ...]) 从字符画生成。" },
     { name: "draggable", type: "boolean", default: "true", description: "允许拖动滑块; 关掉只剩点击和键盘。" },
-    { name: "--hx-tt-warm / -cool / -mid", type: "CSS 变量", default: "#f3b546, #96a6fb, #f7ebf0", description: "亮侧, 暗侧, 拖到一半时的光色。" },
+    { name: "--hx-tt-warm / -cool / -mid", type: "CSS 变量", default: "#f4bd3c, #96a6fb, #f7ebf0", description: "亮侧, 暗侧, 拖到一半时的光色。" },
     { name: "--hx-tt-track-* / -thumb-* / -ink-*", type: "CSS 变量", default: "-light / -dark 各一", description: "轨道, 滑块, 像素图标在亮 / 暗两侧的颜色, 中间按进度混合。" },
   ],
 };

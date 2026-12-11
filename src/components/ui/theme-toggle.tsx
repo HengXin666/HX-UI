@@ -103,8 +103,8 @@ export function ThemeToggle({
   const frame = React.useRef(0);
   const last = React.useRef(0);
   const ink = React.useRef<{ light: Rgb; dark: Rgb }>({ light: INK_LIGHT, dark: INK_DARK });
-  const live = React.useRef({ onProgressChange, speed, scatter, reduce, size, travel: geo.travel });
-  live.current = { onProgressChange, speed, scatter, reduce, size, travel: geo.travel };
+  const live = React.useRef({ onProgressChange, speed: Math.max(0.05, speed), scatter, reduce, size, travel: geo.travel });
+  live.current = { onProgressChange, speed: Math.max(0.05, speed), scatter, reduce, size, travel: geo.travel };
 
   const dark = glyphs?.dark ?? MOON_GLYPH;
   const lightGlyph = glyphs?.light ?? SUN_GLYPH;
@@ -161,7 +161,8 @@ export function ThemeToggle({
         paint();
         return;
       }
-      if (m.p !== to || m.c !== to || m.g !== to) startToggle(m, to, performance.now(), live.current.speed);
+      const heading = m.tp ? m.tp.to === to : m.p === to && m.c === to && m.g === to;
+      if (!heading) startToggle(m, to, performance.now(), live.current.speed);
       kick();
     },
     [kick, paint],
@@ -192,15 +193,20 @@ export function ThemeToggle({
     [],
   );
 
+  const targetRef = React.useRef(target);
+  targetRef.current = target;
   const commit = (next: ThemeToggleValue) => {
-    if (next !== value) {
-      onValueChange?.(next);
-      if (valueProp === undefined) {
+    if (next !== value) onValueChange?.(next);
+    if (valueProp === undefined) {
+      if (next !== value) {
         if (defaultValue === undefined && theme) theme.setMode(next);
         else setOwn(next);
       }
+      animateTo(next === "light" ? 1 : 0);
+    } else {
+      // Controlled: follow whatever value the parent settles on, back to the old one if it refused
+      setTimeout(() => animateTo(targetRef.current), 0);
     }
-    animateTo(next === "light" ? 1 : 0);
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -218,14 +224,15 @@ export function ThemeToggle({
     dragTo(motion.current, Math.max(0, Math.min(1, d.p + dx / geo.travel)));
     kick();
   };
-  const onPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const release = (e: React.PointerEvent<HTMLButtonElement>, canceled: boolean) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     motion.current.dragging = false;
-    if (!d.moved) commit(value === "light" ? "dark" : "light");
-    else if (draggable && !reduce) commit(motion.current.p >= 0.5 ? "light" : "dark");
-    else commit(e.clientX > d.x ? "light" : "dark");
+    if (canceled || (d.moved && !draggable)) animateTo(targetRef.current);
+    else if (!d.moved) commit(value === "light" ? "dark" : "light");
+    else if (reduce) commit(e.clientX > d.x ? "light" : "dark");
+    else commit(motion.current.p >= 0.5 ? "light" : "dark");
   };
 
   const { thumb, pad, travel, width, height, thumbRadius, trackRadius, gap, line, bloom } = geo;
@@ -260,8 +267,8 @@ export function ThemeToggle({
       {...rest}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerUp={(e) => release(e, false)}
+      onPointerCancel={(e) => release(e, true)}
       onClick={(e) => {
         onClick?.(e);
         // pointer clicks are handled on pointerup; detail 0 is Enter or Space
