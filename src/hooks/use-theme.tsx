@@ -86,3 +86,8 @@ export function useTheme(): ThemeState {
   return ctx;
 }
 
+/** Theme state when inside a ThemeProvider, otherwise null; for controls that also work standalone */
+export function useOptionalTheme(): ThemeState | null {
+  return React.useContext(ThemeContext);
+}
+

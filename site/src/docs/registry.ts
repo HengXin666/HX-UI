@@ -4,6 +4,7 @@ import { card } from "./entries/card";
 import { badge } from "./entries/badge";
 import { marquee, tiltCard } from "./entries/effects";
 import { glow } from "./entries/glow";
+import { themeToggle } from "./entries/theme-toggle";
 import { splitText } from "./entries/split-text";
 import { numberRoll } from "./entries/number-roll";
 import { decryptedText } from "./entries/decrypted-text";
@@ -99,7 +100,7 @@ import { SECTIONS } from "./sections";
  * 文档站清单. 只收值得单独一页的东西:
  * 一个参数就能表达的效果 (流光, 状态点, 光斑) 做成所属组件的参数, 不单列.
  */
-const ALL: DocEntry[] = [button, chipGroup, dropdownMenu, contextMenu, toggleGroup, command, tabs, breadcrumb, steps, pagination, tree, sidebar, card, item, resizable, badge, avatar, tooltip, popover, accordion, unfold, kbd, marquee, dialog, sheet, toastEntry, alert, progress, skeleton, empty, spin, glow, input, textarea, mentionInput, copyField, dropzone, imageCropper, select, treeSelect, checkbox, switchEntry, radioGroup, slider, datePicker, virtualList, dataTable, charts, comboChart, mixChart, statTile, radarCompare, gauge, scatterBubble, conversionFunnel, shareTreemap, sankeyFlow, heatCalendar, candlestick, intraday, depthChart, volumeProfile, forceGraph, waterfall, bullet, distribution, sunburst, rose, gantt, chinaMap, bar3d, surface3d, globeArcs, scatter3d, map3d, stage, blueprint, codeEditor, terminal, splitText, decryptedText, numberRoll, scrollReveal, particles, clickSpark, scrollStack, tiltCard, agentMarkdown, agentCodeBlock, agentReasoning, agentToolCall, agentConversation, agentComposerControls, agentClientIcon, agentModelPicker];
+const ALL: DocEntry[] = [button, chipGroup, dropdownMenu, contextMenu, toggleGroup, command, tabs, breadcrumb, steps, pagination, tree, sidebar, card, item, resizable, badge, avatar, tooltip, popover, accordion, unfold, kbd, marquee, dialog, sheet, toastEntry, alert, progress, skeleton, empty, spin, glow, input, textarea, mentionInput, copyField, dropzone, imageCropper, select, treeSelect, checkbox, switchEntry, radioGroup, slider, datePicker, virtualList, dataTable, charts, comboChart, mixChart, statTile, radarCompare, gauge, scatterBubble, conversionFunnel, shareTreemap, sankeyFlow, heatCalendar, candlestick, intraday, depthChart, volumeProfile, forceGraph, waterfall, bullet, distribution, sunburst, rose, gantt, chinaMap, bar3d, surface3d, globeArcs, scatter3d, map3d, stage, blueprint, codeEditor, terminal, splitText, decryptedText, numberRoll, scrollReveal, particles, clickSpark, themeToggle, scrollStack, tiltCard, agentMarkdown, agentCodeBlock, agentReasoning, agentToolCall, agentConversation, agentComposerControls, agentClientIcon, agentModelPicker];
 
 const rank = (e: DocEntry) => {
   const s = SECTIONS.findIndex((x) => x.id === e.section);
