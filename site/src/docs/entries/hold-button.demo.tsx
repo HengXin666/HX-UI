@@ -13,6 +13,7 @@ const COPY = {
     idle: "Hold to delete project",
     holding: (s: string) => <>Deleting in <span className="tabular-nums">{s}</span> s</>,
     done: "Project deleted",
+    released: (p: number) => `Released at ${p}%`,
     dialog: "Delete in a dialog",
     cancel: "Cancel",
   },
@@ -23,6 +24,7 @@ const COPY = {
     idle: "长按删除项目",
     holding: (s: string) => <><span className="tabular-nums">{s}</span> 秒后删除</>,
     done: "项目已删除",
+    released: (p: number) => `已松手，按到 ${p}%`,
     dialog: "在对话框里删除",
     cancel: "取消",
   },
@@ -66,7 +68,7 @@ export default function HoldButtonDemo({ values, onEvent }: DemoProps) {
           doneLabel={t.done}
           resetAfter={values.resetAfter ? 1250 : undefined}
           onComplete={() => onEvent?.(`${t.done}: atlas-web`)}
-          onCancel={(p) => onEvent?.(`已松手，按到 ${Math.round(p * 100)}%`)}
+          onCancel={(p) => onEvent?.(t.released(Math.round(p * 100)))}
         >
           {t.idle}
         </HoldButton>

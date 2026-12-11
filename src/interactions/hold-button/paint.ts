@@ -3,7 +3,7 @@
 
 import { segmentLook, threshold, type Grid, type HoldTiming, type Timeline } from "./model";
 
-type RGB = readonly [number, number, number];
+type RGB = readonly [number, number, number, number];
 
 export interface Palette {
   bright: RGB;
@@ -43,22 +43,23 @@ export function resolvePalette(probe: HTMLElement, tone: string): Palette {
   const out = {} as Record<keyof Palette, RGB>;
   for (const [key, expr] of Object.entries(expressions(tone)) as [keyof Palette, string][]) {
     probe.style.color = expr;
-    let rgb: RGB = [0, 0, 0];
+    let rgb: RGB = [0, 0, 0, 1];
     if (swatch) {
       swatch.fillStyle = "#000";
       swatch.fillStyle = getComputedStyle(probe).color;
       swatch.clearRect(0, 0, 1, 1);
       swatch.fillRect(0, 0, 1, 1);
       const d = swatch.getImageData(0, 0, 1, 1).data;
-      rgb = [d[0], d[1], d[2]];
+      rgb = [d[0], d[1], d[2], d[3] / 255];
     }
     out[key] = rgb;
   }
   return out;
 }
 
-const mix = (a: RGB, b: RGB, k: number) => `rgb(${a[0] + (b[0] - a[0]) * k},${a[1] + (b[1] - a[1]) * k},${a[2] + (b[2] - a[2]) * k})`;
-const css = (a: RGB) => `rgb(${a[0]},${a[1]},${a[2]})`;
+// 半透明的令牌 (如 foreground 10% 叠 transparent) 保留透明度
+const mix = (a: RGB, b: RGB, k: number) => `rgb(${a.map((v, i) => v + (b[i] - v) * k).join(" ")})`.replace(/ ([\d.]+)\)$/, " / $1)");
+const css = (a: RGB) => mix(a, a, 0);
 
 export interface Surface {
   ctx: CanvasRenderingContext2D;

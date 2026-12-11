@@ -8,13 +8,17 @@ import { paint, resolvePalette, type Palette, type Surface } from "./paint";
 
 export type HoldTone = "destructive" | "brand" | "primary" | "success" | "warning";
 
-export interface HoldButtonProps extends Omit<React.ComponentProps<"button">, "children" | "onClick"> {
+type Owned = "children" | "onClick" | "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onLostPointerCapture" | "onKeyDown" | "onKeyUp" | "onBlur" | "onContextMenu";
+
+export interface HoldButtonProps extends Omit<React.ComponentProps<"button">, Owned> {
   /** 待命时的文案, 如 "长按删除项目" */
   children: React.ReactNode;
   /** 按住期间的文案, 参数是剩余秒数 ("1.5") */
   holdingLabel?: (seconds: string) => React.ReactNode;
   /** 完成后的文案, 前面自动带一个画出来的勾; 不给沿用 children */
   doneLabel?: React.ReactNode;
+  /** 完成态是否画勾; 结果未定 (还在请求) 时传 false */
+  check?: boolean;
   /** 按满才算数, 毫秒 */
   duration?: number;
   /** 进度条分几段 */
@@ -46,7 +50,7 @@ type Label = "idle" | "holding" | "done";
  * 鼠标, 触屏, 笔与 Space / Enter 都能按住; 颜色只取令牌或 --hx-hold-* 变量; 减弱动效时只留进度本身.
  */
 export function HoldButton({
-  children, holdingLabel = (s) => <span className="tabular-nums">{s} s</span>, doneLabel, duration = 1500, segments = 18, cell = 3, tone = "destructive",
+  children, holdingLabel = (s) => <span className="tabular-nums">{s} s</span>, doneLabel, check = true, duration = 1500, segments = 18, cell = 3, tone = "destructive",
   intensity = 1, rewind = 200, resetAfter, onComplete, onHoldStart, onCancel, disabled, className, style, ...rest
 }: HoldButtonProps) {
   const reduce = useReducedMotion();
@@ -172,45 +176,49 @@ export function HoldButton({
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
   const isKey = (e: React.KeyboardEvent) => e.key === " " || e.key === "Enter";
-  const text = label === "holding" ? holdingLabel(secs) : label === "done" ? (doneLabel ?? children) : children;
 
+  const done = doneLabel ?? children;
+  const text = label === "holding" ? holdingLabel(secs) : label === "done" ? done : children;
   return (
-    <button
-      type="button"
-      {...rest}
-      ref={btn}
-      disabled={disabled}
-      data-slot="hold-button"
-      data-phase={label}
-      style={{ ...style, transform: label === "holding" && !reduce ? "scale(0.985)" : undefined }}
-      className={cn(
-        "relative isolate inline-flex h-13 w-full touch-manipulation select-none items-center justify-center overflow-hidden rounded-xl text-sm font-semibold text-foreground shadow-xs outline-none transition-transform duration-150 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]",
-        "focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[phase=done]:text-[color:var(--hx-hold-on-fg,white)]",
-        className,
-      )}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        start();
-      }}
-      onPointerMove={(e) => { if (outside(e)) stop(); }}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onLostPointerCapture={stop}
-      onKeyDown={(e) => { if (isKey(e)) { e.preventDefault(); if (!e.repeat) start(); } }}
-      onKeyUp={(e) => { if (isKey(e)) stop(); }}
-      onBlur={stop}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--foreground)_7%,transparent),inset_0_1px_0_color-mix(in_oklch,var(--foreground)_5%,transparent)]" />
-      <span ref={probe} hidden />
-      <LabelSwap id={label} still={reduce}>
-        {label === "done" && <DrawnCheck still={reduce} />}
-        {text}
-      </LabelSwap>
-      <span className="sr-only" aria-live="polite">{label === "done" && typeof (doneLabel ?? children) === "string" ? (doneLabel ?? children) : ""}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        {...rest}
+        ref={btn}
+        disabled={disabled}
+        data-slot="hold-button"
+        data-phase={label}
+        style={label === "holding" && !reduce ? { ...style, transform: `${style?.transform ?? ""} scale(0.985)` } : style}
+        className={cn(
+          "relative isolate inline-flex h-13 w-full touch-manipulation select-none items-center justify-center overflow-hidden rounded-xl text-sm font-semibold text-foreground shadow-xs outline-none transition-transform duration-150 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]",
+          "focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[phase=done]:text-[color:var(--hx-hold-on-fg,white)]",
+          className,
+        )}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          start();
+        }}
+        onPointerMove={(e) => { if (outside(e)) stop(); }}
+        onPointerUp={stop}
+        onPointerCancel={stop}
+        onLostPointerCapture={stop}
+        onKeyDown={(e) => { if (isKey(e)) { e.preventDefault(); if (!e.repeat) start(); } }}
+        onKeyUp={(e) => { if (isKey(e)) stop(); }}
+        onBlur={stop}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--foreground)_7%,transparent),inset_0_1px_0_color-mix(in_oklch,var(--foreground)_5%,transparent)]" />
+        <span ref={probe} hidden />
+        <LabelSwap id={label} still={reduce}>
+          {label === "done" && check && <DrawnCheck still={reduce} />}
+          {text}
+        </LabelSwap>
+      </button>
+      {/* 播报放在按钮外, 不进按钮的可访问名称 */}
+      <span className="sr-only" aria-live="polite">{label === "done" && typeof done === "string" ? done : ""}</span>
+    </>
   );
 }
 

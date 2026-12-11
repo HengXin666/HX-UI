@@ -46,8 +46,9 @@ export const holdButton: DocEntry = {
   },
   props: [
     { name: "children", type: "ReactNode", description: "待命时的文案，用动作说清后果：长按删除项目。" },
-    { name: "holdingLabel", type: "(seconds: string) => ReactNode", default: "s => `${s} s`", description: "按住期间的文案，参数是剩余秒数（向上取到 0.1 秒）。" },
+    { name: "holdingLabel", type: "(seconds: string) => ReactNode", default: "等宽数字的 \"1.5 s\"", description: "按住期间的文案，参数是剩余秒数（四舍五入到 0.1 秒，按满前最少 0.1）。" },
     { name: "doneLabel", type: "ReactNode", description: "按满后的文案，前面自动画一个勾；不给沿用 children。" },
+    { name: "check", type: "boolean", default: "true", description: "完成态是否画勾；结果还没回来时传 false。" },
     { name: "onComplete", type: "() => void", description: "按满时调用一次。" },
     { name: "onHoldStart / onCancel", type: "() => void / (progress) => void", description: "开始按住；没按满就松手，progress 为 0..1。" },
     { name: "duration", type: "number", default: "1500", description: "按满需要的毫秒数，进度线性。" },
@@ -58,6 +59,6 @@ export const holdButton: DocEntry = {
     { name: "rewind", type: "number", default: "200", description: "松手后点亮的段从右往左倒回的总毫秒数。" },
     { name: "resetAfter", type: "number", description: "完成后停留多久复原（毫秒）；不给就停在完成态。" },
     { name: "--hx-hold-color / --hx-hold-hot / --hx-hold-track", type: "CSS 变量", default: "tone 令牌 / 混白 45% / foreground 10% 叠在 card 上", description: "点亮色、热度色、未点亮的格子色；--hx-hold-on-fg 是完成态文字色。" },
-    { name: "ConfirmDialog hold / doneLabel", type: "boolean | number / ReactNode", description: "对话框主按钮换成 HoldButton；true 为 1500ms。按满即执行 onConfirm，完成态至少停 900ms 再关，失败则按钮复原并显示错误。" },
+    { name: "ConfirmDialog hold / doneLabel", type: "boolean | number / ReactNode", description: "对话框主按钮换成 HoldButton；true 或非正数为 1500ms。按满即执行 onConfirm，等结果时转圈，成功后显示 doneLabel 停 900ms 再关，失败则按钮复原并显示错误。" },
   ],
 };

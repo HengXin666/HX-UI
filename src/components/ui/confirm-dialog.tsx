@@ -21,9 +21,9 @@ export interface ConfirmDialogProps {
   tone?: "default" | "destructive"
   /** 要求输入这段文字才能确认, 如项目名; 防手滑 */
   confirmText?: string
-  /** 长按确认: 主按钮换成 HoldButton, 按住这么久 (毫秒, true 为 1500) 才执行; 防手滑的另一种做法 */
+  /** 长按确认: 主按钮换成 HoldButton, 按住这么久 (毫秒, true 或非正数为 1500) 才执行; 防手滑的另一种做法 */
   hold?: boolean | number
-  /** hold 时按满后按钮上的文案, 如 "项目已删除"; 不给沿用 confirmLabel */
+  /** hold 时 onConfirm 成功后按钮上的文案, 如 "项目已删除"; 等结果时显示转圈与 confirmLabel */
   doneLabel?: React.ReactNode
   /** 可以返回 Promise: 期间按钮转圈, 不能关; 抛错则留在对话框里显示错误 */
   onConfirm: () => void | Promise<unknown>
@@ -38,8 +38,11 @@ function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, descripti
   const [typed, setTyped] = React.useState("")
   // 长按失败后换一个 key, 按钮回到待命
   const [round, setRound] = React.useState(0)
+  // 长按成功后停在完成态, 这段时间也不能关
+  const [done, setDone] = React.useState(false)
+  const holdMs = hold === true ? 1500 : typeof hold === "number" ? (hold > 0 ? hold : 1500) : undefined
   const setOpen = (v: boolean) => {
-    if (pending) return
+    if (pending || done) return
     if (!v) { setError(undefined); setTyped("") }
     setInner(v)
     onOpenChange?.(v)
@@ -49,13 +52,14 @@ function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, descripti
     setError(undefined)
     setPending(true)
     try {
-      // 长按的完成态至少停 900ms 再关, 让人看清
-      await Promise.all([onConfirm(), hold ? new Promise((ok) => setTimeout(ok, 900)) : null])
+      await onConfirm()
       setPending(false)
+      // 长按: 结果回来后才显示完成文案, 停 900ms 再关
+      if (holdMs) { setDone(true); await new Promise((ok) => setTimeout(ok, 900)); setDone(false) }
       setInner(false); onOpenChange?.(false); setTyped("")
     } catch (e) {
       setPending(false)
-      if (hold) setRound((n) => n + 1)
+      if (holdMs) setRound((n) => n + 1)
       setError(e instanceof Error ? e.message : "操作失败，请重试。")
     }
   }
@@ -69,20 +73,22 @@ function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, descripti
         </DialogHeader>
         {confirmText != null && (
           <Field label={<>输入 <span className="font-mono">{confirmText}</span> 以确认</>}>
-            <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} disabled={pending} onKeyDown={(e) => { if (e.key === "Enter" && !blocked && !pending && !hold) run() }} />
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} disabled={pending} onKeyDown={(e) => { if (e.key === "Enter" && !blocked && !pending && !holdMs) run() }} />
           </Field>
         )}
         <p aria-live="assertive" className="text-sm text-destructive empty:hidden">{error}</p>
         <DialogFooter>
-          <DialogClose asChild><Button variant="outline" disabled={pending} className={hold ? "sm:h-13" : undefined}>{cancelLabel}</Button></DialogClose>
-          {hold ? (
+          <DialogClose asChild><Button variant="outline" disabled={pending || done} className={holdMs ? "sm:h-13" : undefined}>{cancelLabel}</Button></DialogClose>
+          {holdMs ? (
             <HoldButton
               key={round}
               className="sm:flex-1"
               tone={tone === "destructive" ? "destructive" : "brand"}
-              duration={hold === true ? 1500 : hold}
+              duration={holdMs}
               disabled={blocked}
-              doneLabel={doneLabel}
+              aria-busy={pending || undefined}
+              check={!pending}
+              doneLabel={pending ? <><Spin size="sm" variant="ring2" />{confirmLabel}</> : (doneLabel ?? confirmLabel)}
               onComplete={run}
             >
               {confirmLabel}

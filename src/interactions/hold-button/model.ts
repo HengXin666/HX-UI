@@ -53,6 +53,7 @@ export function press(tl: Timeline, now: number, t: HoldTiming) {
   const n = tl.on.length;
   tl.phase = "holding";
   tl.pressAt = now;
+  tl.ragged = false;
   tl.doneAt = Infinity;
   for (let i = 0; i < n; i++) {
     // 第 i 段在 (i + 0.5) / (n + 1) 处点亮, 最后一段铺满时正好按满 (原作实测每段 79ms)
