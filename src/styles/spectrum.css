@@ -1,0 +1,194 @@
+/*
+ * Spectrum (effects/spectrum.tsx): rainbow edge light, color band, blur + fringe transition.
+ * Colors come from --hx-spectrum-1..7 (default the --spectrum-1..7 tokens); rotation reuses BorderBeam's --beam-angle and --animate-beam.
+ * Only transform, opacity, filter and registered custom properties animate.
+ */
+
+@property --hx-sp-len {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 40deg;
+}
+@property --hx-sp-rot {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --hx-sp-r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer components {
+.hx-spectrum {
+  position: relative;
+  isolation: isolate;
+  --hx-sp-k: 1;
+  --hx-sp-width: 2px;
+  --hx-sp-spread: 14px;
+  --hx-sp-dur: 5000ms;
+  --hx-sp-core: var(--hx-spectrum-core, oklch(0.99 0.004 300));
+}
+.hx-sp-under,
+.hx-sp-over {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity var(--hx-sp-fade, 420ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hx-sp-under { z-index: -1; }
+/* repaints the host's own background above the bloom, so light only shows outside the face */
+.hx-sp-face {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+  pointer-events: none;
+}
+.hx-sp-over { z-index: 1; }
+.hx-sp-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* edge: a faint rotating palette bloom, a haze of the filaments, the face, then the filaments on the rim */
+.hx-spectrum[data-mode="edge"] {
+  --hx-sp-tail: 24deg;
+  animation: hx-sp-edge var(--hx-sp-dur) ease-in-out infinite;
+}
+@keyframes hx-sp-edge {
+  0%, 100% { --hx-sp-len: 26deg; --hx-sp-rot: 0deg; }
+  12% { --hx-sp-len: 50deg; }
+  25%, 45% { --hx-sp-len: 60deg; --hx-sp-rot: 0deg; }
+  56% { --hx-sp-len: 38deg; }
+  66%, 88% { --hx-sp-len: 22deg; }
+  72%, 80% { --hx-sp-rot: 12deg; }
+}
+.hx-sp-bloom {
+  --beam-duration: calc(var(--hx-sp-dur) * 2);
+  animation: var(--animate-beam);
+  inset: calc(var(--hx-sp-spread) * -0.35);
+  background: conic-gradient(from calc(var(--beam-angle) * -1), var(--hx-sp-conic));
+  filter: blur(calc(var(--hx-sp-spread) * 0.8));
+  opacity: calc(var(--hx-sp-k) * 0.16);
+}
+.hx-sp-halo {
+  inset: calc(var(--hx-sp-spread) * -0.08);
+  background: conic-gradient(from calc(var(--hx-sp-rot) - 90deg), var(--hx-sp-arcs));
+  filter: blur(calc(var(--hx-sp-spread) * 0.4));
+  opacity: calc(var(--hx-sp-k) * 0.6);
+}
+.hx-sp-rim {
+  padding: var(--hx-sp-width);
+  background: conic-gradient(from calc(var(--hx-sp-rot) - 90deg), var(--hx-sp-arcs));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: min(1, var(--hx-sp-k));
+}
+
+/* band ring: a wavefront from --hx-sp-origin out to --hx-sp-r, under the content and optionally inked over it */
+.hx-sp-ring {
+  overflow: hidden;
+  background: radial-gradient(circle at var(--hx-sp-origin, 50% 50%), var(--hx-sp-ring));
+}
+.hx-sp-over.hx-sp-ink { mix-blend-mode: lighten; }
+.hx-sp-over.hx-sp-ink:is(.dark *) { mix-blend-mode: darken; }
+.hx-spectrum[data-shape="ring"] {
+  --hx-sp-r: 0px;
+  transition: --hx-sp-r var(--hx-sp-retract, 250ms) cubic-bezier(0.55, 0, 0.85, 0.4);
+}
+.hx-spectrum[data-shape="ring"][data-lit="true"] {
+  --hx-sp-r: var(--hx-sp-reach, 160px);
+  transition: --hx-sp-r var(--hx-sp-grow, 800ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hx-spectrum[data-shape="ring"][data-trigger="value"] { transition: --hx-sp-r 120ms linear; }
+/* one press: grow 800, hold 120, retract 250 at speed 1 (1170ms); the loop adds 730ms of rest */
+@keyframes hx-sp-ring-a {
+  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  68.4% { --hx-sp-r: var(--hx-sp-reach, 160px); }
+  78.6% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  100% { --hx-sp-r: 0px; }
+}
+@keyframes hx-sp-ring-b {
+  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  68.4% { --hx-sp-r: var(--hx-sp-reach, 160px); }
+  78.6% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  100% { --hx-sp-r: 0px; }
+}
+@keyframes hx-sp-ring-loop {
+  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  42.1% { --hx-sp-r: var(--hx-sp-reach, 160px); }
+  48.4% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  61.6%, 100% { --hx-sp-r: 0px; }
+}
+.hx-spectrum[data-shape="ring"][data-trigger="always"] { animation: hx-sp-ring-loop calc(var(--hx-sp-dur) * 1.624) infinite; }
+.hx-spectrum[data-shape="ring"][data-run="a"] { animation: hx-sp-ring-a var(--hx-sp-dur) 1; }
+.hx-spectrum[data-shape="ring"][data-run="b"] { animation: hx-sp-ring-b var(--hx-sp-dur) 1; }
+
+/* edge flash for once / play: fade in, one loop lit, fade out */
+@keyframes hx-sp-flash-a { 0%, 100% { opacity: 0; } 12%, 78% { opacity: 1; } }
+@keyframes hx-sp-flash-b { 0%, 100% { opacity: 0; } 12%, 78% { opacity: 1; } }
+.hx-spectrum[data-lit="false"] > :is(.hx-sp-under, .hx-sp-over) { opacity: 0; }
+.hx-spectrum[data-mode="edge"][data-run="a"] > :is(.hx-sp-under, .hx-sp-over) { animation: hx-sp-flash-a var(--hx-sp-dur) ease-in-out 1 both; }
+.hx-spectrum[data-mode="edge"][data-run="b"] > :is(.hx-sp-under, .hx-sp-over) { animation: hx-sp-flash-b var(--hx-sp-dur) ease-in-out 1 both; }
+
+/* band dots: canvas pinned to the bottom edge, clipped by the rounded corners */
+.hx-sp-clip { overflow: hidden; }
+.hx-sp-canvas {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* distort: JS writes --hx-sp-r (wavefront), --hx-sp-blur, --hx-sp-wash, --hx-sp-glow (0..1) and the RGB split filter on the content */
+.hx-sp-content {
+  position: relative;
+  border-radius: inherit;
+}
+.hx-spectrum[data-mode="distort"] { --hx-sp-blur: 0; --hx-sp-wash: 0; --hx-sp-glow: 0; }
+/* an opacity transition or z-index on the group would make it the backdrop root and hide the content from the blur */
+.hx-spectrum[data-mode="distort"] > .hx-sp-over { z-index: auto; transition: none; }
+.hx-sp-melt {
+  -webkit-backdrop-filter: blur(calc(var(--hx-sp-blur) * var(--hx-sp-spread) * var(--hx-sp-k)));
+  backdrop-filter: blur(calc(var(--hx-sp-blur) * var(--hx-sp-spread) * var(--hx-sp-k)));
+  mask: radial-gradient(circle at var(--hx-sp-origin), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.5), transparent var(--hx-sp-r));
+}
+.hx-sp-wash {
+  background: radial-gradient(circle at var(--hx-sp-origin), var(--hx-sp-ring));
+  filter: blur(calc(var(--hx-sp-spread) * 0.9));
+  opacity: calc(var(--hx-sp-wash) * min(1, var(--hx-sp-k)) * 0.6);
+}
+.hx-sp-wash:is(.dark *) { mix-blend-mode: screen; opacity: calc(var(--hx-sp-wash) * min(1, var(--hx-sp-k)) * 0.72); }
+.hx-sp-grain {
+  background-image: radial-gradient(circle, var(--hx-sp-core) 0 0.7px, transparent 1.3px), radial-gradient(circle, var(--hx-sp-core) 0 0.5px, transparent 1.1px);
+  background-size: 37px 41px, 53px 29px;
+  background-position: 0 0, 17px 11px;
+  mask: radial-gradient(circle at var(--hx-sp-origin), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.4), transparent var(--hx-sp-r));
+  mix-blend-mode: screen;
+  opacity: calc(var(--hx-sp-blur) * var(--hx-sp-k) * 0.5);
+}
+.hx-spectrum[data-mode="distort"] .hx-sp-clip { overflow: hidden; }
+.hx-spectrum[data-mode="distort"] .hx-sp-rim {
+  padding: calc(var(--hx-sp-width) * 1.5);
+  background: conic-gradient(from 200deg, var(--hx-sp-conic));
+  opacity: calc(var(--hx-sp-glow) * var(--hx-sp-k));
+  filter: blur(1.2px);
+}
+.hx-spectrum[data-mode="distort"] .hx-sp-halo {
+  background: conic-gradient(from 200deg, var(--hx-sp-conic));
+  opacity: calc(var(--hx-sp-glow) * var(--hx-sp-k) * 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-spectrum[data-mode="edge"] { animation: none; --hx-sp-len: 48deg; }
+  .hx-sp-bloom { animation: none; }
+  .hx-spectrum[data-shape="ring"] { animation: none !important; }
+  .hx-spectrum > :is(.hx-sp-under, .hx-sp-over) { animation: none !important; }
+}
+}
