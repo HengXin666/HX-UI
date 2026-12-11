@@ -1,0 +1,63 @@
+import type { DocEntry } from "../types";
+
+export const holdButton: DocEntry = {
+  slug: "hold-button",
+  name: "HoldButton",
+  en: "Hold to Confirm",
+  title: "长按确认",
+  section: "ui",
+  group: "操作",
+  description: "不可撤销的操作要按住才算数：点阵进度条分段从左往右点亮，每段先抖动铺开、闪一下粉白再冷却成红，标签倒数剩余秒数；松手即倒回，按满画出一个勾。鼠标、触屏、笔和 Space / Enter 都能按住，ConfirmDialog 加 hold 就换成它。",
+  file: "src/interactions/hold-button/index.tsx",
+  importFrom: "@/interactions/hold-button",
+  demo: () => import("./hold-button.demo"),
+  source: () => import("@/interactions/hold-button/index.tsx?raw").then((m) => m.default),
+  defaults: { lang: "en", hue: "crimson", duration: 1500, segments: 18, cell: 3, tone: "destructive", intensity: 1, rewind: 200, resetAfter: true },
+  componentDefaults: { duration: 1500, segments: 18, cell: 3, tone: "destructive", intensity: 1, rewind: 200 },
+  demoOnly: ["lang", "hue", "resetAfter"],
+  presets: [
+    { label: "原作", values: { lang: "en", hue: "crimson", duration: 1500, segments: 18, cell: 3, tone: "destructive", intensity: 1, rewind: 200 } },
+    { label: "中文", values: { lang: "zh", duration: 1500, segments: 18, cell: 3, tone: "destructive", intensity: 1, rewind: 200 } },
+    { label: "粗点阵", values: { segments: 8, cell: 6, intensity: 1.3 } },
+    { label: "慎重 3 秒", values: { duration: 3000, segments: 30, cell: 2, rewind: 400 } },
+    { label: "品牌色", values: { tone: "brand", intensity: 0.6 } },
+  ],
+  controls: [
+    { type: "select", key: "lang", label: "文案", options: [{ value: "en", label: "English" }, { value: "zh", label: "中文" }] },
+    { type: "select", key: "hue", label: "红色", options: [{ value: "crimson", label: "原作绯红（令牌转色相）" }, { value: "token", label: "destructive 令牌原色" }] },
+    { type: "number", key: "duration", label: "按住时长", min: 600, max: 4000, step: 100, unit: "ms" },
+    { type: "number", key: "segments", label: "分段", min: 4, max: 32, step: 1 },
+    { type: "number", key: "cell", label: "格距", min: 2, max: 8, step: 0.5, unit: "px" },
+    { type: "select", key: "tone", label: "颜色", options: [{ value: "destructive", label: "危险" }, { value: "brand", label: "品牌" }, { value: "warning", label: "警告" }, { value: "success", label: "成功" }] },
+    { type: "number", key: "intensity", label: "闪光强度", min: 0, max: 1.5, step: 0.1 },
+    { type: "number", key: "rewind", label: "倒回", min: 0, max: 800, step: 20, unit: "ms" },
+    { type: "toggle", key: "resetAfter", label: "完成后复原" },
+  ],
+  usage: (v) => {
+    const attrs = [
+      v.duration !== 1500 && `duration={${v.duration}}`,
+      v.segments !== 18 && `segments={${v.segments}}`,
+      v.cell !== 3 && `cell={${v.cell}}`,
+      v.tone !== "destructive" && `tone="${v.tone}"`,
+      v.intensity !== 1 && `intensity={${v.intensity}}`,
+      v.rewind !== 200 && `rewind={${v.rewind}}`,
+    ].filter(Boolean).map((a) => `      ${a}\n`).join("");
+    return `import { HoldButton } from "@/interactions/hold-button";\n\nexport function DeleteProject({ onDelete }: { onDelete: () => void }) {\n  return (\n    <HoldButton\n${attrs}      holdingLabel={(s) => <>Deleting in {s} s</>}\n      doneLabel="Project deleted"\n      onComplete={onDelete}\n    >\n      Hold to delete project\n    </HoldButton>\n  );\n}\n\n// 对话框里: <ConfirmDialog hold tone="destructive" confirmLabel="长按删除" doneLabel="已删除" ... />\n\n/* CSS: 颜色只取令牌, 也可以按处覆盖 */\n.danger-zone { --hx-hold-color: var(--destructive); --hx-hold-hot: color-mix(in oklch, var(--destructive) 50%, white); --hx-hold-track: var(--muted); }\n`;
+  },
+  props: [
+    { name: "children", type: "ReactNode", description: "待命时的文案，用动作说清后果：长按删除项目。" },
+    { name: "holdingLabel", type: "(seconds: string) => ReactNode", default: "s => `${s} s`", description: "按住期间的文案，参数是剩余秒数（向上取到 0.1 秒）。" },
+    { name: "doneLabel", type: "ReactNode", description: "按满后的文案，前面自动画一个勾；不给沿用 children。" },
+    { name: "onComplete", type: "() => void", description: "按满时调用一次。" },
+    { name: "onHoldStart / onCancel", type: "() => void / (progress) => void", description: "开始按住；没按满就松手，progress 为 0..1。" },
+    { name: "duration", type: "number", default: "1500", description: "按满需要的毫秒数，进度线性。" },
+    { name: "segments", type: "number", default: "18", description: "进度条分几段，段间各让出一列做隔条。" },
+    { name: "cell", type: "number", default: "3", description: "点阵格距（px），越小越细密；格缝在高分屏上是 1 设备像素。" },
+    { name: "tone", type: '"destructive" | "brand" | "primary" | "success" | "warning"', default: '"destructive"', description: "点亮色取哪个令牌；暗段、冷却、完成色都由它按 oklch 混出。" },
+    { name: "intensity", type: "number", default: "1", description: "每段点亮时的粉白热度和完成闪光的强度，0 不闪。" },
+    { name: "rewind", type: "number", default: "200", description: "松手后点亮的段从右往左倒回的总毫秒数。" },
+    { name: "resetAfter", type: "number", description: "完成后停留多久复原（毫秒）；不给就停在完成态。" },
+    { name: "--hx-hold-color / --hx-hold-hot / --hx-hold-track", type: "CSS 变量", default: "tone 令牌 / 混白 45% / foreground 10% 叠在 card 上", description: "点亮色、热度色、未点亮的格子色；--hx-hold-on-fg 是完成态文字色。" },
+    { name: "ConfirmDialog hold / doneLabel", type: "boolean | number / ReactNode", description: "对话框主按钮换成 HoldButton；true 为 1500ms。按满即执行 onConfirm，完成态至少停 900ms 再关，失败则按钮复原并显示错误。" },
+  ],
+};

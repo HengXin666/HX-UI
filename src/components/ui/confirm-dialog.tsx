@@ -6,6 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/ui/field"
 import { Spin } from "@/components/ui/spin"
+import { HoldButton } from "@/interactions/hold-button"
 
 export interface ConfirmDialogProps {
   /** 打开对话框的按钮 (asChild) */
@@ -20,17 +21,23 @@ export interface ConfirmDialogProps {
   tone?: "default" | "destructive"
   /** 要求输入这段文字才能确认, 如项目名; 防手滑 */
   confirmText?: string
+  /** 长按确认: 主按钮换成 HoldButton, 按住这么久 (毫秒, true 为 1500) 才执行; 防手滑的另一种做法 */
+  hold?: boolean | number
+  /** hold 时按满后按钮上的文案, 如 "项目已删除"; 不给沿用 confirmLabel */
+  doneLabel?: React.ReactNode
   /** 可以返回 Promise: 期间按钮转圈, 不能关; 抛错则留在对话框里显示错误 */
   onConfirm: () => void | Promise<unknown>
 }
 
 /** 确认对话框: 二次确认, 异步提交, 输入名称确认, 失败重试都内置. */
-function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, description, confirmLabel = "确认", cancelLabel = "取消", tone = "default", confirmText, onConfirm }: ConfirmDialogProps) {
+function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, description, confirmLabel = "确认", cancelLabel = "取消", tone = "default", confirmText, hold, doneLabel, onConfirm }: ConfirmDialogProps) {
   const [inner, setInner] = React.useState(false)
   const open = openProp ?? inner
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string>()
   const [typed, setTyped] = React.useState("")
+  // 长按失败后换一个 key, 按钮回到待命
+  const [round, setRound] = React.useState(0)
   const setOpen = (v: boolean) => {
     if (pending) return
     if (!v) { setError(undefined); setTyped("") }
@@ -42,11 +49,13 @@ function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, descripti
     setError(undefined)
     setPending(true)
     try {
-      await onConfirm()
+      // 长按的完成态至少停 900ms 再关, 让人看清
+      await Promise.all([onConfirm(), hold ? new Promise((ok) => setTimeout(ok, 900)) : null])
       setPending(false)
       setInner(false); onOpenChange?.(false); setTyped("")
     } catch (e) {
       setPending(false)
+      if (hold) setRound((n) => n + 1)
       setError(e instanceof Error ? e.message : "操作失败，请重试。")
     }
   }
@@ -60,16 +69,28 @@ function ConfirmDialog({ trigger, open: openProp, onOpenChange, title, descripti
         </DialogHeader>
         {confirmText != null && (
           <Field label={<>输入 <span className="font-mono">{confirmText}</span> 以确认</>}>
-            <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} disabled={pending} onKeyDown={(e) => { if (e.key === "Enter" && !blocked && !pending) run() }} />
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} disabled={pending} onKeyDown={(e) => { if (e.key === "Enter" && !blocked && !pending && !hold) run() }} />
           </Field>
         )}
         <p aria-live="assertive" className="text-sm text-destructive empty:hidden">{error}</p>
         <DialogFooter>
-          <DialogClose asChild><Button variant="outline" disabled={pending}>{cancelLabel}</Button></DialogClose>
-          <Button variant={tone === "destructive" ? "destructive" : "default"} disabled={blocked || pending} aria-busy={pending || undefined} onClick={run}>
+          <DialogClose asChild><Button variant="outline" disabled={pending} className={hold ? "sm:h-13" : undefined}>{cancelLabel}</Button></DialogClose>
+          {hold ? (
+            <HoldButton
+              key={round}
+              className="sm:flex-1"
+              tone={tone === "destructive" ? "destructive" : "brand"}
+              duration={hold === true ? 1500 : hold}
+              disabled={blocked}
+              doneLabel={doneLabel}
+              onComplete={run}
+            >
+              {confirmLabel}
+            </HoldButton>
+          ) : <Button variant={tone === "destructive" ? "destructive" : "default"} disabled={blocked || pending} aria-busy={pending || undefined} onClick={run}>
             {pending && <Spin size="sm" variant="ring2" />}
             {confirmLabel}
-          </Button>
+          </Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
