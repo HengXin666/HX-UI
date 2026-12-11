@@ -32,6 +32,7 @@ export const dialog: DocEntry = {
     { name: "confirmLabel / cancelLabel", type: "string", default: '"确认" / "取消"', description: "按钮文字，用动词：删除、转移。" },
     { name: "tone", type: '"default" | "destructive"', default: '"default"', description: "危险操作主按钮变红。" },
     { name: "confirmText", type: "string", description: "要求输入这段文字才能确认。" },
+    { name: "hold / doneLabel", type: "boolean | number / ReactNode", description: "主按钮换成长按确认 HoldButton（true 为 1500ms）：按满才执行 onConfirm，完成态停 900ms 再关，失败则复原。doneLabel 是按满后的文案。" },
     { name: "onConfirm", type: "() => void | Promise", description: "返回 Promise 时按钮转圈且不能关闭；抛错则显示错误、留在对话框。" },
     { name: "open / onOpenChange", type: "boolean / (open) => void", description: "受控打开。" },
     { name: "confirm(options)", type: "(ConfirmOptions) => Promise<boolean>", description: "命令式确认，写在事件里：if (await confirm({ title, tone: \"destructive\" })) …。选项同 ConfirmDialog（不含 trigger / open / onOpenChange）；onConfirm 可选，返回 Promise 时对话框转圈等它，成功才得到 true，取消得到 false。多次调用排队依次弹出。" },
