@@ -266,3 +266,73 @@
   .hx-otree-card > [data-area="tail1"] { display: block; grid-area: tail; }
   .hx-otree-card > [data-area="rate"] { border-top: 0; padding-top: 0; }
 }
+
+/* 语音: VoiceWave 的点阵色序 (橙, 红, 粉, 紫, 蓝, 青, 薄荷), 取自 --spectrum-* 令牌, 可在任意祖先上覆盖 */
+:root {
+  --hx-voice-1: var(--spectrum-2);
+  --hx-voice-2: var(--spectrum-1);
+  --hx-voice-3: color-mix(in oklch, var(--spectrum-1) 55%, var(--spectrum-7));
+  --hx-voice-4: var(--spectrum-7);
+  --hx-voice-5: var(--spectrum-6);
+  --hx-voice-6: var(--spectrum-5);
+  --hx-voice-7: color-mix(in oklch, var(--spectrum-5) 50%, var(--spectrum-4));
+  --hx-voice-gap: 10px;
+}
+
+/* VoiceButton: 关时只有语音键; 开时麦克风从停止键底下滑出到左边, 图标交叉淡入 */
+.hx-voice-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hx-voice-gap);
+}
+.hx-voice-mic {
+  transition: transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1), opacity 220ms ease-out, background-color 200ms;
+}
+.hx-voice-btns[data-state="off"] .hx-voice-mic {
+  transform: translateX(calc(100% + var(--hx-voice-gap))) scale(0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.6, 1), ease-in, ease;
+  transition-duration: 260ms, 180ms, 200ms;
+}
+.hx-voice-main { position: relative; z-index: 1; }
+/* split like a drop of liquid: a pill grows left out of the voice button, then pinches off into the mic */
+.hx-voice-mic { position: relative; isolation: isolate; }
+.hx-voice-mic::after {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: calc(100% + 2px);
+  border-radius: 9999px;
+  background: inherit;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+}
+.hx-voice-btns[data-state="on"] .hx-voice-mic { animation: hx-voice-split 420ms both; }
+.hx-voice-btns[data-state="on"] .hx-voice-mic::after { animation: hx-voice-bridge 420ms both; }
+.hx-voice-btns[data-state="on"] .hx-voice-mic > svg { animation: hx-voice-pop 420ms both; }
+@keyframes hx-voice-split {
+  0% { transform: translateX(calc(100% + var(--hx-voice-gap))); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  55%, 100% { transform: none; }
+}
+@keyframes hx-voice-bridge {
+  0% { opacity: 1; width: calc(100% + 2px); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  55% { opacity: 1; width: calc(200% + var(--hx-voice-gap) + 2px); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  92% { opacity: 1; }
+  100% { opacity: 0; width: calc(100% + 2px); }
+}
+@keyframes hx-voice-pop {
+  0%, 35% { opacity: 0; transform: scale(0.6); }
+  100% { opacity: 1; transform: none; }
+}
+.hx-voice-main > .hx-voice-icon {
+  grid-area: 1 / 1;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+}
+.hx-voice-btns[data-state="off"] [data-icon="stop"],
+.hx-voice-btns[data-state="on"] [data-icon="voice"] { opacity: 0; transform: scale(0.5) rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .hx-voice-mic, .hx-voice-main > .hx-voice-icon { transition-duration: 0ms !important; }
+  .hx-voice-mic, .hx-voice-mic::after, .hx-voice-mic > svg { animation: none !important; }
+}

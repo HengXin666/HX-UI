@@ -1,6 +1,6 @@
 /**
  * L2 交互体积预算: 每件交互自身代码 (共享依赖 react / motion / lucide / radix / 工具函数 除外)
- * 压缩 + gzip 后不得超过 meta.ts 里的 budgetKb.
+ * 压缩 + gzip 后不得超过 meta.ts 里的 budgetKb. import() 拆出的懒加载块不计入 (用到时才下载).
  * 用法: node --experimental-strip-types scripts/check-budgets.ts
  */
 import { readdirSync, statSync } from "node:fs";
@@ -28,7 +28,8 @@ for (const id of readdirSync(DIR).filter((d) => statSync(join(DIR, d)).isDirecto
     },
   });
   const outputs = (Array.isArray(res) ? res : [res]).flatMap((r) => ("output" in r ? r.output : []));
-  const code = outputs.filter((o) => o.type === "chunk").map((o) => ("code" in o ? o.code : "")).join("");
+  /* chunks behind import() load only when that feature is used (e.g. the Spectrum dots painter), so they are not first-load cost */
+  const code = outputs.filter((o) => o.type === "chunk" && !(o as { isDynamicEntry?: boolean }).isDynamicEntry).map((o) => ("code" in o ? o.code : "")).join("");
   const kb = gzipSync(code, { level: 9 }).length / 1024;
   const ok = kb <= meta.budgetKb;
   if (!ok) failed++;

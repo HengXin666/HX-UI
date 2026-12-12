@@ -22,7 +22,7 @@ import {
   type SpectrumShape,
   type SpectrumTrigger,
 } from "./spectrum-palette";
-import { createDotsPainter } from "./spectrum-dots";
+import type { DotsFrame, DotsPainter } from "./spectrum-dots";
 import { BAND_SHARE, DISTORT_IDLE, applyDistort, bandStops, distortAt, distortPeak, distortReach, innerStops, irisStops, rimStops, wipeStops, type DistortSweep } from "./spectrum-distort";
 
 export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>, "children" | "as"> {
@@ -55,6 +55,10 @@ export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>
   ink?: boolean;
   /** Dots cell size, px */
   density?: number;
+  /** Dots: a packet sweeps back and forth along the edge instead of the level mound (thinking) */
+  scan?: boolean;
+  /** Dots: cells streak off toward origin and stay hidden; turning it back to false streams them in again */
+  exit?: boolean;
   /** Peak RGB split for distort, px */
   split?: number;
   /** distort: called when the content is least readable, swap state here */
@@ -71,6 +75,14 @@ const TOUCH_LINGER_MS = 1200;
 const MAX_WAVES = 4;
 
 type Wave = { id: number; origin: string };
+
+/** First token of a CSS position as a 0..1 share of the width; px needs the width so only % and keywords count */
+const originX = (o: string) => {
+  const x = o.trim().split(/\s+/)[0];
+  if (x === "left") return 0;
+  if (x === "right") return 1;
+  return x.endsWith("%") ? clamp01(parseFloat(x) / 100) : 0.5;
+};
 
 /** Hovered, pressed or focused; touch counts while the finger is down and a moment after */
 function useEngaged(rest: Pick<React.HTMLAttributes<HTMLElement>, "onPointerEnter" | "onPointerLeave" | "onPointerDown" | "onPointerUp" | "onPointerCancel" | "onFocus" | "onBlur">) {
@@ -137,7 +149,7 @@ function useSize(host: React.RefObject<HTMLElement | null>) {
 
 export function Spectrum({
   children, mode = "edge", shape = "ring", trigger = "always", play = 0, value = 0, palette = mode === "band" && shape === "ring" ? "aurora" : mode === "distort" ? "prism" : "rainbow",
-  speed = 1, intensity = 1, spread, width = 2, sweep = "melt", origin = mode === "distort" ? "50% 92%" : "50% 50%", reach, ink = false, density = 4.5, split = 3, onPeak, keep, as: Tag = "div", className, style, ...rest
+  speed = 1, intensity = 1, spread, width = 2, sweep = "melt", origin = mode === "distort" ? "50% 92%" : shape === "dots" && mode === "band" ? "92% 100%" : "50% 50%", reach, ink = false, density, split = 3, onPeak, keep, scan = false, exit = false, as: Tag = "div", className, style, ...rest
 }: SpectrumProps) {
   const reduced = useReducedMotion();
   const host = React.useRef<HTMLElement>(null);
@@ -151,7 +163,8 @@ export function Spectrum({
   const ring = mode === "band" && shape === "ring";
   const dots = mode === "band" && shape === "dots";
   const css = mode === "edge" || ring;
-  const sprd = spread ?? (mode === "edge" ? 14 : ring ? 40 : dots ? 44 : 12);
+  const sprd = spread ?? (mode === "edge" ? 14 : ring ? 40 : dots ? 34 : 12);
+  const cell = density ?? 3;
 
   /* ring one-shots are separate wave layers, so a new press never cuts the wave still running */
   const waveRing = ring && (trigger === "play" || trigger === "once" || trigger === "hover");
@@ -205,33 +218,71 @@ export function Spectrum({
 
   /* dots: canvas painter driven by a smoothed level */
   const canvas = React.useRef<HTMLCanvasElement>(null);
-  const painter = React.useRef<ReturnType<typeof createDotsPainter> | null>(null);
+  const painter = React.useRef<DotsPainter | null>(null);
   const level = React.useRef(0);
   const center = React.useRef({ now: 0.5, to: 0.5 });
   const burst = React.useRef(0);
+  const pointer = React.useRef({ x: 0, y: 0, k: 0, on: false });
   const colorKey = colors.join("|");
   React.useEffect(() => {
-    if (!dots || !canvas.current || !host.current) return;
-    painter.current = createDotsPainter(canvas.current, host.current, { colors, cell: density, height: sprd, drift: 0.12 * sp, intensity });
-    painter.current.resize(size.w, size.h, Math.min(2, window.devicePixelRatio || 1));
-    if (reduced) painter.current.draw(trigger === "value" ? v : 0.45, 0);
+    if (!dots) return;
+    /* the canvas painter loads on first use, so ring / edge / distort users never download it */
+    let alive = true;
+    void import("./spectrum-dots").then(({ createDotsPainter }) => {
+      if (!alive || !canvas.current || !host.current) return;
+      const p = createDotsPainter(canvas.current, host.current, { colors, cell, height: sprd, drift: 0.12 * sp, intensity });
+      p.resize(size.w, size.h, Math.min(2, window.devicePixelRatio || 1));
+      if (reduced) p.draw(trigger === "value" ? v : 0.45, 0, 0.5, { travel: exit ? 1 : 0, scan: scan ? 1 : 0 });
+      painter.current = p;
+    });
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dots, colorKey, density, sprd, sp, intensity, size.w, size.h, reduced]);
+  }, [dots, colorKey, cell, sprd, sp, intensity, size.w, size.h, reduced, exit, scan]);
   React.useEffect(() => { if (runKey > 0) burst.current = 1; }, [runKey]);
   React.useEffect(() => {
     const el = host.current;
     if (!dots || !el) return;
-    /* the mound leans toward the pointer, like sound coming from where you point */
+    /* the mound leans toward the pointer and lit cells climb to its tip; a finger counts while down and a moment after */
+    let linger = 0;
     const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && e.type === "pointermove" && !e.buttons) return;
       const r = el.getBoundingClientRect();
-      center.current.to = 0.5 + (clamp01((e.clientX - r.left) / r.width) - 0.5) * 0.7;
+      clearTimeout(linger);
+      center.current.to = 0.5 + (clamp01((e.clientX - r.left) / r.width) - 0.5) * 0.35;
+      pointer.current = { ...pointer.current, x: e.clientX - r.left, y: e.clientY - r.top, on: true };
     };
-    const leave = () => { center.current.to = 0.5; };
+    const leave = (e: PointerEvent) => {
+      const off = () => { center.current.to = 0.5; pointer.current.on = false; };
+      if (e.pointerType === "mouse") off();
+      else linger = window.setTimeout(off, TOUCH_LINGER_MS / 2);
+    };
     el.addEventListener("pointermove", move);
+    el.addEventListener("pointerdown", move);
     el.addEventListener("pointerleave", leave);
-    return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); };
+    el.addEventListener("pointerup", leave);
+    el.addEventListener("pointercancel", leave);
+    return () => {
+      clearTimeout(linger);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerdown", move);
+      el.removeEventListener("pointerleave", leave);
+      el.removeEventListener("pointerup", leave);
+      el.removeEventListener("pointercancel", leave);
+    };
   }, [dots]);
-  useVisibleFrames(host, dots && !reduced, (t, dt) => {
+  /* travel: -1..0 streaming in, 0 settled, 0..1 streaking out; gone stops the loop once hidden */
+  const travel = React.useRef(exit ? 1 : -1);
+  const scanK = React.useRef(scan ? 1 : 0);
+  const [gone, setGone] = React.useState(exit);
+  React.useEffect(() => { if (!exit) setGone(false); }, [exit]);
+  useVisibleFrames(host, dots && !reduced && !(exit && gone), (t, dt) => {
+    const tr = travel.current;
+    if (exit) travel.current = Math.min(1, Math.max(0, tr) + (dt * sp) / 0.6);
+    else travel.current = Math.min(0, (tr >= 1 ? -1 : tr > 0 ? -tr : tr) + (dt * sp) / 0.65);
+    if (exit && travel.current >= 1 && !gone) setGone(true);
+    scanK.current += ((scan ? 1 : 0) - scanK.current) * (1 - Math.exp(-dt / 0.35));
+    const pt = pointer.current;
+    pt.k += ((pt.on ? 1 : 0) - pt.k) * (1 - Math.exp(-dt / (pt.on ? 0.12 : 0.25)));
     const synth = 0.25 + 0.55 * Math.abs(Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1.3)) + 0.2 * Math.max(0, Math.sin(t * 9.1));
     burst.current = Math.max(0, burst.current - dt / 1.2);
     const target = trigger === "value" ? v : trigger === "always" ? synth : trigger === "hover" ? (engaged ? synth : 0) : burst.current * synth * 1.3;
@@ -239,7 +290,8 @@ export function Spectrum({
     level.current += (target - level.current) * (1 - Math.exp(-dt / tau));
     const c = center.current;
     c.now += (c.to - c.now) * (1 - Math.exp(-dt / 0.25));
-    painter.current?.draw(level.current, t, c.now);
+    const frame: DotsFrame = { pointer: pt, scan: scanK.current, travel: travel.current, origin: originX(origin) };
+    painter.current?.draw(level.current, t, c.now, frame);
   });
 
   /* distort: one timeline per run, or progress straight from value */

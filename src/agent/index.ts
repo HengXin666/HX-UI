@@ -49,7 +49,8 @@ export { Disclosure, StatusPill, type DisclosureProps } from "./parts/disclosure
 export { Conversation, useStickToBottom, type ConversationProps, type StickToBottom, type StickToBottomOptions } from "./conversation";
 export { STICK_THRESHOLD, normalizeBand, endGap, atEnd, followAfterScroll, shouldPin, turnChrome, type ScrollMetrics, type TurnChrome } from "./model/follow";
 export { MessageList, UserMessage, AssistantMessage, type MessageListProps, type AssistantMessageProps, type UserMessageProps } from "./message";
-export { PromptInput, type PromptInputProps, type PromptSuggestion } from "./prompt-input";
+export { PromptInput, type PromptInputProps, type PromptSuggestion, type PromptVoice } from "./prompt-input";
+export { VoiceWave, VoiceButton, useMicLevel, useAudioLevel, type VoiceWaveProps, type VoiceButtonProps, type VoiceState, type MicLevel } from "./voice";
 export { AgentModelPicker, type AgentModelPickerProps } from "./model-picker";
 export { EffortControl, EffortSlider, EffortBars, type EffortControlProps, type EffortSliderProps } from "./effort-control";
 export { AgentClientIcon, type AgentClientIconProps } from "./client-icon";
