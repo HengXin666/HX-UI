@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Asterisk, Box, Check, Mic, MicOff, Plus, Sparkles, X } from "lucide-react";
 import { Spectrum, type SpectrumProps } from "@/effects/spectrum";
 import type { SpectrumPalette, SpectrumTrigger } from "@/effects/spectrum-palette";
@@ -37,10 +37,17 @@ const AGENTS = [
   { name: "Codex", icon: Sparkles, tone: "text-neutral-900" },
 ];
 
+/* badge centers and the label's left edge inside the pill, px */
+const BADGE_X = [47, 93, 139];
+const LABEL_X = 184;
+
 function CopyTo(p: Shared) {
   const [runs, setRuns] = useState(0);
+  const [from, setFrom] = useState(0);
   const [copied, setCopied] = useState(false);
-  const copy = () => {
+  const copy = (e: MouseEvent<HTMLElement>) => {
+    const badge = (e.target as Element).closest("[data-logo]");
+    setFrom(badge ? Number(badge.getAttribute("data-logo")) : 0);
     setRuns((n) => n + 1);
     setCopied(true);
     void navigator.clipboard?.writeText("Refactor the invoice export to stream rows by month").catch(() => {});
@@ -51,7 +58,7 @@ function CopyTo(p: Shared) {
     return () => clearTimeout(id);
   }, [copied]);
   return (
-    <div className="grid size-full place-items-center bg-[oklch(0.995_0_0)] px-4">
+    <div className="grid size-full place-items-center bg-[oklch(0.995_0_0)] px-4" style={{ "--hx-sp-ink-blend": "lighten" } as CSSProperties}>
       <div className="flex flex-col items-center gap-4">
         <Spectrum
           as="button"
@@ -59,16 +66,17 @@ function CopyTo(p: Shared) {
           mode="band"
           shape="ring"
           ink
-          origin="47px 50%"
-          reach={138}
+          origin={`${BADGE_X[from]}px 50%`}
+          reach={Math.max(LABEL_X - BADGE_X[from], BADGE_X[from] - 22)}
           {...p}
+          trigger={p.trigger === "always" ? "play" : p.trigger}
           play={runs}
           onClick={copy}
           aria-label="Copy prompt for your coding agent"
           className="flex h-[70px] items-center rounded-full bg-[oklch(0.92_0.002_120)] pr-7 pl-[22px] outline-none select-none [touch-action:manipulation]"
         >
           {AGENTS.map(({ name, icon: Icon, tone }, i) => (
-            <span key={name} title={name} className={cn("grid size-[50px] place-items-center rounded-full border-2 border-[oklch(0.86_0.002_120)] bg-white", i > 0 && "-ml-1")}>
+            <span key={name} title={name} data-logo={i} className={cn("grid size-[50px] place-items-center rounded-full border-2 border-[oklch(0.86_0.002_120)] bg-white", i > 0 && "-ml-1")}>
               <Icon aria-hidden className={cn("size-6", tone)} strokeWidth={2.4} />
             </span>
           ))}

@@ -94,40 +94,44 @@
 .hx-sp-ring {
   overflow: hidden;
   background: radial-gradient(circle at var(--hx-sp-origin, 50% 50%), var(--hx-sp-ring));
+  opacity: min(1, var(--hx-sp-k));
 }
-.hx-sp-over.hx-sp-ink { mix-blend-mode: lighten; }
-.hx-sp-over.hx-sp-ink:is(.dark *) { mix-blend-mode: darken; }
+/* --hx-sp-ink-blend lets a light island inside a dark page keep lighten */
+.hx-sp-over.hx-sp-ink { mix-blend-mode: var(--hx-sp-ink-blend, lighten); }
+.hx-sp-over.hx-sp-ink:is(.dark *) { mix-blend-mode: var(--hx-sp-ink-blend, darken); }
 .hx-spectrum[data-shape="ring"] {
   --hx-sp-r: 0px;
-  transition: --hx-sp-r var(--hx-sp-retract, 250ms) cubic-bezier(0.55, 0, 0.85, 0.4);
+  transition: --hx-sp-r var(--hx-sp-retract, 330ms) cubic-bezier(0.5, 0, 0.6, 0.2);
 }
 .hx-spectrum[data-shape="ring"][data-lit="true"] {
   --hx-sp-r: var(--hx-sp-reach, 160px);
-  transition: --hx-sp-r var(--hx-sp-grow, 800ms) cubic-bezier(0.16, 1, 0.3, 1);
+  transition: --hx-sp-r var(--hx-sp-grow, 840ms) cubic-bezier(0.1, 0.7, 0.45, 1);
 }
 .hx-spectrum[data-shape="ring"][data-trigger="value"] { transition: --hx-sp-r 120ms linear; }
-/* one press: grow 800, hold 120, retract 250 at speed 1 (1170ms); the loop adds 730ms of rest */
+/* one press: grow 840, hold 60, retract 330 at speed 1 (1230ms); the loop rests 653ms, a 1883ms cycle */
 @keyframes hx-sp-ring-a {
-  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-  68.4% { --hx-sp-r: var(--hx-sp-reach, 160px); }
-  78.6% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
+  68.29% { --hx-sp-r: var(--hx-sp-reach, 160px); }
+  73.17% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
   100% { --hx-sp-r: 0px; }
 }
 @keyframes hx-sp-ring-b {
-  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-  68.4% { --hx-sp-r: var(--hx-sp-reach, 160px); }
-  78.6% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
+  68.29% { --hx-sp-r: var(--hx-sp-reach, 160px); }
+  73.17% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
   100% { --hx-sp-r: 0px; }
 }
 @keyframes hx-sp-ring-loop {
-  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-  42.1% { --hx-sp-r: var(--hx-sp-reach, 160px); }
-  48.4% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
-  61.6%, 100% { --hx-sp-r: 0px; }
+  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
+  44.61% { --hx-sp-r: var(--hx-sp-reach, 160px); }
+  47.8% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
+  65.32%, 100% { --hx-sp-r: 0px; }
 }
-.hx-spectrum[data-shape="ring"][data-trigger="always"] { animation: hx-sp-ring-loop calc(var(--hx-sp-dur) * 1.624) infinite; }
+.hx-spectrum[data-shape="ring"][data-trigger="always"] { animation: hx-sp-ring-loop calc(var(--hx-sp-dur) * 1.531) infinite; }
 .hx-spectrum[data-shape="ring"][data-run="a"] { animation: hx-sp-ring-a var(--hx-sp-dur) 1; }
 .hx-spectrum[data-shape="ring"][data-run="b"] { animation: hx-sp-ring-b var(--hx-sp-dur) 1; }
+/* one wave per press, each its own layer pair from its own origin; it ends at radius 0, so removing it is invisible */
+.hx-sp-wave { animation: hx-sp-ring-a var(--hx-sp-dur) 1 both; }
 
 /* edge flash for once / play: fade in, one loop lit, fade out */
 @keyframes hx-sp-flash-a { 0%, 100% { opacity: 0; } 12%, 78% { opacity: 1; } }

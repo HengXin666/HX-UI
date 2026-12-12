@@ -32,14 +32,14 @@ export const spectrum: DocEntry = {
     { label: "彩虹按钮", values: { ...D, scene: "button" } },
     { label: "悬停才亮", values: { ...D, scene: "button", trigger: "hover", palette: "brand", spread: 20 } },
     { label: "点击染色", values: { ...D, scene: "logos", trigger: "play" } },
-    { label: "按住染色", values: { ...D, scene: "logos", trigger: "hover", spread: 36 } },
+    { label: "悬停扩散", values: { ...D, scene: "logos", trigger: "hover" } },
     { label: "语音点阵", values: { ...D, scene: "voice" } },
     { label: "付款成功", values: { ...D, scene: "transfer", trigger: "play" } },
     { label: "绿色过渡", values: { ...D, scene: "transfer", trigger: "play", palette: "success", speed: 0.8 } },
   ],
   controls: [
     { type: "select", key: "scene", label: "场景", options: [{ value: "button", label: "AI 按钮 (edge)" }, { value: "logos", label: "复制到 (band ring)" }, { value: "voice", label: "语音输入 (band dots)" }, { value: "transfer", label: "转账 (distort)" }] },
-    { type: "select", key: "trigger", label: "触发", options: [{ value: "always", label: "常驻" }, { value: "hover", label: "悬停 / 按住" }, { value: "once", label: "挂载时一次" }, { value: "play", label: "每次点击" }, { value: "value", label: "跟随数值" }] },
+    { type: "select", key: "trigger", label: "触发", options: [{ value: "always", label: "循环" }, { value: "hover", label: "悬停 / 按住" }, { value: "once", label: "挂载时一次" }, { value: "play", label: "每次点击" }, { value: "value", label: "跟随数值" }] },
     { type: "select", key: "palette", label: "配色", options: Object.entries(SPECTRUM_DEMO_PALETTES).map(([value, p]) => ({ value, label: p.label })) },
     { type: "number", key: "speed", label: "速度", min: 0.25, max: 3, step: 0.05 },
     { type: "number", key: "intensity", label: "强度", min: 0, max: 2, step: 0.05 },
@@ -48,7 +48,8 @@ export const spectrum: DocEntry = {
   usage: (v) => {
     const pal = SPECTRUM_DEMO_PALETTES[String(v.palette)].value;
     const p: string[] = [];
-    if (v.trigger !== "always") p.push(`trigger="${v.trigger}"`);
+    const trigger = v.scene === "logos" && v.trigger === "always" ? "play" : v.trigger;
+    if (trigger !== "always") p.push(`trigger="${trigger}"`);
     if (pal) p.push(typeof pal === "string" ? `palette="${pal}"` : `palette={[${pal.map((c) => `"${c}"`).join(", ")}]}`);
     if (v.speed !== 1) p.push(`speed={${v.speed}}`);
     if (v.intensity !== 1) p.push(`intensity={${v.intensity}}`);
@@ -65,13 +66,13 @@ export const spectrum: DocEntry = {
   props: [
     { name: "mode", type: '"edge" | "band" | "distort"', default: '"edge"', description: "edge 边缘灯丝 + 辉光；band 色带（shape 选形状）；distort 模糊 + 色散过渡。" },
     { name: "shape", type: '"ring" | "dots"', default: '"ring"', description: "band 专用：ring 从 origin 扩散的波前；dots 底边的点阵，按 value 或节奏起伏。" },
-    { name: "trigger", type: '"always" | "hover" | "once" | "play" | "value"', default: '"always"', description: "always 循环；hover 悬停、按住或键盘聚焦时；once 挂载时一次；play 每当 play 变大一次；value 跟随 value。" },
+    { name: "trigger", type: '"always" | "hover" | "once" | "play" | "value"', default: '"always"', description: "always 循环；hover 悬停、按住或键盘聚焦时（ring 每次进入放一圈，不停住）；once 挂载时一次；play 每当 play 变大一次；value 跟随 value。ring 的 once / play / hover 每圈都是独立的一层，从当时的 origin 出发，连按不会打断上一圈。" },
     { name: "play", type: "number", default: "0", description: "trigger=\"play\" 的计数，0 不播。" },
     { name: "value", type: "number", default: "0", description: "0–1。edge 亮度，ring 半径占比，dots 音量，distort 进度。" },
     { name: "palette", type: '"rainbow" | "aurora" | "prism" | string[]', default: "按模式", description: "命名色板或任意 CSS 颜色；edge / dots 默认 rainbow，ring 默认 aurora，distort 默认 prism。" },
-    { name: "speed", type: "number", default: "1", description: "时间倍数。1 是参考节奏：边光一圈 5 s，波前扩散 800 ms、停 120 ms、收回 250 ms，过渡 2.2 s。" },
+    { name: "speed", type: "number", default: "1", description: "时间倍数。1 是参考节奏：边光一圈 5 s，波前扩散 840 ms、停 60 ms、收回 330 ms，过渡 2.2 s。" },
     { name: "intensity", type: "number", default: "1", description: "亮度倍数，0–2；distort 时同时放大模糊和色散。" },
-    { name: "spread", type: "number", default: "按模式", description: "px。edge 辉光范围 14；ring 色带厚度 40；dots 最高 44；distort 峰值模糊 12。" },
+    { name: "spread", type: "number", default: "按模式", description: "px。edge 辉光范围 14；ring 不设时色带随半径等比放大，设了就是固定厚度；dots 最高 44；distort 峰值模糊 12。" },
     { name: "width", type: "number", default: "2", description: "边光线宽，px。" },
     { name: "origin / reach", type: "string / number", default: '"50% 50%" / 对角线', description: "ring 的圆心（CSS 位置）和最远走多远（px）。" },
     { name: "ink", type: "boolean", default: "false", description: "ring 同时染上层内容：浅色主题 lighten、深色 darken，深色笔画变成色带的颜色。" },

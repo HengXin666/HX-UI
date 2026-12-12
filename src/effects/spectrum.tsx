@@ -15,6 +15,7 @@ import {
   conicStops,
   edgeArcStops,
   resolvePalette,
+  ringScaleStops,
   ringStops,
   type SpectrumMode,
   type SpectrumPalette,
@@ -30,7 +31,7 @@ export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>
   mode?: SpectrumMode;
   /** band only: ring a wavefront from origin; dots an LED skyline on the bottom edge */
   shape?: SpectrumShape;
-  /** always loops; hover runs while hovered, pressed or focused; once runs on mount; play runs each time play grows; value follows value */
+  /** always loops; hover runs while hovered, pressed or focused (ring: one wave per entry); once runs on mount; play runs each time play grows; value follows value */
   trigger?: SpectrumTrigger;
   /** Run counter for trigger="play"; 0 never runs */
   play?: number;
@@ -42,11 +43,11 @@ export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>
   speed?: number;
   /** Brightness multiplier, 0..2 */
   intensity?: number;
-  /** px. edge bloom reach; ring body thickness; dots max height; distort peak blur */
+  /** px. edge bloom reach; ring body thickness (unset: the band scales with the radius); dots max height; distort peak blur */
   spread?: number;
   /** Rim width, px (edge, distort afterglow) */
   width?: number;
-  /** Ring center as a CSS position */
+  /** Ring center as a CSS position; each ring wave keeps the origin it started from */
   origin?: string;
   /** How far the ring travels, px; defaults to the surface diagonal */
   reach?: number;
@@ -62,6 +63,10 @@ export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>
 }
 
 const TOUCH_LINGER_MS = 1200;
+/** Ring waves alive at once; older ones finish under newer ones */
+const MAX_WAVES = 4;
+
+type Wave = { id: number; origin: string };
 
 /** Hovered, pressed or focused; touch counts while the finger is down and a moment after */
 function useEngaged(rest: Pick<React.HTMLAttributes<HTMLElement>, "onPointerEnter" | "onPointerLeave" | "onPointerDown" | "onPointerUp" | "onPointerCancel" | "onFocus" | "onBlur">) {
@@ -144,9 +149,24 @@ export function Spectrum({
   const css = mode === "edge" || ring;
   const sprd = spread ?? (mode === "edge" ? 14 : ring ? 40 : dots ? 44 : 12);
 
-  const lit = trigger === "always" || trigger === "value" || (trigger === "hover" && engaged) || (reduced && trigger !== "hover" && mode === "edge");
+  /* ring one-shots are separate wave layers, so a new press never cuts the wave still running */
+  const waveRing = ring && (trigger === "play" || trigger === "once" || trigger === "hover");
+  const lit = trigger === "always" || trigger === "value" || (trigger === "hover" && engaged && !ring) || (reduced && trigger !== "hover" && mode === "edge");
   const runKey = trigger === "play" ? play : trigger === "once" && mounted ? 1 : 0;
-  const run = css && !reduced && runKey > 0 && (trigger === "play" || trigger === "once") ? (runKey % 2 ? "a" : "b") : undefined;
+  const run = css && !waveRing && !reduced && runKey > 0 && (trigger === "play" || trigger === "once") ? (runKey % 2 ? "a" : "b") : undefined;
+  const [waves, setWaves] = React.useState<Wave[]>([]);
+  const waveSeq = React.useRef(0);
+  const originRef = React.useRef(origin);
+  originRef.current = origin;
+  const spawnWave = React.useCallback(() => {
+    if (reduced) return;
+    const w = { id: ++waveSeq.current, origin: originRef.current };
+    setWaves((ws) => [...ws.slice(1 - MAX_WAVES), w]);
+  }, [reduced]);
+  React.useEffect(() => {
+    if (waveRing && runKey > 0) spawnWave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runKey]);
 
   const vars = React.useMemo(() => {
     const k = trigger === "value" && mode === "edge" ? intensity * v : intensity;
@@ -161,7 +181,7 @@ export function Spectrum({
     if (mode === "edge") out["--hx-sp-arcs"] = edgeArcStops(colors);
     if (ring || mode === "distort") {
       const far = reach ?? Math.hypot(size.w, size.h);
-      out["--hx-sp-ring"] = ringStops(colors);
+      out["--hx-sp-ring"] = ring && spread == null ? ringScaleStops(colors) : ringStops(colors);
       out["--hx-sp-thick"] = `${mode === "distort" ? sprd * 5 : sprd}px`;
       out["--hx-sp-origin"] = origin;
       out["--hx-sp-reach"] = `${Math.round(far)}px`;
@@ -170,7 +190,7 @@ export function Spectrum({
       if (trigger === "value" && ring) out["--hx-sp-r"] = `${Math.round(far * v)}px`;
     }
     return out;
-  }, [trigger, mode, ring, intensity, v, sp, width, sprd, colors, reach, size.w, size.h, origin]);
+  }, [trigger, mode, ring, intensity, v, sp, width, sprd, spread, colors, reach, size.w, size.h, origin]);
 
   /* dots: canvas painter driven by a smoothed level */
   const canvas = React.useRef<HTMLCanvasElement>(null);
@@ -228,9 +248,12 @@ export function Spectrum({
     if (trigger === "once" && mounted) setDistortRun((n) => n + 1);
   }, [mode, trigger, play, mounted]);
   React.useEffect(() => {
-    if (mode === "distort" && trigger === "hover" && engaged && !wasEngaged.current) setDistortRun((n) => n + 1);
+    if (trigger === "hover" && engaged && !wasEngaged.current) {
+      if (mode === "distort") setDistortRun((n) => n + 1);
+      if (ring) spawnWave();
+    }
     wasEngaged.current = engaged;
-  }, [mode, trigger, engaged]);
+  }, [mode, ring, trigger, engaged, spawnWave]);
   React.useEffect(() => {
     if (mode !== "distort" || trigger !== "always" || reduced) return;
     const id = setInterval(() => setDistortRun((n) => n + 1), (DISTORT_MS * 1.8) / sp);
@@ -284,18 +307,30 @@ export function Spectrum({
       data-mode={mode}
       data-shape={mode === "band" ? shape : undefined}
       data-trigger={trigger}
-      data-lit={css && !run ? String(lit) : undefined}
+      data-lit={css && !run && !waveRing ? String(lit) : undefined}
       data-run={run}
       className={cn("hx-spectrum", className)}
       style={{ ...vars, ...style } as React.CSSProperties}
     >
       {mode === "edge" && edgeLayers}
-      {ring && (
+      {ring && !waveRing && (
         <>
           <span className="hx-sp-under" aria-hidden><span className="hx-sp-layer hx-sp-ring" /></span>
           {ink && <span className="hx-sp-over hx-sp-ink" aria-hidden><span className="hx-sp-layer hx-sp-ring" /></span>}
         </>
       )}
+      {waveRing &&
+        waves.map((w) => {
+          /* the stops read --hx-sp-r, so they are declared again where the wave animates it */
+          const at = { "--hx-sp-origin": w.origin, "--hx-sp-ring": vars["--hx-sp-ring"] } as React.CSSProperties;
+          const done = () => setWaves((ws) => ws.filter((x) => x.id !== w.id));
+          return (
+            <React.Fragment key={w.id}>
+              <span className="hx-sp-under hx-sp-wave" style={at} onAnimationEnd={done} aria-hidden><span className="hx-sp-layer hx-sp-ring" /></span>
+              {ink && <span className="hx-sp-over hx-sp-ink hx-sp-wave" style={at} aria-hidden><span className="hx-sp-layer hx-sp-ring" /></span>}
+            </React.Fragment>
+          );
+        })}
       {dots && (
         <span className="hx-sp-under" aria-hidden>
           <span className="hx-sp-layer hx-sp-clip"><canvas ref={canvas} className="hx-sp-canvas" /></span>
