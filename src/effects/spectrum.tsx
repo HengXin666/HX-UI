@@ -23,7 +23,7 @@ import {
 } from "./spectrum-palette";
 import type { DotsFrame, DotsPainter } from "./spectrum-dots";
 import { BAND_SHARE, DISTORT_IDLE, applyDistort, bandStops, distortAt, distortPeak, distortReach, innerStops, irisStops, rimStops, wipeStops, type DistortSweep } from "./spectrum-distort";
-import { createEdgePainter } from "./spectrum-edge";
+import type { EdgePainter } from "./spectrum-edge";
 
 export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>, "children" | "as"> {
   children?: React.ReactNode;
@@ -303,20 +303,28 @@ export function Spectrum({
   const bloomCanvas = React.useRef<HTMLCanvasElement>(null);
   const glowCanvas = React.useRef<HTMLCanvasElement>(null);
   const rimCanvas = React.useRef<HTMLCanvasElement>(null);
-  const edgePainter = React.useRef<ReturnType<typeof createEdgePainter> | null>(null);
+  const edgePainter = React.useRef<EdgePainter | null>(null);
   const edgePhase = React.useRef(0);
   const edgeK = trigger === "value" ? intensity * v : intensity;
   const edgeKRef = React.useRef(edgeK);
   edgeKRef.current = edgeK;
+  const reducedRef = React.useRef(reduced);
+  reducedRef.current = reduced;
   React.useEffect(() => {
     const el = host.current;
     const [haze, bloom, glow, rim] = [hazeCanvas.current, bloomCanvas.current, glowCanvas.current, rimCanvas.current];
     if (mode !== "edge" || !el || !haze || !bloom || !glow || !rim || !size.w) return;
-    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-    const p = createEdgePainter({ haze, bloom, glow, rim }, el, { colors, core: "var(--hx-sp-core)", width, spread: sprd, split });
-    p.resize(size.w, size.h, radius, edgePad(sprd, width), Math.min(2, window.devicePixelRatio || 1));
-    p.draw(reduced ? EDGE_REST_PHASE : edgePhase.current, edgeKRef.current);
-    edgePainter.current = p;
+    let live = true;
+    /* the painter and its measured field load only when an edge is on screen */
+    import("./spectrum-edge").then(({ createEdgePainter }) => {
+      if (!live) return;
+      const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      const p = createEdgePainter({ haze, bloom, glow, rim }, el, { colors, core: "var(--hx-sp-core)", width, spread: sprd, split });
+      p.resize(size.w, size.h, radius, edgePad(sprd, width), Math.min(2, window.devicePixelRatio || 1));
+      p.draw(reducedRef.current ? EDGE_REST_PHASE : edgePhase.current, edgeKRef.current);
+      edgePainter.current = p;
+    });
+    return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, colorKey, width, sprd, split, size.w, size.h]);
   React.useEffect(() => { if (reduced || trigger === "value") edgePainter.current?.draw(reduced ? EDGE_REST_PHASE : edgePhase.current, edgeK); }, [reduced, trigger, edgeK]);

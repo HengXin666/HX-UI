@@ -2,7 +2,7 @@
 /**
  * Rim light painter for Spectrum mode="edge": a white-hot filament field drifts around a rounded rim and splits into prism fringes where it thins.
  */
-import { EDGE_FIELD } from "./spectrum-edge-field";
+import { EDGE_FIELD, edgeModes } from "./spectrum-edge-field";
 
 export interface EdgeOptions {
   /** Dispersion order from the leading to the trailing end of a filament, any CSS color */
@@ -146,7 +146,8 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
   const nb = bands.length;
   /* per channel sum, so every band lit at once lands exactly on the core color */
   const norm: RGB = [0, 1, 2].map((c) => bands.reduce((s, b) => s + b[c], 0) / Math.max(0.05, core[c])) as RGB;
-  const { bias, soft, gain, level, modes } = EDGE_FIELD;
+  const { bias, soft, gain, level } = EDGE_FIELD;
+  const modes = edgeModes();
   const maxC = modes.reduce((m, [c]) => Math.max(m, c), 0);
   const ar = new Float32Array(maxC + 1);
   const ai = new Float32Array(maxC + 1);

@@ -63,7 +63,7 @@ export default function AiButtonDemo({ values: v }: DemoProps) {
                 <ChevronDown className="ml-4 size-4 text-white/55" />
               </button>
             </div>
-            <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {r.kpis.map(([k, val, d]) => (
                 <div key={k} className="rounded-[14px] border border-white/[0.07] bg-[oklch(0.06_0.004_300)] px-4 pt-3.5 pb-3">
                   <dt className="text-[13px] text-white/45">{k}</dt>
