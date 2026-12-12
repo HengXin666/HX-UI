@@ -75,6 +75,8 @@ export function useFrameLoop(
 export function resolveColors(el: Element | null, colors: string[]): [number, number, number][] {
   if (typeof document === "undefined") return colors.map(() => [1, 1, 1]);
   const probe = document.createElement("span");
+  // a global reduced-motion transition-duration would otherwise make every read return the first colour
+  probe.style.transitionProperty = "none";
   (el ?? document.body).appendChild(probe);
   const cvs = document.createElement("canvas");
   cvs.width = cvs.height = 1;
