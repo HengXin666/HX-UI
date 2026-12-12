@@ -31,6 +31,12 @@ export interface ThemeToggleProps extends Omit<React.ButtonHTMLAttributes<HTMLBu
   glyphs?: { light?: PixelGlyph; dark?: PixelGlyph };
   /** Drag the thumb; off leaves click and keyboard only */
   draggable?: boolean;
+  /** Rim light line thickness in px (sets --hx-tt-rim-width); defaults to 0.03 of the thumb in dark, 0.015 in light */
+  rimWidth?: number;
+  /** Clear space between the thumb and the rim light in px (sets --hx-tt-rim-gap); defaults to 0.0125 of the thumb in dark, 0.026 in light */
+  rimGap?: number;
+  /** Edge blur of the rim light, 0 razor sharp, 1 the original, 3 a soft tube (sets --hx-tt-rim-soft) */
+  rimSoftness?: number;
 }
 
 const V = (name: string, fallback: string) => `var(--hx-tt-${name}, ${fallback})`;
@@ -38,7 +44,15 @@ const V = (name: string, fallback: string) => `var(--hx-tt-${name}, ${fallback})
 const mix = (light: string, dark: string) => `color-mix(in oklab, ${light} calc(var(--hx-tt-c) * 100%), ${dark})`;
 const LIGHT =
   `color-mix(in oklab, ${V("warm", "#f4bd3c")} clamp(0%, calc((var(--hx-tt-c) * 2 - 1) * 100%), 100%), ` +
-  `color-mix(in oklab, ${V("mid", "#f7ebf0")} clamp(0%, calc(var(--hx-tt-c) * 200%), 100%), ${V("cool", "#96a6fb")}))`;
+  `color-mix(in oklab, ${V("mid", "#f7ebf0")} clamp(0%, calc(var(--hx-tt-c) * 200%), 100%), ${V("cool", "#8790f6")}))`;
+// Inner wash from the lit edge, measured down the thumb: [position %, light %] on the dark side, then the light side
+const TINT_DARK = [[0, 100], [8, 85], [15, 40], [22, 34], [30, 30], [37, 25], [45, 18], [52, 9], [58, 3], [64, 0]];
+const TINT_LIGHT = [[0, 70], [5, 54], [13, 50], [20, 42], [28, 36], [35, 32], [43, 27], [50, 20], [58, 8], [66, 0]];
+const lerp = (d: number, l: number) => `calc(${d}% + ${l - d}% * var(--hx-tt-c))`;
+const TINT = `linear-gradient(calc(var(--hx-tt-a) + 180deg), ${TINT_DARK.map(([pd, vd], i) => {
+  const [pl, vl] = TINT_LIGHT[i];
+  return `color-mix(in oklab, var(--hx-tt-light) ${lerp(vd, vl)}, transparent) ${lerp(pd, pl)}`;
+}).join(", ")})`;
 const INK_LIGHT: Rgb = [58, 57, 54];
 const INK_DARK: Rgb = [254, 252, 253];
 
@@ -82,6 +96,9 @@ export function ThemeToggle({
   cool,
   glyphs,
   draggable = true,
+  rimWidth,
+  rimGap,
+  rimSoftness,
   disabled,
   className,
   style,
@@ -123,6 +140,9 @@ export function ThemeToggle({
     set("a", `${((m.angle * 180) / Math.PI + 90).toFixed(2)}deg`);
     set("lx", Math.cos(m.angle).toFixed(4));
     set("ly", Math.sin(m.angle).toFixed(4));
+    // gradient line length over a square box is (|cos| + |sin|) sides; k keeps the rim cut at the same distance at any angle
+    set("k", (1 / (Math.abs(Math.cos(m.angle)) + Math.abs(Math.sin(m.angle)))).toFixed(4));
+    set("lift", m.lift.toFixed(4));
     set("sx", (1 + 0.14 * m.lift).toFixed(4));
     set("sy", (1 - 0.04 * m.lift).toFixed(4));
     const ctx = cv?.getContext("2d");
@@ -247,12 +267,51 @@ export function ThemeToggle({
     "--hx-tt-a": first ? "0deg" : "180deg",
     "--hx-tt-lx": 0,
     "--hx-tt-ly": first ? -1 : 1,
+    "--hx-tt-k": 1,
+    "--hx-tt-lift": 0,
     "--hx-tt-light": LIGHT,
     ...(warm ? { "--hx-tt-warm": warm } : null),
     ...(cool ? { "--hx-tt-cool": cool } : null),
+    ...(rimWidth !== undefined ? { "--hx-tt-rim-width": `${rimWidth}px` } : null),
+    ...(rimGap !== undefined ? { "--hx-tt-rim-gap": `${rimGap}px` } : null),
+    ...(rimSoftness !== undefined ? { "--hx-tt-rim-soft": rimSoftness } : null),
   } as React.CSSProperties;
-  const conic = `conic-gradient(from calc(var(--hx-tt-a) - 78deg), transparent 0deg, #000 26deg, #000 130deg, transparent 156deg)`;
-  const ring = bloom + gap;
+  // A thumb-relative length that eases from its dark value (light + dk) to its light value as the colours blend
+  const t = (lightK: number, dk: number) => `calc(${thumb}px * (${lightK} + ${dk} * (1 - var(--hx-tt-c))))`;
+  const rimW = `var(--hx-tt-rim-width, calc(${line.toFixed(2)}px * (1 - 0.5 * var(--hx-tt-c))))`;
+  const rimG = `var(--hx-tt-rim-gap, ${t(0.026, -0.0135)})`;
+  const rimS = `var(--hx-tt-rim-soft, 1)`;
+  // The arc's centre line sits gap + half a line outside the thumb and follows its corner radius
+  const arcOff = `calc(${rimG} + ${rimW} / 2)`;
+  const arcRadius = `calc(${thumbRadius}px + ${arcOff})`;
+  // Near-white centre of the rim light, tinted toward the light colour
+  const core = `color-mix(in oklab, var(--hx-tt-light) 8%, ${mix(V("core-light", "#feffd8"), V("core-dark", "#f4ffff"))})`;
+  // The thumb's own lit edge: lemon in light, cyan white in dark
+  const hot = mix(V("hot-light", "#fbff96"), V("hot-dark", "#f8fffe"));
+  const flankHot = mix(V("hot-light", "#fbff96"), V("hot-glow", "#a9e8f6"));
+  // Light in the gap and the bloom: deeper amber than the line in light mode, a deeper blue in dark
+  const gapLight = mix(`color-mix(in oklab, var(--hx-tt-light) 55%, ${V("amber", "#e4901c")})`, "var(--hx-tt-light)");
+  // The line's coloured edges: lemon in light mode, a cyan-leaning light colour in dark
+  const flank = mix(`color-mix(in oklab, var(--hx-tt-light) 45%, ${V("lemon", "#f2ec68")})`, `color-mix(in oklab, var(--hx-tt-light) 65%, ${V("hot-glow", "#a9e8f6")})`);
+  const bloomLight = mix(`color-mix(in oklab, var(--hx-tt-light) 75%, ${V("amber", "#e4901c")})`, `color-mix(in oklab, var(--hx-tt-light) 70%, ${V("deep", "#6a76ff")})`);
+  // Keeps the side the light falls on with a cut perpendicular to the light, so both ends fade inside the corners;
+  // from / to are distances from the centre in half-boxes, scale is the half-box as a share of the masked element.
+  // The lit stretch is a little longer in light mode, and grows toward half the outline while the thumb travels
+  const cut = (scale: number, from: number, to: number) => {
+    const at = (r: number, widen: number) =>
+      `calc(50% + ${scale.toFixed(3)}% * (${r} + 0.02 - 0.04 * var(--hx-tt-c) - ${widen} * var(--hx-tt-lift)) * var(--hx-tt-k))`;
+    return `linear-gradient(var(--hx-tt-a), transparent ${at(from, 0.4)}, #000 ${at(to, 0.3)})`;
+  };
+  const arcHalf = thumb / 2 + (rimGap ?? gap) + (rimWidth ?? line) / 2;
+  // ext is how far the masked wrapper reaches past the arc so the glow outside it survives the mask
+  const lit = (from: number, to: number, ext: number) => {
+    const m = cut((50 * arcHalf) / (arcHalf + ext), from, to);
+    return { inset: `calc(-1 * (${arcOff} + ${ext}px))`, maskImage: m, WebkitMaskImage: m };
+  };
+  const edge = cut(50, 0.42, 0.78);
+  const side = cut(50, 0, 0.5);
+  const arcExt = (rimWidth ?? line) * 6;
+  const bloomExt = bloom * 1.4;
 
   return (
     <button
@@ -309,7 +368,7 @@ export function ThemeToggle({
           style={{
             inset: -thumb * 0.6,
             borderRadius: "50%",
-            background: `radial-gradient(closest-side, color-mix(in oklab, var(--hx-tt-light) ${mixPct(42, 40, glow)}, transparent), transparent)`,
+            background: `radial-gradient(closest-side, color-mix(in oklab, ${bloomLight} ${mixPct(48, 50, glow)}, transparent), transparent)`,
             transform: `translate(calc(var(--hx-tt-lx) * ${thumb * 0.5}px), calc(var(--hx-tt-ly) * ${thumb * 0.5}px))`,
             opacity: Math.min(1, glow),
           }}
@@ -319,44 +378,84 @@ export function ThemeToggle({
           style={{
             borderRadius: thumbRadius,
             background:
-              `linear-gradient(160deg, ${mix("rgb(255 255 255 / 0.55)", "rgb(255 255 255 / 0.08)")}, transparent 45%), ` +
-              mix(V("thumb-light", "#f1eee9"), V("thumb-dark", "#2c2c2f")),
+              `linear-gradient(160deg, ${mix("rgb(255 255 255 / 0.55)", "rgb(255 255 255 / 0.05)")}, transparent 45%), ` +
+              mix(V("thumb-light", "#f1eee9"), V("thumb-dark", "rgb(36 38 43 / 0.92)")),
             boxShadow:
-              `inset 0 1px 0 ${mix("rgb(255 255 255 / 0.95)", "rgb(255 255 255 / 0.16)")}, ` +
+              `inset 0 1px 0 ${mix("rgb(255 255 255 / 0.95)", "rgb(255 255 255 / 0.18)")}, ` +
+              `inset 0 0 0 1px ${mix("rgb(255 255 255 / 0)", "rgb(190 200 255 / 0.07)")}, ` +
               `inset 0 -1px 0 ${mix("rgb(0 0 0 / 0.06)", "rgb(0 0 0 / 0.4)")}, ` +
-              `0 ${thumb * 0.045}px ${thumb * 0.09}px ${mix("rgb(70 60 50 / 0.3)", "rgb(0 0 0 / 0.6)")}`,
+              `0 ${thumb * 0.045}px ${thumb * 0.09}px ${mix("rgb(70 60 50 / 0.3)", "rgb(0 0 0 / 0.35)")}`,
           }}
         >
           <span
             className="absolute inset-0"
+            style={{ background: TINT, opacity: Math.min(1, glow) }}
+          />
+          {/* The lit half of the outline glows inward along the sides too, not just across the lit edge */}
+          <span
+            className="absolute inset-0"
             style={{
-              background: `linear-gradient(calc(var(--hx-tt-a) + 180deg), color-mix(in oklab, var(--hx-tt-light) calc(100% - 10% * var(--hx-tt-c)), transparent), color-mix(in oklab, var(--hx-tt-light) calc(46% - 8% * var(--hx-tt-c)), transparent) 30%, transparent calc(64% - 6% * var(--hx-tt-c)))`,
-              opacity: Math.min(1, glow * 0.9),
+              borderRadius: thumbRadius,
+              maskImage: side,
+              WebkitMaskImage: side,
+              boxShadow:
+                `inset 0 0 ${thumb * 0.006}px ${thumb * 0.004}px ${hot}, ` +
+                `inset 0 0 ${thumb * 0.1}px ${t(0.1, 0.06)} color-mix(in oklab, var(--hx-tt-light) calc(100% - 45% * var(--hx-tt-c)), transparent)`,
+              opacity: Math.min(1, glow),
+            }}
+          />
+          <span
+            className="absolute inset-0"
+            style={{
+              borderRadius: thumbRadius,
+              maskImage: edge,
+              WebkitMaskImage: edge,
+              boxShadow:
+                `inset 0 0 ${t(0.008, 0.007)} ${t(0.007, 0.023)} ${hot}, ` +
+                `inset 0 0 ${t(0.04, 0.02)} ${t(0.02, 0.017)} color-mix(in oklab, ${flankHot} calc(55% + 15% * (1 - var(--hx-tt-c))), transparent)`,
+              opacity: Math.min(1, glow),
             }}
           />
           <canvas ref={canvasRef} className="absolute inset-0 size-full" />
         </span>
-        <span
-          className="pointer-events-none absolute"
-          style={{ inset: -ring, maskImage: conic, WebkitMaskImage: conic, opacity: Math.min(1, glow * 1.1) }}
-        >
+        <span className="pointer-events-none absolute" style={{ ...lit(0.2, 0.72, bloomExt), opacity: Math.min(1, glow) }}>
           <span
             className="absolute"
             style={{
-              inset: ring,
-              borderRadius: thumbRadius,
-              boxShadow: `inset 0 0 0 1px color-mix(in oklab, var(--hx-tt-light) 60%, white), inset 0 0 ${thumb * 0.08}px ${thumb * 0.02}px var(--hx-tt-light)`,
+              inset: bloomExt,
+              borderRadius: arcRadius,
+              boxShadow:
+                `0 0 ${bloom * 0.3}px ${bloom * 0.22}px color-mix(in oklab, ${bloomLight} calc(100% - 100% * var(--hx-tt-c)), transparent), ` +
+                `0 0 ${bloom * 0.5}px ${bloomLight}, ` +
+                `0 0 ${bloom * 1.2}px color-mix(in oklab, ${bloomLight} calc(100% - 25% * var(--hx-tt-c)), transparent)`,
             }}
           />
+        </span>
+        <span className="pointer-events-none absolute" style={{ ...lit(0.55, 0.72, arcExt), opacity: Math.min(1, glow) }}>
+          {/* The gap between thumb and line is lit all the way to the thumb, and fades out more softly than the line */}
           <span
             className="absolute"
             style={{
-              inset: bloom,
-              borderRadius: thumbRadius + gap,
-              border: `${line}px solid color-mix(in oklab, var(--hx-tt-light) 48%, white)`,
+              inset: arcExt,
+              borderRadius: arcRadius,
+              boxShadow: `inset 0 0 0 ${arcOff} color-mix(in oklab, ${gapLight} calc(90% - 30% * var(--hx-tt-c)), transparent)`,
+            }}
+          />
+        </span>
+        <span className="pointer-events-none absolute" style={{ ...lit(0.67, 0.73, arcExt), opacity: Math.min(1, glow * 1.1) }}>
+          {/* The line itself is a border, so its core stays one crisp ring; the glows grow out of both of its edges */}
+          <span
+            className="absolute"
+            style={{
+              inset: `calc(${arcExt}px - ${rimW} / 4)`,
+              borderRadius: `calc(${arcRadius} + ${rimW} / 4)`,
+              border: `calc(${rimW} / 2) solid ${core}`,
               boxShadow:
-                `0 0 0 ${line * 0.9}px var(--hx-tt-light), 0 0 ${line * 4}px ${line * 1.2}px var(--hx-tt-light), ` +
-                `0 0 ${line * 6}px ${line * 1.5}px color-mix(in oklab, var(--hx-tt-light) 70%, transparent), 0 0 ${line * 14}px color-mix(in oklab, var(--hx-tt-light) 75%, transparent), inset 0 0 ${line * 1.5}px ${line * 0.4}px var(--hx-tt-light)`,
+                `0 0 calc(${rimW} * 0.5 * ${rimS}) calc(${rimW} * 0.25) ${flank}, inset 0 0 calc(${rimW} * 0.5 * ${rimS}) calc(${rimW} * 0.25) ${flank}, ` +
+                `0 0 calc(${rimW} * 1.5 * ${rimS}) calc(${rimW} / 4) ${gapLight}, ` +
+                // the gap brightens toward the line
+                `inset 0 0 calc(${rimW} * 1.6 * ${rimS}) calc(${rimW} / 4) ${mix(gapLight, `color-mix(in oklab, ${core} 45%, var(--hx-tt-light))`)}, ` +
+                `0 0 calc(${rimW} * 4 * ${rimS}) calc(${rimW} / 2) color-mix(in oklab, var(--hx-tt-light) 90%, transparent)`,
             }}
           />
         </span>

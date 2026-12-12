@@ -14,7 +14,7 @@ export interface ToggleGeometry {
   bloom: number;
 }
 
-/** Proportions measured on the original: track 2.18 x 1.13 thumbs, thumb radius 0.24, rim light 0.028 thumb out */
+/** Proportions measured on the original: track 2.18 x 1.13 thumbs, thumb radius 0.24, rim line 0.03 thumb wide and 0.022 thumb out */
 export function toggleGeometry(thumb: number): ToggleGeometry {
   const pad = Math.round(thumb * 0.059);
   const travel = Math.round(thumb * 1.06);
@@ -27,9 +27,9 @@ export function toggleGeometry(thumb: number): ToggleGeometry {
     height: thumb + pad * 2,
     thumbRadius,
     trackRadius: thumbRadius + pad,
-    gap: Math.max(2, thumb * 0.028),
-    line: Math.max(1.5, thumb * 0.02),
-    bloom: Math.max(10, thumb * 0.3),
+    gap: Math.max(1.5, thumb * 0.022),
+    line: Math.max(1.5, thumb * 0.03),
+    bloom: Math.max(8, thumb * 0.24),
   };
 }
 
@@ -129,6 +129,7 @@ interface Tween {
 }
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const easeInOutQuad = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2);
 const linear = (t: number) => t;
 
 function sample(tw: Tween, now: number): [number, boolean] {
@@ -153,6 +154,8 @@ export interface ToggleMotion {
   lift: number;
   /** thumb position at the previous frame, for velocity */
   last: number;
+  /** direction of the last real movement, -1 left, 1 right */
+  dir: number;
   tp?: Tween;
   tc?: Tween;
   tg?: Tween;
@@ -162,18 +165,18 @@ export interface ToggleMotion {
 /** Light rests below the thumb in dark (moon glow) and above it in light (sun) */
 export const restAngle = (c: number) => (c < 0.5 ? Math.PI / 2 : -Math.PI / 2);
 
-export const motionAt = (v: number): ToggleMotion => ({ p: v, c: v, g: v, lead: 0, angle: restAngle(v), spin: 0, lift: 0, last: v, dragging: false });
+export const motionAt = (v: number): ToggleMotion => ({ p: v, c: v, g: v, lead: 0, angle: restAngle(v), spin: 0, lift: 0, last: v, dir: v ? -1 : 1, dragging: false });
 
 /**
- * Click, key or outside change: the glyph starts scattering at once, colours flip in ~120 ms early in the travel,
- * the thumb glides ~300 ms and decelerates, the glyph re-forms by ~420 ms (timings read off the original at 60 fps)
+ * Click, key or outside change: the glyph starts scattering at once, colours flip over ~140 ms early in the travel, half way at ~115 ms,
+ * the thumb glides ~300 ms and decelerates, the glyph re-forms by ~500 ms (timings read off the original at 60 fps)
  */
 export function startToggle(m: ToggleMotion, to: number, now: number, speed: number) {
   const span = Math.max(0.35, Math.abs(to - m.p));
   const ms = (v: number) => (v * span) / speed;
   m.tp = { from: m.p, to, start: now + ms(30), dur: ms(300), ease: easeOut };
-  m.tc = { from: m.c, to, start: now + ms(60), dur: ms(110), ease: easeInOut };
-  m.tg = { from: m.g, to, start: now, dur: ms(340), ease: linear };
+  m.tc = { from: m.c, to, start: now + ms(45), dur: ms(140), ease: easeInOutQuad };
+  m.tg = { from: m.g, to, start: now, dur: ms(420), ease: linear };
   m.dragging = false;
 }
 
@@ -212,16 +215,19 @@ export function stepMotion(m: ToggleMotion, now: number, dt: number, speed: numb
   } else m.g += (m.p - m.g) * k(0.09);
   const v = dt > 0 ? (m.p - m.last) / dt : 0;
   m.last = m.p;
+  if (Math.abs(v) > 0.05) m.dir = Math.sign(v);
   m.lead += (v - m.lead) * k(Math.abs(v) > Math.abs(m.lead) ? 0.03 : 0.1);
   const lift = m.tp ? (lifted ? 1 : 0) : m.dragging ? 0.35 : 0;
   m.lift += (lift - m.lift) * k(lift > m.lift ? 0.04 : 0.06);
   const ease = m.c * m.c * (3 - 2 * m.c);
-  const vx = Math.max(-2, Math.min(2, m.lead * 0.5));
+  let vx = Math.max(-2, Math.min(2, m.lead * 0.5));
   const vy = 1 - 2 * ease;
+  // A held drag keeps the light on the edge it was moving toward instead of drifting to the rest side
+  if (m.dragging) vx = m.dir * Math.max(Math.abs(vx), 0.6);
   const target = Math.hypot(vx, vy) > 0.15 ? Math.atan2(vy, vx) : m.angle;
   const delta = wrap(target - m.angle);
   // Critically damped spring: the light lags at first, then sweeps round
-  const wn = 10 * speed;
+  const wn = 9 * speed;
   m.spin += (wn * wn * delta - 2 * wn * m.spin) * dt;
   m.angle = wrap(m.angle + m.spin * dt);
   const busy = m.tp || m.tc || m.tg || m.dragging;
