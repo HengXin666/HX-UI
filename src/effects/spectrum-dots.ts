@@ -179,7 +179,7 @@ export function createDotsPainter(canvas: HTMLCanvasElement, host: HTMLElement, 
         if (!on && pull > 0.03 && j >= colH && j <= fountainTop) {
           /* pointer fountain: a sparse cone of cells that narrows toward the pointer */
           const q = clamp01((j - colH) / Math.max(1, fountainTop - colH));
-          const reach = cell * (10 - 6.5 * q);
+          const reach = cell * (10 - 4.5 * q);
           const cone = smooth(reach, reach * 0.35, Math.abs(x + cell / 2 - ptr!.x));
           on = r1 < 0.4 * ptr!.k * cone * (1 - 0.5 * q);
           tip = on ? q : 0;
@@ -203,9 +203,9 @@ export function createDotsPainter(canvas: HTMLCanvasElement, host: HTMLElement, 
         let px = x;
         if (moving) {
           /* only some cells travel as streaks (a bright head with a thin slanted line behind it); the rest fade in place */
-          const streaker = ihash(i, j, 5) < (enter < 1 ? 0.5 : 0.4);
+          const streaker = ihash(i, j, 5) < (enter < 1 ? 0.45 : 0.25);
           const d = ihash(i, j, 9) * 0.35;
-          const slope = (ihash(j, i, 11) - 0.35) * 0.22;
+          const slope = (ihash(j, i, 11) - 0.35) * 0.34;
           let p = 0;
           let len = 0;
           if (enter < 1) {
