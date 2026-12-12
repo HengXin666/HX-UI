@@ -19,6 +19,11 @@ export type { SpectrumMode, SpectrumShape, SpectrumTrigger, SpectrumPalette, Spe
 export { PixelField } from "./pixel-field";
 export type { PixelFieldProps, PixelFieldHandle } from "./pixel-field";
 export { PIXEL_PALETTE, PIXEL_DURATION, bayer } from "./pixel-field-engine";
+export type { PixelSweepMode } from "./pixel-sweep";
+export { DitherTransition } from "./dither-transition";
+export type { DitherTransitionProps } from "./dither-transition";
+export { DITHER_PALETTES } from "./dither-transition-core";
+export type { DitherPaletteName } from "./dither-transition-core";
 export type { PixelMode, PixelWaveMode, PixelNoiseMode, PixelGlyphMode, PixelTrigger, PixelDither, PixelColorBy, PixelMask } from "./pixel-field-engine";
 export type { HxProviderProps, HxEffects, WorkingEffectProps, WorkingTextProps } from "./working";
 export { glyphFromRows, SUN_GLYPH, MOON_GLYPH, CHECK_GLYPH } from "./pixel-glyphs";

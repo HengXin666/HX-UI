@@ -65,7 +65,7 @@ export const pixelField: DocEntry = {
   ],
   usage,
   props: [
-    { name: "mode", type: "PixelWaveMode | PixelNoiseMode | PixelGlyphMode", description: '画什么: { kind: "wave" } 一道从起点扫过的像素波, 前沿密, 身后渐散, 边框最后褪; { kind: "field" } 沿方向长到 progress 的抖动场, 可带渐变, 闪烁和亮前沿; { kind: "glyph", glyph } 像素图标, 换 glyph 时散开再拼成新的' },
+    { name: "mode", type: "PixelWaveMode | PixelNoiseMode | PixelGlyphMode | PixelSweepMode", description: '画什么: { kind: "wave" } 一道从起点扫过的像素波, 前沿密, 身后渐散, 边框最后褪; { kind: "sweep" } 按毫秒计时的状态切换波, 起点先聚一团像素雾再放出前沿 (DitherTransition 用它); { kind: "field" } 沿方向长到 progress 的抖动场, 可带渐变, 闪烁和亮前沿; { kind: "glyph", glyph } 像素图标, 换 glyph 时散开再拼成新的' },
     { name: "trigger", type: '"always" | "once" | "play" | "progress"', default: '"always"', description: "always 常驻 (波循环); once 挂载后播一次; play 每当 play 变大重播; progress 跟随 progress" },
     { name: "play", type: "number", default: "0", description: 'trigger="play" 的播放计数' },
     { name: "progress", type: "number", default: "0", description: 'trigger="progress" 时的时间轴位置, 0–1: 波的前沿, 场的长度, 图标的拼合程度' },
