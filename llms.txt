@@ -10,6 +10,7 @@
 ## UI 组件
 - Button(variant?: "default"|"secondary"|"outline"|"ghost"|"destructive"|"link"|"shimmer", size?, asChild?): shimmer 是品牌色底加扫光, 一页最多一两个
 - StatefulButton(action: () => Promise, children, pendingLabel?, successLabel?, errorLabel?, resetAfter?, guard?, variant?, size?) from "@/interactions/stateful-button": 提交流程, 进行中禁用, 结果由读屏播报; 放进表单时传 type="submit"
+- StorageScan(categories, capacity, cleanups?, formatSize?, formatCapacity?, labels?, autoScan?, scanDuration?, overlap?, cleanDuration?, cooldown?, cell?, gap?, density?, glow?, sparks?, twinkle?, focus?, onFocusChange?, onScanComplete?, onClean?) from "@/interactions/storage-scan": 磁盘用量卡片, 扫描时类别按顺序计入点阵块, 悬停或轻点高亮一类, 清理项把一块化成火花收掉; 颜色走令牌与 --hx-storage-*
 - Card(effect?: "none"|"spotlight"|"beam", effectColor?) + CardHeader/CardTitle/CardDescription/CardContent/CardFooter: spotlight 指针光斑, beam 边框流光 (标出推荐项)
 - Badge(variant?, dot?: "success"|"warning"|"destructive"|"info"|"muted", live?): 状态点 + 文字
 - Field(label?, description?, error?, required?, disabled?, orientation?: "vertical"|"horizontal", aside?, htmlFor?) from "@/components/ui/field": 包住一个控件, 自动连好 id / aria-describedby / aria-invalid

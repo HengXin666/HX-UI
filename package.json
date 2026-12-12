@@ -145,7 +145,7 @@
     "check:bp": "node scripts/bp-check.ts",
     "check:agent": "node scripts/agent-check.ts",
     "check:client": "node scripts/check-client.ts",
-    "check:components": "node scripts/ui-check.ts && node scripts/signature-check.ts",
+    "check:components": "node scripts/ui-check.ts && node scripts/signature-check.ts && node scripts/storage-scan-check.ts",
     "check": "npm run check:budgets && npm run check:client && npm run check:components"
   },
   "peerDependencies": {
