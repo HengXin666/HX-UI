@@ -50,29 +50,6 @@ export function ringStops(colors: readonly string[]): string {
   return parts.join(", ");
 }
 
-/**
- * Two light filaments on opposite sides of a rim, each a core-colored arc of half-length var(--hx-sp-len) whose ends split into the palette,
- * the first half on the clockwise end and the second half on the other, mirrored on the far arc so the split stays horizontal like a lens fringe.
- */
-export function edgeArcStops(colors: readonly string[]): string {
-  const h = Math.ceil(colors.length / 2);
-  const warm = colors.slice(0, h).reverse();
-  const cool = colors.slice(h);
-  const L = "var(--hx-sp-len)";
-  const T = "var(--hx-sp-tail)";
-  const tail = (c: number, dir: 1 | -1, list: readonly string[]) =>
-    list.map((col, i) => ({ col, at: `calc(${c}deg ${dir > 0 ? "+" : "-"} ${L} ${dir > 0 ? "+" : "-"} ${T} * ${((i + 1) / list.length).toFixed(3)})` }));
-  const arc = (c: number, cw: readonly string[], ccw: readonly string[]) => [
-    { col: "transparent", at: `calc(${c}deg - ${L} - ${T} - 3deg)` },
-    ...tail(c, -1, ccw).reverse(),
-    { col: "var(--hx-sp-core)", at: `calc(${c}deg - ${L})` },
-    { col: "var(--hx-sp-core)", at: `calc(${c}deg + ${L})` },
-    ...tail(c, 1, cw),
-    { col: "transparent", at: `calc(${c}deg + ${L} + ${T} + 3deg)` },
-  ];
-  return [...arc(90, warm, cool), ...arc(270, cool.length ? cool : warm, warm)].map((s) => `${s.col} ${s.at}`).join(", ");
-}
-
 /* wake opacity by share of the radius, solved from the reference over the grey pill and over black logo strokes */
 const WAKE_ALPHA: readonly (readonly [number, number])[] = [[0.475, 8], [0.525, 17], [0.575, 27], [0.625, 41], [0.675, 60]];
 

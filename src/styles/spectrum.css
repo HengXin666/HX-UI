@@ -1,19 +1,9 @@
 /*
  * Spectrum (effects/spectrum.tsx): rainbow edge light, color band, blur + fringe transition.
- * Colors come from --hx-spectrum-1..7 (default the --spectrum-1..7 tokens); rotation reuses BorderBeam's --beam-angle and --animate-beam.
+ * Colors come from --hx-spectrum-1..7 (default the --spectrum-1..7 tokens); edge light is painted by effects/spectrum-edge.ts.
  * Only transform, opacity, filter and registered custom properties animate.
  */
 
-@property --hx-sp-len {
-  syntax: "<angle>";
-  inherits: true;
-  initial-value: 40deg;
-}
-@property --hx-sp-rot {
-  syntax: "<angle>";
-  inherits: true;
-  initial-value: 0deg;
-}
 @property --hx-sp-r {
   syntax: "<length>";
   inherits: true;
@@ -56,38 +46,34 @@
   pointer-events: none;
 }
 
-/* edge: a faint rotating palette bloom, a haze of the filaments, the face, then the filaments on the rim */
-.hx-spectrum[data-mode="edge"] {
-  --hx-sp-tail: 24deg;
-  animation: hx-sp-edge var(--hx-sp-dur) ease-in-out infinite;
+/* edge: canvas filament on the rim and a tight glow over the face; a bloom and a wide haze under the face */
+.hx-sp-edge {
+  position: absolute;
+  inset: calc(var(--hx-sp-pad, 24px) * -1);
+  width: calc(100% + var(--hx-sp-pad, 24px) * 2);
+  height: calc(100% + var(--hx-sp-pad, 24px) * 2);
+  display: block;
+  pointer-events: none;
 }
-@keyframes hx-sp-edge {
-  0%, 100% { --hx-sp-len: 26deg; --hx-sp-rot: 0deg; }
-  12% { --hx-sp-len: 50deg; }
-  25%, 45% { --hx-sp-len: 60deg; --hx-sp-rot: 0deg; }
-  56% { --hx-sp-len: 38deg; }
-  66%, 88% { --hx-sp-len: 22deg; }
-  72%, 80% { --hx-sp-rot: 12deg; }
+.hx-sp-edge-glow {
+  filter: blur(calc(var(--hx-sp-width) * 0.5));
+  opacity: 0.9;
 }
-.hx-sp-bloom {
-  --beam-duration: calc(var(--hx-sp-dur) * 2);
-  animation: var(--animate-beam);
-  inset: calc(var(--hx-sp-spread) * -0.35);
-  background: conic-gradient(from calc(var(--beam-angle) * -1), var(--hx-sp-conic));
-  filter: blur(calc(var(--hx-sp-spread) * 0.8));
-  opacity: calc(var(--hx-sp-k) * 0.16);
+.hx-sp-edge-bloom {
+  filter: blur(calc(var(--hx-sp-spread) * 0.3));
+  opacity: 1;
+}
+.hx-sp-edge-haze {
+  filter: blur(calc(var(--hx-sp-spread) * 0.45));
+  opacity: 0.8;
 }
 .hx-sp-halo {
   inset: calc(var(--hx-sp-spread) * -0.08);
-  background: conic-gradient(from calc(var(--hx-sp-rot) - 90deg), var(--hx-sp-arcs));
   filter: blur(calc(var(--hx-sp-spread) * 0.4));
-  opacity: calc(var(--hx-sp-k) * 0.6);
 }
 .hx-sp-rim {
   padding: var(--hx-sp-width);
-  background: conic-gradient(from calc(var(--hx-sp-rot) - 90deg), var(--hx-sp-arcs));
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: min(1, var(--hx-sp-k));
 }
 
 /* band ring: a wavefront from --hx-sp-origin out to --hx-sp-r, under the content and optionally inked over it */
@@ -286,8 +272,6 @@
 .hx-spectrum[data-mode="distort"] .hx-sp-clip:is(.dark *)::after { mix-blend-mode: screen; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hx-spectrum[data-mode="edge"] { animation: none; --hx-sp-len: 48deg; }
-  .hx-sp-bloom { animation: none; }
   .hx-spectrum[data-shape="ring"] { animation: none !important; }
   .hx-spectrum > :is(.hx-sp-under, .hx-sp-over) { animation: none !important; }
 }
