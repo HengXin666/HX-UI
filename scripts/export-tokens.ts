@@ -2,7 +2,7 @@
  * 导出给非 Web 端 (安卓 Compose 等) 用的机器可读令牌与组件清单, 由 build-lib.ts 调用, 也可单独跑:
  *   node scripts/export-tokens.ts [输出目录, 默认 dist]
  *
- *   dist/tokens.json      theme.css 里的亮 / 暗令牌, 每个皮肤 (data-theme) 合并后的完整一套, 颜色给 sRGB 十六进制;
+ *   dist/tokens.json      theme.css 里的亮 / 暗令牌, 每个皮肤 (data-theme 强调色, data-skin 材质) 合并后的完整一套, 颜色给 sRGB 十六进制;
  *                         圆角 (px), 动效时长与缓动, 字体, 图标集版本
  *   dist/components.json  src/components/ui 下每个 cva 定义的变体与尺寸, 供其它端对照实现
  * 不引新依赖: CSS 与 cva 都只解析库里自己的写法.
@@ -20,7 +20,7 @@ const UI_DIR = join(ROOT, "src", "components", "ui");
 const SCHEMA = "hx-ui-tokens/1";
 const ROOT_FONT_PX = 16;
 const RADIUS_STEPS: Record<string, number> = { sm: -4, md: -2, lg: 0, xl: 4, "2xl": 10 };
-const SKIN = /\[data-theme="([a-z]+)"\]/;
+const SKIN = /\[data-(?:theme|skin)="([a-z]+)"\]/;
 const DARK = ".dark";
 
 function blocks(css: string): { selector: string; vars: Vars }[] {
@@ -38,7 +38,7 @@ function blocks(css: string): { selector: string; vars: Vars }[] {
 /** 把选择器归到 (基础 | 皮肤) x (亮 | 暗); @theme 等其它块返回 null. */
 function classify(selector: string): { skin: string | null; mode: Mode } | null {
   const skin = selector.match(SKIN)?.[1] ?? null;
-  const dark = selector.startsWith(DARK);
+  const dark = selector.includes(DARK);
   if (selector === ":root") return { skin: null, mode: "light" };
   if (selector === DARK) return { skin: null, mode: "dark" };
   if (skin) return { skin, mode: dark ? "dark" : "light" };

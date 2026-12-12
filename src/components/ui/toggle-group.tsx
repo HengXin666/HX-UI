@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
 
 import { toggleVariants } from "@/components/ui/toggle"
+import { useSegmentThumb } from "@/hooks/use-segment-thumb"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
@@ -23,13 +24,17 @@ function ToggleGroup({
   size,
   spacing = 0,
   children,
+  ref,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
   VariantProps<typeof toggleVariants> & {
     spacing?: number
   }) {
+  // 相连的单选组: 选中项位置写成 CSS 变量, quiet 皮肤据此画滑动的滑块
+  const thumbRef = useSegmentThumb<HTMLDivElement>(props.type === "single" && spacing === 0, ref)
   return (
     <ToggleGroupPrimitive.Root
+      ref={thumbRef}
       data-slot="toggle-group"
       data-variant={variant}
       data-size={size}

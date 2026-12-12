@@ -6,11 +6,13 @@
 @import "tw-animate-css";
 @import "./effects.css";
 @import "./spectrum.css";
+@import "./quiet.css";
 
 /*
  * HX-UI 2 设计令牌
  * - 变量名与 shadcn/ui 主题格式完全一致: 任何 shadcn 主题 (tweakcn 等) 的 :root / .dark 块可以直接粘贴覆盖.
- * - 颜色用 OKLCH, 亮暗两套; 强调色可用 data-theme 切换 (zinc 默认 / indigo / emerald / rose / amber); ink 是连中性色一起换的皮肤.
+ * - 颜色用 OKLCH, 亮暗两套; 强调色可用 data-theme 切换 (zinc 默认 / indigo / emerald / rose / amber); ink 是连中性色一起换的强调色预设.
+ * - 皮肤用 data-skin 切换, 和强调色正交: 不写或 default 是原样, quiet 换成安静的材质 (见文件后部).
  * - 动效时长与缓动也是令牌, 组件与 motion 预设都从这里读.
  */
 
@@ -79,6 +81,9 @@
   --dur-fast: 150ms;
   --dur-base: 250ms;
   --dur-slow: 500ms;
+  /* 临界阻尼弹簧 (stiffness 520, damping 46) 的采样, 约 300ms 到位, 不过冲; 给只能用 CSS 过渡的滑块 */
+  --ease-settle: linear(0, 0.112 6.25%, 0.315 12.5%, 0.508 18.75%, 0.662 25%, 0.775 31.25%, 0.853 37.5%, 0.906 43.75%, 0.94 50%, 0.977 62.5%, 0.992 75%, 0.998 87.5%, 1);
+  --dur-settle: 400ms;
 }
 
 .dark {
@@ -167,6 +172,85 @@
   --brand-foreground: #000000;
   --brand-soft: rgb(255 255 255 / 0.1);
   --sidebar: #0d0d0d;
+}
+
+/*
+ * Quiet 皮肤 (data-skin="quiet"): 和强调色正交的另一条轴, 换材质不换强调色. 取自 inspora, Linear, OpenAI 的 quiet UI:
+ * 暗色近黑冷灰底 #09090b, 卡片 #18181b, 7-8% 白描边, 顶部一道内高光, 大而柔的投影; 文字按白色 92 / 58 / 40 / 25% 分层 (这里给的是叠在底色上的实色).
+ * 亮色不是反相: 浅灰底上放白卡片 (OpenAI 平台页的做法), 8% 黑描边, 近黑主按钮, 投影换成贴边的浅影.
+ * 这里只有令牌; 令牌够不着的组件材质 (胶囊按钮, 渐变, 滑块) 在 quiet.css.
+ * 写在 ink 之后: 两者同开时中性色听 quiet, 强调色仍听 data-theme. 写在 <html> 上整站生效, 写在容器上只换那一块.
+ */
+[data-skin="quiet"] {
+  --radius: 0.875rem;
+  --tracking-tight: -0.03em;
+
+  --background: #f6f6f7;
+  --foreground: #111113;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #efeff1;
+  --secondary-foreground: #111113;
+  --muted: #efeff1;
+  --muted-foreground: #66666b;
+  --accent: #ebebed;
+  --accent-foreground: #111113;
+  --border: rgb(0 0 0 / 0.08);
+  --input: rgb(0 0 0 / 0.1);
+  --ring: #a1a1a6;
+  --sidebar: #f1f1f2;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px -4px rgb(0 0 0 / 0.06);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.05), 0 24px 56px -16px rgb(0 0 0 / 0.18);
+
+  /* quiet 专用: 内高光, 卡片投影, 凹槽 (输入框, 分段轨道), 滑块, 主按钮与次按钮的竖向渐变顶色, 第三四级文字 */
+  --quiet-edge: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --quiet-lift: 0 1px 2px rgb(0 0 0 / 0.04), 0 16px 40px -20px rgb(0 0 0 / 0.14);
+  --quiet-well: #f1f1f3;
+  --quiet-well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.06);
+  --quiet-thumb: #ffffff;
+  --quiet-thumb-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --quiet-sheen: rgb(255 255 255 / 0.1);
+  --quiet-tint: rgb(255 255 255 / 0.6);
+  --quiet-faint: #9a9a9f;
+  --quiet-ghost: #c4c4c8;
+  --quiet-knob: linear-gradient(180deg, #ffffff, #ececef);
+  --quiet-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 0.5px rgb(0 0 0 / 0.1);
+}
+.dark[data-skin="quiet"], .dark [data-skin="quiet"], [data-skin="quiet"] .dark {
+  --background: #09090b;
+  --foreground: #ebebeb;
+  --card: #18181b;
+  --popover: #1c1c1f;
+  --primary: #e4e4e7;
+  --primary-foreground: #0b0b0d;
+  --secondary: #1c1c1f;
+  --secondary-foreground: #ebebeb;
+  --muted: #202024;
+  --muted-foreground: #9a9a9d;
+  --accent: #232327;
+  --accent-foreground: #ebebeb;
+  --border: rgb(255 255 255 / 0.07);
+  --input: rgb(255 255 255 / 0.08);
+  --ring: #56565c;
+  --sidebar: #0c0c0e;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 64px -24px rgb(0 0 0 / 0.9);
+
+  --quiet-edge: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --quiet-lift: 0 24px 64px -24px rgb(0 0 0 / 0.9);
+  --quiet-well: #111113;
+  --quiet-well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
+  --quiet-thumb: #2c2c31;
+  --quiet-thumb-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 6px rgb(0 0 0 / 0.45);
+  --quiet-sheen: rgb(255 255 255 / 0.55);
+  --quiet-tint: rgb(255 255 255 / 0.06);
+  --quiet-faint: #6b6b70;
+  --quiet-ghost: #46464b;
+  --quiet-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(0 0 0 / 0.1);
 }
 
 @theme inline {
