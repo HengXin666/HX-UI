@@ -14,8 +14,14 @@ const tok = (n: number) => `var(--hx-spectrum-${n}, var(--spectrum-${n}))`;
 export const SPECTRUM_PALETTES: Record<SpectrumPaletteName, readonly string[]> = {
   /* prism order around a perimeter: red, orange, yellow, green, cyan, blue, violet */
   rainbow: [1, 2, 3, 4, 5, 6, 7].map(tok),
-  /* lavender wake, violet, pink, orange, yellow front */
-  aurora: [`color-mix(in oklch, ${tok(6)} 22%, var(--hx-spectrum-wake, oklch(0.93 0.01 280)))`, tok(7), "var(--chart-4)", tok(2), tok(3)],
+  /* indigo wake, violet, magenta, orange, yellow front; the band is translucent, so these are the saturated colors under the alpha */
+  aurora: [
+    `var(--hx-spectrum-wake, color-mix(in oklch, color-mix(in oklch, ${tok(6)} 70%, ${tok(7)}) 92%, white))`,
+    `color-mix(in oklch, color-mix(in oklch, ${tok(7)} 85%, ${tok(6)}) 90%, white)`,
+    `color-mix(in oklch, var(--chart-4) 75%, ${tok(1)})`,
+    `color-mix(in oklch, ${tok(2)} 90%, ${tok(1)})`,
+    `color-mix(in oklch, ${tok(3)} 80%, ${tok(2)})`,
+  ],
   /* transition wavefront from wake to front: amber, green, cyan, violet, pink */
   prism: [tok(3), tok(4), tok(5), tok(7), "var(--chart-4)"],
 };
@@ -67,13 +73,33 @@ export function edgeArcStops(colors: readonly string[]): string {
   return [...arc(90, warm, cool), ...arc(270, cool.length ? cool : warm, warm)].map((s) => `${s.col} ${s.at}`).join(", ");
 }
 
+/* wake opacity by share of the radius, solved from the reference over the grey pill and over black logo strokes */
+const WAKE_ALPHA: readonly (readonly [number, number])[] = [[0.475, 8], [0.525, 17], [0.575, 27], [0.625, 41], [0.675, 60]];
+
+/**
+ * Ring stops that scale with the radius: every stop is a fixed share of var(--hx-sp-r), so the band is wide when the ring is big and tight when small.
+ * The band is translucent: the wake ramps in from 0.42, the body runs 0.725..0.965 bunched toward the front at near full opacity, soft cut at 1.
+ * One translucent gradient serves the paint under the content and the ink over it, which is what turns black strokes into deep band colors.
+ */
+export function ringScaleStops(colors: readonly string[]): string {
+  const r = "var(--hx-sp-r)";
+  const [wake, ...body] = colors.length > 1 ? colors : [colors[0], colors[0]];
+  const at = (f: number) => `calc(${r} * ${f.toFixed(3)})`;
+  const alpha = (c: string, a: number) => `color-mix(in oklab, ${c} ${a}%, transparent)`;
+  const n = Math.max(1, body.length - 1);
+  const parts = [`transparent ${at(0.42)}`, ...WAKE_ALPHA.map(([f, a]) => `${alpha(wake, a)} ${at(f)}`)];
+  body.forEach((c, i) => parts.push(`${alpha(c, i ? 95 : 84)} ${at(0.725 + 0.24 * (1 - (1 - i / n) ** 1.6))}`));
+  parts.push(`transparent ${r}`);
+  return parts.join(", ");
+}
+
 export const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** Overall run length of one distort transition at speed 1, ms */
 export const DISTORT_MS = 2200;
 /** Edge loop at speed 1, ms */
 export const EDGE_MS = 5000;
-/** Ring grow and retract at speed 1, ms */
-export const RING_GROW_MS = 800;
-export const RING_HOLD_MS = 120;
-export const RING_RETRACT_MS = 250;
+/** Ring grow, hold and retract at speed 1, ms; the loop rests so one cycle is 1.531x a run */
+export const RING_GROW_MS = 840;
+export const RING_HOLD_MS = 60;
+export const RING_RETRACT_MS = 330;
