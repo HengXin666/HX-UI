@@ -13,7 +13,6 @@ import {
   RING_RETRACT_MS,
   clamp01,
   conicStops,
-  edgeArcStops,
   resolvePalette,
   ringScaleStops,
   ringStops,
@@ -24,6 +23,7 @@ import {
 } from "./spectrum-palette";
 import type { DotsFrame, DotsPainter } from "./spectrum-dots";
 import { BAND_SHARE, DISTORT_IDLE, applyDistort, bandStops, distortAt, distortPeak, distortReach, innerStops, irisStops, rimStops, wipeStops, type DistortSweep } from "./spectrum-distort";
+import { createEdgePainter } from "./spectrum-edge";
 
 export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>, "children" | "as"> {
   children?: React.ReactNode;
@@ -59,7 +59,7 @@ export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>
   scan?: boolean;
   /** Dots: cells streak off toward origin and stay hidden; turning it back to false streams them in again */
   exit?: boolean;
-  /** Peak RGB split for distort, px */
+  /** px. distort peak RGB split; edge shift between prism bands, wider gives longer fringes */
   split?: number;
   /** distort: called when the content is least readable, swap state here */
   onPeak?: () => void;
@@ -75,6 +75,10 @@ const TOUCH_LINGER_MS = 1200;
 const MAX_WAVES = 4;
 
 type Wave = { id: number; origin: string };
+/** Edge loop phase shown under reduced motion: long white runs on both long edges with fringes at their ends */
+const EDGE_REST_PHASE = 0.3;
+/** Canvas overhang around an edge host, px: room for bloom and light leaks */
+const edgePad = (spread: number, width: number) => Math.ceil(spread * 2 + width);
 
 /** First token of a CSS position as a 0..1 share of the width; px needs the width so only % and keywords count */
 const originX = (o: string) => {
@@ -149,7 +153,7 @@ function useSize(host: React.RefObject<HTMLElement | null>) {
 
 export function Spectrum({
   children, mode = "edge", shape = "ring", trigger = "always", play = 0, value = 0, palette = mode === "band" && shape === "ring" ? "aurora" : mode === "distort" ? "prism" : "rainbow",
-  speed = 1, intensity = 1, spread, width = 2, sweep = "melt", origin = mode === "distort" ? "50% 92%" : shape === "dots" && mode === "band" ? "92% 100%" : "50% 50%", reach, ink = false, density, split = 3, onPeak, keep, scan = false, exit = false, as: Tag = "div", className, style, ...rest
+  speed = 1, intensity = 1, spread, width = 2, sweep = "melt", origin = mode === "distort" ? "50% 92%" : shape === "dots" && mode === "band" ? "92% 100%" : "50% 50%", reach, ink = false, density, split = mode === "edge" ? 5.75 : 3, onPeak, keep, scan = false, exit = false, as: Tag = "div", className, style, ...rest
 }: SpectrumProps) {
   const reduced = useReducedMotion();
   const host = React.useRef<HTMLElement>(null);
@@ -195,7 +199,7 @@ export function Spectrum({
       "--hx-sp-dur": `${Math.round(dur)}ms`,
       "--hx-sp-conic": conicStops(colors),
     };
-    if (mode === "edge") out["--hx-sp-arcs"] = edgeArcStops(colors);
+    if (mode === "edge") out["--hx-sp-pad"] = `${edgePad(sprd, width)}px`;
     if (ring || mode === "distort") {
       const far = reach ?? (mode === "distort" ? distortReach(origin, size.w, size.h) : Math.hypot(size.w, size.h));
       out["--hx-sp-ring"] = ring && spread == null ? ringScaleStops(colors) : ringStops(colors);
@@ -294,6 +298,33 @@ export function Spectrum({
     painter.current?.draw(level.current, t, c.now, frame);
   });
 
+  /* edge: canvas filament on the rim, a tight glow over the face, a bloom and a wide haze under it */
+  const hazeCanvas = React.useRef<HTMLCanvasElement>(null);
+  const bloomCanvas = React.useRef<HTMLCanvasElement>(null);
+  const glowCanvas = React.useRef<HTMLCanvasElement>(null);
+  const rimCanvas = React.useRef<HTMLCanvasElement>(null);
+  const edgePainter = React.useRef<ReturnType<typeof createEdgePainter> | null>(null);
+  const edgePhase = React.useRef(0);
+  const edgeK = trigger === "value" ? intensity * v : intensity;
+  const edgeKRef = React.useRef(edgeK);
+  edgeKRef.current = edgeK;
+  React.useEffect(() => {
+    const el = host.current;
+    const [haze, bloom, glow, rim] = [hazeCanvas.current, bloomCanvas.current, glowCanvas.current, rimCanvas.current];
+    if (mode !== "edge" || !el || !haze || !bloom || !glow || !rim || !size.w) return;
+    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    const p = createEdgePainter({ haze, bloom, glow, rim }, el, { colors, core: "var(--hx-sp-core)", width, spread: sprd, split });
+    p.resize(size.w, size.h, radius, edgePad(sprd, width), Math.min(2, window.devicePixelRatio || 1));
+    p.draw(reduced ? EDGE_REST_PHASE : edgePhase.current, edgeKRef.current);
+    edgePainter.current = p;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, colorKey, width, sprd, split, size.w, size.h]);
+  React.useEffect(() => { if (reduced || trigger === "value") edgePainter.current?.draw(reduced ? EDGE_REST_PHASE : edgePhase.current, edgeK); }, [reduced, trigger, edgeK]);
+  useVisibleFrames(host, mode === "edge" && !reduced && (lit || !!run), (_t, dt) => {
+    edgePhase.current = (edgePhase.current + (dt * 1000 * sp) / EDGE_MS) % 1;
+    edgePainter.current?.draw(edgePhase.current, edgeKRef.current);
+  });
+
   /* distort: one timeline per run, or progress straight from value */
   const content = React.useRef<HTMLDivElement>(null);
   const red = React.useRef<SVGFEOffsetElement>(null);
@@ -354,22 +385,23 @@ export function Spectrum({
   const edgeLayers = (
     <>
       <span className="hx-sp-under" aria-hidden>
-        <span className="hx-sp-layer hx-sp-bloom" />
-        <span className="hx-sp-layer hx-sp-halo" />
+        <canvas ref={hazeCanvas} className="hx-sp-edge hx-sp-edge-haze" />
+        <canvas ref={bloomCanvas} className="hx-sp-edge hx-sp-edge-bloom" />
       </span>
       <span className="hx-sp-face" aria-hidden />
       <span className="hx-sp-over" aria-hidden>
-        <span className="hx-sp-layer hx-sp-rim" />
+        <canvas ref={glowCanvas} className="hx-sp-edge hx-sp-edge-glow" />
+        <canvas ref={rimCanvas} className="hx-sp-edge" />
       </span>
     </>
   );
 
   return (
     <Tag
+      data-slot="spectrum"
       {...rest}
       {...(trigger === "hover" ? handlers : {})}
       ref={host}
-      data-slot="spectrum"
       data-mode={mode}
       data-shape={mode === "band" ? shape : undefined}
       data-trigger={trigger}
