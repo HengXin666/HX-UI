@@ -93,7 +93,7 @@
 - 数据: AgentMessage { id, role, parts, status, usage }, AgentPart = text | reasoning | tool | notice | file. useAgentStream() -> { messages, push(event), busy }; 事件 message-start, text-delta, reasoning-delta, tool-start, tool-args-delta, tool-args, tool-status, tool-output-delta, tool-result, tool-child, notice, usage, message-end. reduceAgentEvents 是纯函数. fromAiSdkMessages 适配 Vercel AI SDK 的 UIMessage.
 
 ## 主题
-- 包 `ThemeProvider`; `useTheme()` 返回 { mode, resolved, accent, setMode, setAccent }; 强调色 indigo | emerald | rose | amber | zinc | ink (ink 连中性色一起换, ChatGPT 式). 非 Web 端用 `@hx/ui/tokens.json` 与 `@hx/ui/components.json`.
+- 包 `ThemeProvider` (defaultMode, defaultSkin); `useTheme()` 返回 { mode, resolved, accent, skin, setMode, setAccent, setSkin }; 强调色 indigo | emerald | rose | amber | zinc | ink (ink 连中性色一起换, ChatGPT 式); 皮肤 default | quiet (data-skin, 和强调色正交, quiet = 近黑冷灰底, 细描边, 内高光, 胶囊控件, 弹簧滑块; 写在容器上只换那一块). 非 Web 端用 `@hx/ui/tokens.json` 与 `@hx/ui/components.json`.
 - 令牌: background, foreground, card, muted, accent, primary, brand, brand-soft, success, warning, destructive, info, chart-1..5, border, ring.
 
 ## 示例

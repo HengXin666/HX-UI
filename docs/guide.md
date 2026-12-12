@@ -47,14 +47,14 @@ import "@hx/ui/fonts.css"; // 可选: Geist / Geist Mono 字体, 不引就回退
 
 注意: `styles.css` 带 Tailwind 的 Preflight (基础重置), 会作用于整页; 里面只有库自己用到的工具类, 你自己写的 `className="grid-cols-3"` 之类不保证有, 要随手写工具类请走下面的 Tailwind v4 用法.
 
-### 2. 主题 (亮 / 暗 / 跟随系统 + 强调色) 和动效
+### 2. 主题 (亮 / 暗 / 跟随系统 + 强调色 + 皮肤) 和动效
 
 ```tsx
 import { ThemeProvider, useTheme, themeScript } from "@hx/ui/theme";
 import { MotionProvider } from "@hx/ui/motion";
 
 createRoot(root).render(
-  <ThemeProvider defaultMode="system">   {/* 亮暗靠 <html class="dark">, 强调色靠 data-theme */}
+  <ThemeProvider defaultMode="system">   {/* 亮暗靠 <html class="dark">, 强调色靠 data-theme, 皮肤靠 data-skin */}
     <MotionProvider>                     {/* 动效特性按需加载, 尊重系统的减弱动效 */}
       <App />
     </MotionProvider>
@@ -67,7 +67,9 @@ function ThemeToggle() {
 }
 ```
 
-首屏防闪烁: 把 `themeScript` (一段字符串) 内联进 `<head>`, 在 React 挂载前就给 `<html>` 加上 `.dark`. Next.js: `<script dangerouslySetInnerHTML={{ __html: themeScript }} />`; Vite: 把它的内容贴进 `index.html` 的 `<script>`. 它读的是默认的 `storageKey` (`hx-theme`), 改了 `storageKey` 就自己写一份.
+皮肤和强调色正交, 有两套: `default` (原样) 和 `quiet` (inspora / Linear / OpenAI 那种安静的材质: 近黑冷灰底, 7-8% 描边, 顶部内高光, 胶囊按钮, 文字按透明度分层, 弹簧滑块). `useTheme().setSkin("quiet")` 整站切换, `<ThemeProvider defaultSkin="quiet">` 设默认值; 只换一块就在容器上写 `data-skin="quiet"`. 颜色, 圆角, 阴影, 字距是 `theme.css` 里的令牌, 令牌够不着的组件材质在 `quiet.css` (随 `styles.css` / `tailwind.css` 一起带上), 组件代码不分叉. quiet 区域里再套一块 default 不会变回默认.
+
+首屏防闪烁: 把 `themeScript` (一段字符串) 内联进 `<head>`, 在 React 挂载前就给 `<html>` 加上 `.dark`, `data-theme` 和存过的 `data-skin`. Next.js: `<script dangerouslySetInnerHTML={{ __html: themeScript }} />`; Vite: 把它的内容贴进 `index.html` 的 `<script>`. 它读的是默认的 `storageKey` (`hx-theme`), 改了 `storageKey` 就自己写一份.
 
 ### 3. 基础件 (shadcn/ui 源码上加强, 一个组件一个入口)
 
