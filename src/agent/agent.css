@@ -296,31 +296,46 @@
   transition-duration: 260ms, 180ms, 200ms;
 }
 .hx-voice-main { position: relative; z-index: 1; }
-/* split like a drop of liquid: a pill grows left out of the voice button, then pinches off into the mic */
-.hx-voice-mic { position: relative; isolation: isolate; }
+/* split like a drop of liquid: the mic slides out of the voice button joined to it by a concave neck that thins and pinches off.
+   The neck spans the two centers; two round bites (radius --hx-voice-bite, tangent to both buttons) leave a waist --hx-voice-waist,
+   both in button radii, cut to the band between the tangent points; the buttons are masked out so the faces never double up */
+@property --hx-voice-waist { syntax: "<number>"; inherits: false; initial-value: 2; }
+@property --hx-voice-bite { syntax: "<number>"; inherits: false; initial-value: 4; }
+.hx-voice-mic { position: relative; isolation: isolate; container-type: size; }
 .hx-voice-mic::after {
+  --r: 50cqh;
+  --R: calc(var(--hx-voice-bite) * var(--r));
+  --dy: calc((var(--hx-voice-bite) + var(--hx-voice-waist) / 2) * var(--r));
+  --yt: calc(var(--dy) / (1 + var(--hx-voice-bite)));
   content: "";
   position: absolute;
-  inset: -1px auto -1px -1px;
-  width: calc(100% + 2px);
-  border-radius: 9999px;
+  inset: 0 auto 0 50%;
+  width: 0;
   background: inherit;
   z-index: -1;
   pointer-events: none;
   opacity: 0;
+  mask:
+    radial-gradient(circle var(--R) at 50% calc(50% - var(--dy)), #0000 calc(var(--R) - 0.5px), #000 var(--R)),
+    radial-gradient(circle var(--R) at 50% calc(50% + var(--dy)), #0000 calc(var(--R) - 0.5px), #000 var(--R)),
+    radial-gradient(circle var(--r) at 0 50%, #0000 calc(var(--r) - 0.5px), #000 var(--r)),
+    radial-gradient(circle var(--r) at 100% 50%, #0000 calc(var(--r) - 0.5px), #000 var(--r)),
+    linear-gradient(#0000 calc(50% - var(--yt)), #000 0 calc(50% + var(--yt)), #0000 0);
+  mask-composite: intersect;
 }
-.hx-voice-btns[data-state="on"] .hx-voice-mic { animation: hx-voice-split 420ms both; }
-.hx-voice-btns[data-state="on"] .hx-voice-mic::after { animation: hx-voice-bridge 420ms both; }
-.hx-voice-btns[data-state="on"] .hx-voice-mic > svg { animation: hx-voice-pop 420ms both; }
+.hx-voice-btns[data-state="on"] .hx-voice-mic { animation: hx-voice-split 440ms both; }
+.hx-voice-btns[data-state="on"] .hx-voice-mic::after { animation: hx-voice-neck 440ms both; }
+.hx-voice-btns[data-state="on"] .hx-voice-mic > svg { animation: hx-voice-pop 440ms both; }
 @keyframes hx-voice-split {
   0% { transform: translateX(calc(100% + var(--hx-voice-gap))); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
   55%, 100% { transform: none; }
 }
-@keyframes hx-voice-bridge {
-  0% { opacity: 1; width: calc(100% + 2px); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-  55% { opacity: 1; width: calc(200% + var(--hx-voice-gap) + 2px); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
-  92% { opacity: 1; }
-  100% { opacity: 0; width: calc(100% + 2px); }
+@keyframes hx-voice-neck {
+  0% { opacity: 1; width: 0; --hx-voice-waist: 1.7; --hx-voice-bite: 3.9; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  55% { opacity: 1; width: calc(100% + var(--hx-voice-gap)); --hx-voice-waist: 1.1; --hx-voice-bite: 0.82; animation-timing-function: linear; }
+  68% { --hx-voice-waist: 0.6; --hx-voice-bite: 0.38; }
+  79% { opacity: 1; --hx-voice-waist: 0.12; --hx-voice-bite: 0.24; }
+  80%, 100% { opacity: 0; width: calc(100% + var(--hx-voice-gap)); --hx-voice-waist: 0; --hx-voice-bite: 0.22; }
 }
 @keyframes hx-voice-pop {
   0%, 35% { opacity: 0; transform: scale(0.6); }

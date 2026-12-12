@@ -83,10 +83,27 @@ const frac = (n: number) => n - Math.floor(n);
 const PITCH = 1.33;
 /** Each cell re-rolls this often per second on its own phase, so the panel shimmers instead of flashing */
 const TWINKLE = 11;
-/** Seconds per scan pass at speed 1 */
-const SCAN_PASS = 2.4;
-/** Mound gaussian width as a share of the surface width */
-const SIGMA = 0.22;
+/** Mound half width as a share of the surface width, and how flat its top is (2 is a gaussian) */
+const SPAN = 0.27;
+const FLAT = 2.6;
+/** Palette rings per surface width and per second at speed 1: the colors slide right across the mound */
+const HUE_X = 1.6;
+const HUE_T = 0.22;
+/** Thinking: seconds per pass at speed 1, and how long the tail lags the head */
+const PASS = 0.9;
+const LAG = 0.22;
+
+/** Thinking packet center 0..1 at tau seconds after the sweep started: it leaves the mound to the right, then
+ * runs edge to edge, resting at each end about half the time */
+function sweep(tau: number) {
+  const ph = frac((tau - 0.7) / (2 * PASS));
+  const tri = 1 - 2 * Math.min(ph, 1 - ph);
+  const x = smooth(0.25, 0.75, tri);
+  return 0.5 + (x - 0.5) * smooth(0, 0.25, tau);
+}
+
+/** When the current thinking sweep began, per canvas, so a painter rebuilt mid-sweep (resize, new colors) keeps its phase */
+const sweepFrom = new WeakMap<HTMLCanvasElement, number>();
 
 export function createDotsPainter(canvas: HTMLCanvasElement, host: HTMLElement, opts: DotsOptions): DotsPainter {
   const ctx = canvas.getContext("2d")!;
@@ -105,13 +122,15 @@ export function createDotsPainter(canvas: HTMLCanvasElement, host: HTMLElement, 
     canvas.height = bloom.height = Math.max(1, Math.round(h * dpr));
   };
 
-  /** rgb of the palette at 0..1 (wraps), mixed toward white by hot */
-  const rgb = (p: number, hot: number) => {
-    const ci = ((frac(p) * (LUT - 1)) | 0) * 4;
-    const r = lut[ci] + (255 - lut[ci]) * hot;
-    const g = lut[ci + 1] + (255 - lut[ci + 1]) * hot;
-    const b = lut[ci + 2] + (255 - lut[ci + 2]) * hot;
-    return `${r | 0},${g | 0},${b | 0}`;
+  const at = (p: number, o: number) => lut[((frac(p) * (LUT - 1)) | 0) * 4 + o];
+  /** Palette at p, pulled toward the palette at pw by warm, then toward white by hot */
+  const rgb = (p: number, hot: number, pw = 0, warm = 0) => {
+    let s = "";
+    for (let o = 0; o < 3; o++) {
+      const c = at(p, o) + (at(pw, o) - at(p, o)) * warm;
+      s += `${(c + (255 - c) * hot) | 0}${o < 2 ? "," : ""}`;
+    }
+    return s;
   };
 
   const draw = (level: number, t: number, center = 0.5, f: DotsFrame = {}) => {
@@ -129,60 +148,69 @@ export function createDotsPainter(canvas: HTMLCanvasElement, host: HTMLElement, 
     const scan = clamp01(f.scan ?? 0);
     const listen = 1 - scan;
     const peak = opts.height / pitch;
-    /* scan: a wide flat packet that rides an eased ping-pong from edge to edge; its speed follows the hue drift */
-    const ph = ((t * opts.drift * 8.3) / SCAN_PASS) % 2;
-    const pp = ph < 1 ? ph : 2 - ph;
-    const sx = pp * pp * (3 - 2 * pp);
-    const half = 0.24;
-    const pc = half - 0.03 + sx * (1 - 2 * half + 0.06);
+    const pace = opts.drift / 0.12;
+    /* thinking: the head runs ahead and the tail catches up, so the packet stretches while it moves and bunches at the ends */
+    if (scan > 0.02 && !sweepFrom.has(canvas)) sweepFrom.set(canvas, t);
+    if (scan <= 0.02) sweepFrom.delete(canvas);
+    const tau = Math.max(0, t - (sweepFrom.get(canvas) ?? t)) * pace;
+    const head = 0.12 + 0.76 * sweep(tau);
+    const tail = 0.12 + 0.76 * sweep(Math.max(0, tau - LAG));
+    const pa = Math.min(head, tail) - 0.13;
+    const pb = Math.max(head, tail) + 0.13;
+    const toRight = head >= tail;
     const ptr = f.pointer && f.pointer.k > 0.01 ? f.pointer : null;
-    const pRow = ptr ? (h - ptr.y) / pitch - 2 : 0;
     const ox = (f.origin ?? 0.9) * w;
     const enter = travel < 0 ? 1 + travel : 1;
     const leave = travel > 0 ? travel : 0;
     const moving = travel !== 0;
-    const drift = t * opts.drift;
+    const hueT = t * opts.drift * (HUE_T / 0.12);
+    const lv = level ** 0.6;
     /* the light grows while streaming in and sinks before streaking off */
     const grow = enter < 1 ? smooth(0.2, 1, enter) : 1 - 0.7 * smooth(0, 0.3, leave);
+    const moundAt = (u: number) => Math.exp(-((Math.abs(u - center) / SPAN) ** FLAT));
+    /* pointer fountain: a sparse warm cloud about 60 px wide that climbs ~half the mound's height above it */
+    const pu = ptr ? clamp01(ptr.x / w) : 0;
+    const fBase = ptr ? peak * lv * moundAt(pu) * listen * grow : 0;
+    const fTop = ptr ? Math.min((h - ptr.y) / pitch - 2, fBase + Math.max(6, fBase * 0.9 + 2) * ptr.k) : 0;
+    const fHalf = Math.max(6, 44 / pitch);
     for (let i = 0; i < cols; i++) {
       const u = (i + 0.5) / cols;
       const x = x0 + i * pitch;
-      /* listening: a gaussian mound with a slow wobbly outline, plus a sparse hem that runs out almost to both corners */
-      const env = Math.exp(-(((u - center) / SIGMA) ** 2));
-      const hem = smooth(0.44, 0.24, Math.abs(u - center)) * smooth(0.03, 0.1, Math.min(u, 1 - u));
+      /* listening: a flat-topped mound with a slow wobbly outline, plus a sparse hem that runs out almost to both corners */
+      const env = moundAt(u);
+      const hem = smooth(0.46, 0.26, Math.abs(u - center)) * smooth(0.03, 0.1, Math.min(u, 1 - u));
       const wob = 0.9 + 0.1 * Math.sin(t * 3.7 + u * 6.1) * Math.sin(t * 1.3 - u * 3.7) + 0.08 * (hash(i, Math.floor(t * 6)) - 0.5);
-      const mound = level * env * peak * wob;
-      /* thinking: a wide flat-topped packet whose ends fall off over a few cells */
-      const du = Math.abs(u - pc);
-      const pkt = smooth(half + 0.05, half - 0.07, du);
-      const pktH = pkt * 0.68 * peak * (0.9 + 0.1 * Math.sin(u * 37 + t * 5));
+      const mound = lv * env * peak * wob;
+      /* thinking: a flat packet with soft ends */
+      const pkt = smooth(pa - 0.04, pa + 0.02, u) * smooth(pb + 0.04, pb - 0.02, u);
+      const front = clamp01((u - pa) / Math.max(0.05, pb - pa));
+      const pktH = pkt * 0.52 * peak * (0.9 + 0.1 * Math.sin(u * 37 + t * 5));
       const colH = (listen * mound + scan * pktH) * grow;
       const env2 = listen * env + scan * pkt;
-      const hemK = listen * hem + scan * 0.3;
-      const pull = ptr ? ptr.k * smooth(cell * 9, cell * 6, Math.abs(x + cell / 2 - ptr.x)) : 0;
-      const fountainTop = pull > 0.03 ? Math.min(pRow, colH + 9 * ptr!.k) : 0;
-      const top = Math.min(rows, Math.ceil(Math.max(colH + 2, 2, fountainTop)));
-      /* hue runs along x and drifts; thinking cools toward the violet-blue-cyan stretch of the palette */
-      const hueX = listen * (u * 0.9 + drift) + scan * (0.76 + 0.08 * Math.sin((u - pc) * 9 + t * 1.5));
+      const hemK = listen * hem + scan * 0.32;
+      const dx = ptr ? Math.abs(x + cell / 2 - ptr.x) / pitch : 99;
+      const inFount = ptr !== null && dx < fHalf && !moving;
+      const top = Math.min(rows, Math.ceil(Math.max(colH + 2, 2, inFount ? fTop : 0)));
+      /* colors slide right through the palette along the base; the upper rows warm toward orange and red */
+      const pBase = hueT - HUE_X * u + 0.08 * Math.sin(u * 7.3 - t * 1.1);
+      const pWarm = 0.1 + 0.05 * Math.sin(u * 9 + t * 0.7);
+      const pScan = 0.71 - 0.07 * front - 0.22 * smooth(0.7, 1, toRight ? front : 1 - front);
       for (let j = 0; j < top; j++) {
         const roll = Math.floor(t * TWINKLE + ihash(i, j, 7) * 13);
         const r1 = ihash(i, j, roll);
         const checker = (i + j) & 1;
         const fromTop = colH - j;
         let on = false;
-        let tip = 0;
+        let spray = false;
         if (fromTop > 3.2) on = r1 < 0.96;
         /* the top few rows of the light weave into a checkerboard */
         else if (fromTop > 0) on = r1 < (checker ? 0.92 : 0.1 + 0.25 * (fromTop / 3.2));
         else if (fromTop > -1.5) on = checker === 1 && r1 < 0.28 * env2;
         if (!on && j < 2) on = r1 < hemK * (j === 0 ? 0.35 + 0.5 * checker : 0.25 * checker);
-        if (!on && pull > 0.03 && j >= colH && j <= fountainTop) {
-          /* pointer fountain: a sparse cone of cells that narrows toward the pointer */
-          const q = clamp01((j - colH) / Math.max(1, fountainTop - colH));
-          const reach = cell * (10 - 4.5 * q);
-          const cone = smooth(reach, reach * 0.35, Math.abs(x + cell / 2 - ptr!.x));
-          on = r1 < 0.4 * ptr!.k * cone * (1 - 0.5 * q);
-          tip = on ? q : 0;
+        if (!on && inFount && j >= colH - 1 && j <= fTop) {
+          const q = clamp01((j - fBase) / Math.max(1, fTop - fBase));
+          const cone = smooth(fHalf * (1 - 0.35 * q), fHalf * (0.45 - 0.3 * q), dx);
+          on = spray = r1 < ptr!.k * cone * (0.3 - 0.14 * q);
         }
         let y = h - (j + 1) * pitch + (pitch - cell);
         if (!on) {
@@ -190,16 +218,30 @@ export function createDotsPainter(canvas: HTMLCanvasElement, host: HTMLElement, 
           if (!moving && j < Math.max(colH + 4, 6) && (env2 > 0.04 || j < 2)) {
             const g = 0.12 * k * (0.35 + 0.65 * Math.min(1, env2 * 1.5));
             const d = cell * 0.38;
-            ctx.fillStyle = `rgba(${rgb(hueX + j * 0.02, 0.55)},${g.toFixed(3)})`;
+            ctx.fillStyle = `rgba(${rgb(pBase, 0.55)},${g.toFixed(3)})`;
             ctx.fillRect(x + (cell - d) / 2, y + (cell - d) / 2, d, d);
           }
           continue;
         }
         const q = j / Math.max(1, colH);
-        /* the core of the mound goes pastel-white; the foot, the woven top and the tips stay saturated */
-        const hot = (0.1 + 0.55 * env2 * env2 * smooth(0.08, 0.4, q) * smooth(0.95, 0.55, q)) * (1 - 0.3 * scan) * (1 - tip);
-        const color = rgb(hueX - Math.min(j, colH + 2) * (0.028 * listen + 0.05 * scan), hot);
-        let a = (0.82 + 0.18 * ihash(j, roll, i + 101)) * k * (fromTop > 0 ? 1 : 0.85);
+        let color: string;
+        if (spray) {
+          /* fountain cells: red, orange and the odd peach-white spark */
+          const r2 = ihash(i, j, roll + 31);
+          color = rgb(0.02 + 0.14 * r2, r2 > 0.72 ? 0.55 : 0.1);
+        } else {
+          /* listening: the core goes pink-white, the foot stays saturated, the top warms; thinking: cyan body, pink crest, violet head */
+          const hot = 0.08 + 0.58 * env2 * smooth(0.08, 0.3, q) * smooth(0.8, 0.5, q);
+          const warm = smooth(0.38, 0.75, q) * 0.9 * smooth(3.5, 7, colH);
+          const lc = rgb(pBase - 0.02 * j, hot, pWarm, warm);
+          color = scan < 0.01 ? lc : rgb(pScan, 0.15 * pkt, 0.29, fromTop < 1 && pkt > 0.3 ? 0.85 : 0);
+          if (scan > 0.01 && scan < 0.99) {
+            const a1 = lc.split(",").map(Number);
+            const a2 = color.split(",").map(Number);
+            color = a1.map((c, n) => (c + (a2[n] - c) * scan) | 0).join(",");
+          }
+        }
+        let a = (0.82 + 0.18 * ihash(j, roll, i + 101)) * k * (fromTop > 0 || spray ? 1 : 0.85);
         let px = x;
         if (moving) {
           /* only some cells travel as streaks (a bright head with a thin slanted line behind it); the rest fade in place */

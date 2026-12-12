@@ -74,7 +74,7 @@ function Assistant({ look, forced, mic }: { look: Look; forced: VoiceState | nul
         {...look}
         state={s.state}
         level={level}
-        spread={look.spread ?? 46}
+        spread={look.spread ?? 56}
         className="flex min-h-[208px] w-full max-w-[362px] flex-col items-center justify-between rounded-b-[52px] rounded-t-[22px] bg-[oklch(0.235_0_0)] px-5 pt-9 pb-7 text-center text-[17px] leading-snug shadow-[0_30px_80px_-24px_black]"
       >
         <Transcript words={s.words} state={s.state} replied={s.replied} />
