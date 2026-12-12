@@ -9,6 +9,12 @@
   inherits: true;
   initial-value: 0px;
 }
+/* ring keyframes animate this 0..1 share instead of --hx-sp-r, since Firefox steps keyframe values that hold var() */
+@property --hx-sp-p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 
 @layer components {
 .hx-spectrum {
@@ -96,28 +102,32 @@
 .hx-spectrum[data-shape="ring"][data-trigger="value"] { transition: --hx-sp-r 120ms linear; }
 /* one press: grow 840, hold 60, retract 330 at speed 1 (1230ms); the loop rests 653ms, a 1883ms cycle */
 @keyframes hx-sp-ring-a {
-  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
-  68.29% { --hx-sp-r: var(--hx-sp-reach, 160px); }
-  73.17% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
-  100% { --hx-sp-r: 0px; }
+  0% { --hx-sp-p: 0; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
+  68.29% { --hx-sp-p: 1; }
+  73.17% { --hx-sp-p: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
+  100% { --hx-sp-p: 0; }
 }
 @keyframes hx-sp-ring-b {
-  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
-  68.29% { --hx-sp-r: var(--hx-sp-reach, 160px); }
-  73.17% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
-  100% { --hx-sp-r: 0px; }
+  0% { --hx-sp-p: 0; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
+  68.29% { --hx-sp-p: 1; }
+  73.17% { --hx-sp-p: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
+  100% { --hx-sp-p: 0; }
 }
 @keyframes hx-sp-ring-loop {
-  0% { --hx-sp-r: 0px; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
-  44.61% { --hx-sp-r: var(--hx-sp-reach, 160px); }
-  47.8% { --hx-sp-r: var(--hx-sp-reach, 160px); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
-  65.32%, 100% { --hx-sp-r: 0px; }
+  0% { --hx-sp-p: 0; animation-timing-function: cubic-bezier(0.1, 0.7, 0.45, 1); }
+  44.61% { --hx-sp-p: 1; }
+  47.8% { --hx-sp-p: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.6, 0.2); }
+  65.32%, 100% { --hx-sp-p: 0; }
 }
 .hx-spectrum[data-shape="ring"][data-trigger="always"] { animation: hx-sp-ring-loop calc(var(--hx-sp-dur) * 1.531) infinite; }
 .hx-spectrum[data-shape="ring"][data-run="a"] { animation: hx-sp-ring-a var(--hx-sp-dur) 1; }
 .hx-spectrum[data-shape="ring"][data-run="b"] { animation: hx-sp-ring-b var(--hx-sp-dur) 1; }
 /* one wave per press, each its own layer pair from its own origin; it ends at radius 0, so removing it is invisible */
 .hx-sp-wave { animation: hx-sp-ring-a var(--hx-sp-dur) 1 both; }
+.hx-sp-wave,
+.hx-spectrum[data-shape="ring"]:is([data-trigger="always"], [data-run]) { --hx-sp-r: calc(var(--hx-sp-reach, 160px) * var(--hx-sp-p)); }
+/* the radius follows the animated share; a transition on it would trail each frame */
+.hx-spectrum[data-shape="ring"]:is([data-trigger="always"], [data-run]) { transition: none; }
 
 /* edge flash for once / play: fade in, one loop lit, fade out */
 @keyframes hx-sp-flash-a { 0%, 100% { opacity: 0; } 12%, 78% { opacity: 1; } }
