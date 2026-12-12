@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ThemeToggle, type ThemeToggleValue } from "@/components/ui/theme-toggle";
 import { useTheme } from "@/hooks/use-theme";
 import type { DemoProps } from "../types";
-import { TOGGLE_PALETTES } from "./theme-toggle";
+import { RIM_GAP, RIM_WIDTH, TOGGLE_PALETTES, rimPx } from "./theme-toggle";
 
 const mix = (light: string, dark: string) => `color-mix(in oklab, ${light} calc(var(--p) * 100%), ${dark})`;
 
@@ -21,12 +21,17 @@ export default function ThemeToggleDemo({ values: v, onEvent }: DemoProps) {
   const current = v.followSite ? resolved : mode;
   const palette = TOGGLE_PALETTES[String(v.palette)] ?? TOGGLE_PALETTES.original;
   const onProgressChange = useCallback((p: number) => scene.current?.style.setProperty("--p", p.toFixed(4)), []);
+  // the track is 2.18 thumbs wide; keep it inside narrow phones
+  const size = width ? Math.min(Number(v.size), Math.floor((width - 48) / 2.3)) : Number(v.size);
   const common = {
-    // the track is 2.18 thumbs wide; keep it inside narrow phones
-    size: width ? Math.min(Number(v.size), Math.floor((width - 48) / 2.3)) : Number(v.size),
+    size,
     intensity: Number(v.intensity),
     speed: Number(v.speed),
     scatter: Number(v.scatter),
+    // at 1x the component keeps its own per-mode rim, so only a moved knob pins a px value
+    rimWidth: v.rimWidth === 1 ? undefined : rimPx(size, Number(v.rimWidth), RIM_WIDTH),
+    rimGap: v.rimGap === 1 ? undefined : rimPx(size, Number(v.rimGap), RIM_GAP),
+    rimSoftness: Number(v.rimSoftness),
     draggable: Boolean(v.draggable),
     warm: palette.warm,
     cool: palette.cool,
