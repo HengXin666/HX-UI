@@ -1,13 +1,14 @@
 import type { DocEntry } from "../types";
 
 export const AI_BUTTON_PALETTES: Record<string, { label: string; value?: string | string[] }> = {
-  rainbow: { label: "彩虹" },
+  spectral: { label: "光谱" },
+  rainbow: { label: "彩虹", value: "rainbow" },
   aurora: { label: "极光", value: "aurora" },
   brand: { label: "品牌", value: ["var(--brand)", "var(--chart-2)", "var(--chart-4)", "var(--brand)"] },
   ice: { label: "冰蓝", value: ["var(--spectrum-5)", "var(--spectrum-6)", "var(--spectrum-7)", "var(--spectrum-5)"] },
 };
 
-const D = { trigger: "always", palette: "rainbow", size: "md", speed: 1, intensity: 1, spread: 14, split: 7, boost: 1.6 };
+const D = { trigger: "always", palette: "spectral", size: "md", speed: 1, intensity: 1, spread: 14, split: 7, boost: 1.6 };
 
 export const aiButton: DocEntry = {
   slug: "ai-button",
@@ -60,12 +61,12 @@ export const aiButton: DocEntry = {
     { name: "busy", type: "boolean", default: "false", description: "工作中：光至少以两倍速、更亮地流动，按钮带 aria-busy。" },
     { name: "boost", type: "number", default: "1.6", description: "悬停、按住或键盘聚焦时的速度倍数，亮度随之提高约三成；1 表示不变。" },
     { name: "trigger", type: '"always" | "hover" | "once" | "play" | "value"', default: '"always"', description: "always 常驻；hover 只在悬停、按住、聚焦时亮；once 挂载时亮一圈；play 每当 play 变大亮一圈；value 亮度跟随 value。" },
-    { name: "palette", type: '"rainbow" | "aurora" | "prism" | string[]', default: '"rainbow"', description: "色边的色序（灯丝前端到尾端），任意 CSS 颜色或令牌；全部叠在一起时是 --hx-spectrum-core。" },
-    { name: "speed", type: "number", default: "1", description: "时间倍数，1 是一圈 5 s。" },
+    { name: "palette", type: '"spectral" | "rainbow" | "aurora" | "prism" | string[]', default: '"spectral"', description: "色边的色序（灯丝前端到尾端），任意 CSS 颜色或令牌；spectral 是白光过棱镜的红到蓝，rainbow 多一段紫；全部叠在一起时是 --hx-spectrum-core。" },
+    { name: "speed", type: "number", default: "1", description: "时间倍数，1 是一圈 5.1 s。" },
     { name: "intensity", type: "number", default: "1", description: "亮度倍数，0–2；超过 1 时更多的段过曝成白色。" },
     { name: "spread", type: "number", default: "14", description: "px，外层柔光的范围。" },
     { name: "split", type: "number", default: "7", description: "px，相邻色带沿边缘的错位；越大色边越长。0 只剩白光。" },
-    { name: "width", type: "number", default: "按尺寸 2 / 2.5 / 3", description: "灯丝线宽，px。" },
+    { name: "width", type: "number", default: "按尺寸", description: "灯丝线宽，px；按尺寸 2.5 / 3.25 / 4。" },
     { name: "--hx-ai-face / --hx-ai-label / --hx-ai-icon", type: "CSS 变量", default: "由 --spectrum-7 混出", description: "按钮底色、文字色、图标与聚焦环颜色，可在任意祖先上覆盖。" },
   ],
 };

@@ -2,6 +2,7 @@ import type { DocEntry } from "../types";
 
 export const SPECTRUM_DEMO_PALETTES: Record<string, { label: string; value?: string | string[] }> = {
   auto: { label: "按模式" },
+  spectral: { label: "光谱", value: "spectral" },
   rainbow: { label: "彩虹", value: "rainbow" },
   aurora: { label: "极光", value: "aurora" },
   prism: { label: "棱镜", value: "prism" },
@@ -69,8 +70,8 @@ export const spectrum: DocEntry = {
     { name: "trigger", type: '"always" | "hover" | "once" | "play" | "value"', default: '"always"', description: "always 循环；hover 悬停、按住或键盘聚焦时（ring 每次进入放一圈，不停住）；once 挂载时一次；play 每当 play 变大一次；value 跟随 value。ring 的 once / play / hover 每圈都是独立的一层，从当时的 origin 出发，连按不会打断上一圈。" },
     { name: "play", type: "number", default: "0", description: "trigger=\"play\" 的计数，0 不播。" },
     { name: "value", type: "number", default: "0", description: "0–1。edge 亮度，ring 半径占比，dots 音量，distort 进度。" },
-    { name: "palette", type: '"rainbow" | "aurora" | "prism" | string[]', default: "按模式", description: "命名色板或任意 CSS 颜色；edge / dots 默认 rainbow，ring 默认 aurora，distort 默认 prism。" },
-    { name: "speed", type: "number", default: "1", description: "时间倍数。1 是参考节奏：边光一圈 5 s，波前扩散 840 ms、停 60 ms、收回 330 ms，过渡 2.2 s。" },
+    { name: "palette", type: '"spectral" | "rainbow" | "aurora" | "prism" | string[]', default: "按模式", description: "命名色板或任意 CSS 颜色；edge 默认 spectral，dots 默认 rainbow，ring 默认 aurora，distort 默认 prism。" },
+    { name: "speed", type: "number", default: "1", description: "时间倍数。1 是参考节奏：边光一圈 5.1 s，波前扩散 840 ms、停 60 ms、收回 330 ms，过渡 2.2 s。" },
     { name: "intensity", type: "number", default: "1", description: "亮度倍数，0–2；distort 时同时放大模糊和色散。" },
     { name: "spread", type: "number", default: "按模式", description: "px。edge 辉光范围 14；ring 不设时色带随半径等比放大，设了就是固定厚度；dots 最高 34；distort 峰值模糊 12。" },
     { name: "width", type: "number", default: "2", description: "边光线宽，px。" },

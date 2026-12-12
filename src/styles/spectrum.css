@@ -56,16 +56,13 @@
   pointer-events: none;
 }
 .hx-sp-edge-glow {
-  filter: blur(calc(var(--hx-sp-width) * 0.5));
-  opacity: 0.9;
+  filter: blur(calc(var(--hx-sp-width) * 0.6));
 }
 .hx-sp-edge-bloom {
-  filter: blur(calc(var(--hx-sp-spread) * 0.3));
-  opacity: 1;
+  filter: blur(calc(var(--hx-sp-spread) * 0.16));
 }
 .hx-sp-edge-haze {
-  filter: blur(calc(var(--hx-sp-spread) * 0.45));
-  opacity: 0.8;
+  filter: blur(calc(var(--hx-sp-spread) * 0.6));
 }
 .hx-sp-halo {
   inset: calc(var(--hx-sp-spread) * -0.08);

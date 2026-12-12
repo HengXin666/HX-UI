@@ -5,7 +5,7 @@
 export type SpectrumMode = "edge" | "band" | "distort";
 export type SpectrumShape = "ring" | "dots";
 export type SpectrumTrigger = "always" | "hover" | "once" | "play" | "value";
-export type SpectrumPaletteName = "rainbow" | "aurora" | "prism";
+export type SpectrumPaletteName = "rainbow" | "spectral" | "aurora" | "prism";
 export type SpectrumPalette = SpectrumPaletteName | readonly string[];
 
 const tok = (n: number) => `var(--hx-spectrum-${n}, var(--spectrum-${n}))`;
@@ -14,6 +14,8 @@ const tok = (n: number) => `var(--hx-spectrum-${n}, var(--spectrum-${n}))`;
 export const SPECTRUM_PALETTES: Record<SpectrumPaletteName, readonly string[]> = {
   /* prism order around a perimeter: red, orange, yellow, green, cyan, blue, violet */
   rainbow: [1, 2, 3, 4, 5, 6, 7].map(tok),
+  /* white light split by a prism, red to blue with no violet: the edge default */
+  spectral: [1, 2, 3, 4, 5, 6].map(tok),
   /* indigo wake, violet, magenta, orange, yellow front; the band is translucent, so these are the saturated colors under the alpha */
   aurora: [
     `var(--hx-spectrum-wake, color-mix(in oklch, color-mix(in oklch, ${tok(6)} 70%, ${tok(7)}) 92%, white))`,
@@ -75,7 +77,7 @@ export const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 /** Overall run length of one distort transition at speed 1, ms */
 export const DISTORT_MS = 2200;
 /** Edge loop at speed 1, ms */
-export const EDGE_MS = 5000;
+export const EDGE_MS = 5100;
 /** Ring grow, hold and retract at speed 1, ms; the loop rests so one cycle is 1.531x a run */
 export const RING_GROW_MS = 840;
 export const RING_HOLD_MS = 60;

@@ -39,13 +39,17 @@ type RGB = [number, number, number];
 
 /** Palette colors are blended into this many bands each, so fringes grade smoothly instead of stepping */
 const SUB = 3;
-/** Light leaks off the long edges: gain on the rim color, reach as a share of spread */
-const LEAK = 2.5;
-const LEAK_REACH = 1.9;
 /** Unlit rim: a faint hairline of the trailing palette color mixed with the core, alpha */
 const HAIR = 0.16;
 /** Rim step, CSS px */
 const STEP = 1;
+/** The haze is the filament smeared this share of its width each way before the CSS blur, so the wide bloom carries more light than one copy holds */
+const HAZE_SMEAR = 0.24;
+const SMEAR_DIRS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+/** The bloom holds a faint copy of the filament (alpha) plus colored rays off the long edges (gain, reach as a share of spread) */
+const BLOOM = 0.2;
+const STREAK = 3;
+const STREAK_REACH = 0.9;
 
 /** CSS colors to sRGB 0..1 through the browser, so tokens, color-mix and oklch all work */
 function resolveColors(host: HTMLElement, colors: readonly string[]): RGB[] {
@@ -170,8 +174,11 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
   let sinT = new Float32Array(0);
   let field = new Float32Array(0);
   let rgb = new Float32Array(0);
-  let strip: HTMLCanvasElement | null = null;
-  let stripImage: ImageData | null = null;
+  const streak = document.createElement("canvas");
+  const sctx = streak.getContext("2d")!;
+  const line = document.createElement("canvas");
+  const lctx = line.getContext("2d")!;
+  let lineImage: ImageData | null = null;
 
   const resize = (nw: number, nh: number, nr: number, npad: number, nd: number) => {
     w = nw;
@@ -200,59 +207,57 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
     }
     field = new Float32Array(n);
     rgb = new Float32Array(n * 3);
-    strip = document.createElement("canvas");
-    strip.width = cv.rim.width;
-    strip.height = 2;
-    stripImage = strip.getContext("2d")!.createImageData(strip.width, 2);
+    streak.width = cv.rim.width;
+    line.width = cv.rim.width;
+    line.height = 1;
+    lineImage = lctx.createImageData(line.width, 1);
+    streak.height = Math.max(1, Math.round(Math.min(pad, opts.spread * STREAK_REACH) * dpr));
   };
 
-  /* columns of light rising off the long edges: one row of the rim's color per edge, whites thinned so the prism colors carry, stretched outward and fading */
-  const leaks = (c: CanvasRenderingContext2D) => {
-    const reach = Math.min(pad, opts.spread * LEAK_REACH) * dpr;
-    if (reach < 2 || !strip) return;
-    const W = strip.width;
-    const row = stripImage!.data;
+  /* rays off the long edges where the light has split into color: the edge's samples, weighted by chroma squared so white runs stay smooth, stretched outward per pixel and fading */
+  const streaks = (c: CanvasRenderingContext2D) => {
+    const h = streak.height;
+    if (h < 2 || !lineImage) return;
     const R = Math.max(0, radius - opts.width / 2);
     const x0 = opts.width / 2 + R;
     const x1 = w - opts.width / 2 - R;
-    for (let px = 0; px < W; px++) {
-      const x = (px + 0.5) / dpr - pad;
-      /* fade over the corners, so the columns come off the straight runs only */
-      const fade = Math.max(0, 1 - Math.max(x0 - x, x - x1, 0) / Math.max(1, R));
-      for (let e = 0; e < 2; e++) {
-        const s = e ? (x1 - x0) + (boxH - opts.width - 2 * R) + Math.PI * R + (x1 - Math.min(x1, Math.max(x0, x))) : Math.min(x1, Math.max(x0, x)) - x0;
-        const p = (((s / rimLen) * n) % n + n) % n;
-        const i0 = Math.floor(p) % n;
-        const o = (e * W + px) * 4;
-        const r = rgb[i0 * 3];
-        const g = rgb[i0 * 3 + 1];
-        const b = rgb[i0 * 3 + 2];
-        /* saturated stretches leak, white runs mostly do not: weight by chroma squared */
+    const side = boxH - opts.width - 2 * R;
+    const fade = sctx.createLinearGradient(0, 0, 0, h);
+    fade.addColorStop(0, "#000");
+    fade.addColorStop(0.3, "rgba(0,0,0,0.4)");
+    fade.addColorStop(1, "rgba(0,0,0,0)");
+    const px = lineImage.data;
+    for (let e = 0; e < 2; e++) {
+      for (let i = 0; i < line.width; i++) {
+        const x = (i + 0.5) / dpr - pad;
+        const cx = Math.min(x1, Math.max(x0, x));
+        const s = e ? x1 - x0 + side + Math.PI * R + (x1 - cx) : cx - x0;
+        const j = Math.floor((s / rimLen) * n) % n;
+        const r = rgb[j * 3];
+        const g = rgb[j * 3 + 1];
+        const b = rgb[j * 3 + 2];
         const hi = Math.max(r, g, b, 1e-4);
         const ch = (hi - Math.min(r, g, b)) / hi;
-        const q = LEAK * ch * ch;
-        row[o] = r * q * 255;
-        row[o + 1] = g * q * 255;
-        row[o + 2] = b * q * 255;
-        row[o + 3] = fade * 255;
+        const corner = Math.max(0, 1 - Math.max(x0 - x, x - x1, 0) / Math.max(1, R));
+        const o = i * 4;
+        px[o] = (r / hi) * 255;
+        px[o + 1] = (g / hi) * 255;
+        px[o + 2] = (b / hi) * 255;
+        px[o + 3] = Math.min(1, STREAK * hi * ch * ch * corner) * 255;
       }
+      lctx.putImageData(lineImage, 0, 0);
+      sctx.globalCompositeOperation = "copy";
+      sctx.drawImage(line, 0, 0, line.width, 1, 0, 0, streak.width, h);
+      sctx.globalCompositeOperation = "destination-in";
+      sctx.fillStyle = fade;
+      sctx.fillRect(0, 0, streak.width, h);
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      c.translate(0, Math.round((e ? pad + boxH - opts.width / 2 : pad + opts.width / 2) * dpr));
+      c.scale(1, e ? 1 : -1);
+      c.drawImage(streak, 0, 0);
+      c.restore();
     }
-    strip.getContext("2d")!.putImageData(stripImage!, 0, 0);
-    const top = Math.round((pad + opts.width / 2) * dpr);
-    const bottom = Math.round((pad + boxH - opts.width / 2) * dpr);
-    c.globalCompositeOperation = "lighter";
-    c.drawImage(strip, 0, 0, W, 1, 0, top - reach, W, reach);
-    c.drawImage(strip, 0, 1, W, 1, 0, bottom, W, reach);
-    c.globalCompositeOperation = "destination-out";
-    for (const [from, to] of [[top, top - reach], [bottom, bottom + reach]]) {
-      const gr = c.createLinearGradient(0, from, 0, to);
-      gr.addColorStop(0, "rgba(0,0,0,0)");
-      gr.addColorStop(0.45, "rgba(0,0,0,0.55)");
-      gr.addColorStop(1, "#000");
-      c.fillStyle = gr;
-      c.fillRect(0, Math.min(from, to), W, Math.abs(to - from));
-    }
-    c.globalCompositeOperation = "source-over";
   };
 
   const draw = (phase: number, k: number) => {
@@ -314,19 +319,17 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
       data[o + 3] = a * band.cov[k] * 255;
     }
     ctx.putImageData(image, 0, 0);
-    /* the glow layers are blurred copies of the filament, each blurred by CSS */
+    /* the glow layers are copies of the filament, each blurred by CSS */
+    const smear = HAZE_SMEAR * opts.width * dpr;
     copies.forEach((c, i) => {
       c.globalCompositeOperation = "source-over";
       c.clearRect(0, 0, c.canvas.width, c.canvas.height);
-      c.drawImage(cv.rim, 0, 0);
-      /* the wide haze carries more light than one copy holds, plus soft columns rising off the long edges */
-      if (i === 0) {
-        c.globalCompositeOperation = "lighter";
-        c.drawImage(cv.rim, 0, 0);
-        c.drawImage(cv.rim, 0, 0);
-        leaks(c);
-      }
+      c.globalCompositeOperation = "lighter";
+      c.globalAlpha = i === 1 ? BLOOM : 1;
+      for (const [dx, dy] of i ? SMEAR_DIRS.slice(0, 1) : SMEAR_DIRS) c.drawImage(cv.rim, dx * smear, dy * smear);
+      c.globalAlpha = 1;
     });
+    streaks(copies[1]);
     /* a faint hairline keeps the unlit rim readable against the face, under the filament */
     if (HAIR > 0) {
       const lw = Math.max(1, dpr) / dpr;
