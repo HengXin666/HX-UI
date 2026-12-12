@@ -25,7 +25,7 @@ export const EDGE_FIELD = {
   /** Overexposure: overlapping bands clip to the core color */
   gain: 2.6,
   /** Filament brightness relative to the core color */
-  level: 0.8939,
+  level: 0.85,
 };
 
 /** [cycles around the rim, laps per loop, re, im] */

@@ -152,7 +152,7 @@ function useSize(host: React.RefObject<HTMLElement | null>) {
 }
 
 export function Spectrum({
-  children, mode = "edge", shape = "ring", trigger = "always", play = 0, value = 0, palette = mode === "band" && shape === "ring" ? "aurora" : mode === "distort" ? "prism" : "rainbow",
+  children, mode = "edge", shape = "ring", trigger = "always", play = 0, value = 0, palette = mode === "band" && shape === "ring" ? "aurora" : mode === "distort" ? "prism" : mode === "edge" ? "spectral" : "rainbow",
   speed = 1, intensity = 1, spread, width = 2, sweep = "melt", origin = mode === "distort" ? "50% 92%" : shape === "dots" && mode === "band" ? "92% 100%" : "50% 50%", reach, ink = false, density, split = mode === "edge" ? 7 : 3, onPeak, keep, scan = false, exit = false, as: Tag = "div", className, style, ...rest
 }: SpectrumProps) {
   const reduced = useReducedMotion();
