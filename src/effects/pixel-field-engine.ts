@@ -1,5 +1,6 @@
 /** PixelField core: grid, ordered dither, noise and the per-mode intensity fields; pure, no DOM */
 import type { PixelGlyph } from "./pixel-glyphs";
+import type { PixelSweepMode } from "./pixel-sweep";
 
 export type PixelTrigger = "always" | "once" | "play" | "progress";
 export type PixelDither = "bayer4" | "bayer8" | "none";
@@ -53,10 +54,10 @@ export interface PixelGlyphMode {
   twinkle?: number;
 }
 
-export type PixelMode = PixelWaveMode | PixelNoiseMode | PixelGlyphMode;
+export type PixelMode = PixelWaveMode | PixelNoiseMode | PixelGlyphMode | PixelSweepMode;
 
-/** Default timeline length per mode, ms; a wave's front sweeps out decelerating in the first 45%, its inside clears from 42% to 75%, its border ring fades by 100% */
-export const PIXEL_DURATION: Record<PixelMode["kind"], number> = { wave: 1300, field: 900, glyph: 650 };
+/** Default timeline length per mode, ms; a wave's front sweeps out decelerating in the first 45%, its inside clears from 42% to 75%, its border ring fades by 100%; a sweep is timed in ms, see pixel-sweep.ts */
+export const PIXEL_DURATION: Record<PixelMode["kind"], number> = { wave: 1300, field: 900, glyph: 650, sweep: 2100 };
 
 /** Rainbow from theme tokens; each entry can be overridden with --hx-pixel-1..8 */
 export const PIXEL_PALETTE: readonly string[] = [
@@ -172,6 +173,8 @@ export interface FieldFrame {
   /** 0-1 of the area */
   origin: readonly [number, number];
   colorBy: PixelColorBy;
+  /** timeline position in ms at speed 1, for modes timed in milliseconds */
+  ms?: number;
 }
 
 /** Per-cell output: density (negative means outside the active area, no ghost), colour coordinate (0-1), pull toward the edge colour (0-1) and brightness */

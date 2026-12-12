@@ -8,6 +8,7 @@ import {
   PIXEL_DURATION, PIXEL_PALETTE, allocOut, buildGrid, clamp01, glyphKey, glyphSpan, layoutGlyph, sampleField, sampleWave,
   type FieldOut, type PixelColorBy, type PixelDither, type PixelGrid, type PixelMask, type PixelMode, type PixelTrigger,
 } from "./pixel-field-engine";
+import { sampleSweep } from "./pixel-sweep";
 import type { PixelGlyph } from "./pixel-glyphs";
 
 export interface PixelFieldHandle {
@@ -26,7 +27,7 @@ export interface PixelFieldProps {
   progress?: number;
   /** Run the timeline backwards: a field shrinks, a sprite dissolves */
   reverse?: boolean;
-  /** Timeline length, ms; defaults per mode (wave 1300, field 900, glyph 650) */
+  /** Timeline length, ms; defaults per mode (wave 1300, field 900, glyph 650, sweep 2100) */
   duration?: number;
   /** Colours, var(--token) allowed; defaults to a token rainbow */
   palette?: readonly string[];
@@ -114,7 +115,7 @@ export const PixelField = React.forwardRef<PixelFieldHandle, PixelFieldProps>(fu
   const wrap = React.useRef<HTMLSpanElement>(null);
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const bloom = React.useRef<HTMLCanvasElement>(null);
-  const by: PixelColorBy = colorBy ?? (mode.kind === "wave" ? "hue" : mode.kind === "field" ? "random" : "intensity");
+  const by: PixelColorBy = colorBy ?? (mode.kind === "wave" ? "hue" : mode.kind === "field" ? "random" : mode.kind === "sweep" ? "position" : "intensity");
 
   const paletteKey = palette.join("|");
   const colors = React.useRef<ReturnType<typeof buildLut> | null>(null);
@@ -211,8 +212,9 @@ export const PixelField = React.forwardRef<PixelFieldHandle, PixelFieldProps>(fu
         grid.current = { g, out: allocOut(g.x.length), lit: new Uint8Array(g.x.length), key };
       }
       const { g, out, lit } = grid.current;
-      const frame = { p, t, direction, origin, colorBy: by };
+      const frame = { p, t, direction, origin, colorBy: by, ms: p * Math.max(1, duration ?? PIXEL_DURATION[mode.kind]) };
       if (mode.kind === "wave") sampleWave(mode, g, frame, out);
+      else if (mode.kind === "sweep") sampleSweep(mode, g, frame, out);
       else sampleField(mode, g, frame, out);
 
       const cell = gap < pitch ? pitch - gap : pitch * 0.75;
