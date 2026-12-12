@@ -39,19 +39,21 @@ function keys(ms: number, k: readonly (readonly [number, number])[]): number {
 }
 
 /** Share of one run where the swap happens: melt at full frost, wipe once the front has crossed */
-export const DISTORT_PEAK = 800 / RUN;
+export const DISTORT_PEAK = 640 / RUN;
 export const WIPE_PEAK = 1060 / RUN;
 export const distortPeak = (sweep: DistortSweep = "melt") => (sweep === "wipe" ? WIPE_PEAK : DISTORT_PEAK);
 
-/* melt dome radius, measured on the reference: out of the bottom edge fast, crowning the top at 600 ms, then slowing out through the corners */
-const DOME = [[230, 0], [300, 0.18], [400, 0.52], [500, 0.69], [600, 0.77], [700, 0.84], [800, 0.9], [900, 0.95], [1000, 1]] as const;
+/* melt dome radius, measured on the reference: out of the bottom edge fast, the soft crown reaching the top edge at 600 ms, then sliding off through the top corners */
+const DOME = [[230, 0.04], [300, 0.2], [400, 0.39], [500, 0.52], [600, 0.66], [700, 0.81], [800, 0.93], [900, 1]] as const;
+/* melt frost: full while the dome covers the card, light by 800 ms with the new state readable through it, gone by 950 ms */
+const FROST = [[260, 0], [420, 1], [620, 1], [700, 0.3], [800, 0.14], [880, 0.05], [930, 0]] as const;
 /* wipe front, measured on the reference: fast out of the left edge, slowing as it reaches the right cap, where the frost settles and clears */
 const LEAD = [[60, -0.06], [300, 0.58], [500, 0.72], [700, 0.83], [900, 0.95], [1100, 1.12]] as const;
 const TAIL = [[260, -0.2], [500, 0.28], [700, 0.45], [900, 0.6], [1150, 0.75], [1500, 0.8]] as const;
 
 /**
  * One run over t in 0..1.
- * melt: split 0-110 ms, the dome rises from 230 ms, fast then slowing, crowns the top edge at 600 ms and leaves through the top corners by 960 ms, swap at 800 ms, frost clears 840-1100 ms, rim afterglow 650 ms to the end.
+ * melt: split 0-110 ms, the dome rises from 230 ms, fast then slowing, crowns the top edge at 600 ms and leaves through the top corners by 900 ms, swap at 640 ms, frost thins 620-930 ms, rim afterglow 560-1450 ms.
  * wipe: a frosted front crosses left to right (lead 60-1100 ms, tail 260-1500 ms), the new state shows behind it, the frost clears in place on the right cap 1150-1800 ms.
  */
 export function distortAt(t: number, sweep: DistortSweep = "melt"): DistortFrame {
@@ -73,11 +75,11 @@ export function distortAt(t: number, sweep: DistortSweep = "melt"): DistortFrame
     wave: keys(ms, DOME),
     lead: 0,
     tail: 0,
-    blur: 1 - easeInOut(seg(ms, 840, 1100)),
-    wash: env(ms, 230, 360, 820, 960),
-    tint: env(ms, 300, 460, 820, 1100),
-    split: env(ms, 0, 110, 900, 1150),
-    glow: easeOut(seg(ms, 650, 860)) * glowOut(1100),
+    blur: keys(ms, FROST),
+    wash: env(ms, 230, 360, 620, 860),
+    tint: env(ms, 280, 440, 580, 740),
+    split: env(ms, 0, 110, 700, 950),
+    glow: easeOut(seg(ms, 560, 740)) * (1 - easeInOut(seg(ms, 860, 1450))),
   };
 }
 
@@ -93,7 +95,7 @@ function axis(token: string | undefined, size: number): number {
 }
 
 /** Band width as a share of the reach; wide and soft like the original dome */
-export const BAND_SHARE = 0.2;
+export const BAND_SHARE = 0.3;
 
 /** Distance from the origin to the farthest corner, plus the band, so the light fully leaves the surface */
 export function distortReach(origin: string, w: number, h: number): number {
@@ -108,33 +110,32 @@ export function distortReach(origin: string, w: number, h: number): number {
 export function bandStops(): string {
   const r = "var(--hx-sp-r)";
   const t = "var(--hx-sp-thick)";
-  return `transparent calc(${r} - ${t} * 0.8), var(--hx-sp-core) calc(${r} - ${t} * 0.5), transparent calc(${r} - ${t} * 0.22)`;
+  return `transparent calc(${r} - ${t} * 0.66), var(--hx-sp-core) calc(${r} - ${t} * 0.52), transparent calc(${r} - ${t} * 0.34)`;
 }
 
-/** Outer half of the band around the origin, from the bottom clockwise: the last color on the left leg, the one before it on the crown, the first blended toward the last on the right leg */
+/** Outer half of the band around the origin, from the bottom clockwise: the last color on the left leg, the last warmed by the first on the crown, the first on the right leg */
 export function irisStops(colors: readonly string[]): string {
   const n = colors.length;
-  const [first, left, crown] = [colors[0], colors[n - 1], colors[Math.max(0, n - 2)]];
-  const right = `color-mix(in oklch, ${first} 55%, ${left})`;
-  return [`${right} 0deg`, `${left} 70deg`, `${left} 115deg`, `${crown} 155deg`, `${right} 215deg`, `${right} 360deg`].join(", ");
+  const [first, last] = [colors[0], colors[n - 1]];
+  const crown = `color-mix(in oklch, ${last} 55%, ${first})`;
+  return [`${first} 0deg`, `${last} 70deg`, `${last} 120deg`, `${crown} 165deg`, `${first} 215deg`, `${first} 360deg`].join(", ");
 }
 
-/** Inner half of the band and the frosted interior: the color before last on the left, a pale blend on the crown, the middle on the right */
+/** Inner half of the band and the frosted interior: the middle color, pulled toward the one before last on the left leg */
 export function innerStops(colors: readonly string[]): string {
   const n = colors.length;
-  const [mid, violet] = [colors[Math.floor(n / 2)], colors[Math.max(0, n - 2)]];
-  const crown = `color-mix(in oklch, ${violet} 55%, var(--hx-sp-core))`;
-  return [`${mid} 0deg`, `${violet} 90deg`, `${crown} 180deg`, `${mid} 265deg`, `${mid} 360deg`].join(", ");
+  const mid = colors[Math.floor(n / 2)];
+  const blue = `color-mix(in oklch, ${mid} 45%, ${colors[Math.max(0, n - 2)]})`;
+  return [`${blue} 0deg`, `${blue} 165deg`, `${mid} 230deg`, `${mid} 330deg`, `${blue} 360deg`].join(", ");
 }
 
-/** Afterglow around the rim from the bottom clockwise: the middle color low on the left, the first color at the top left corner, a blend over the top, the rest down the right */
+/** Afterglow around the rim from the bottom clockwise: cool on the left, a small warm first-color corner at the top left, a faint top, violet into the last color down the right */
 export function rimStops(colors: readonly string[]): string {
-  const mid = Math.floor(colors.length / 2);
-  const right = colors.slice(mid + 1);
-  const r0 = right[0] ?? colors[mid];
-  const r1 = right[right.length - 1] ?? colors[mid];
-  const top = `color-mix(in oklch, ${colors[mid]}, ${r0})`;
-  return [`${colors[mid]} 0deg`, `${colors[mid]} 70deg`, `${colors[0]} 140deg`, `${top} 195deg`, `${r0} 250deg`, `${r1} 310deg`, `${colors[mid]} 360deg`].join(", ");
+  const n = colors.length;
+  const [warm, cool, violet, last] = [colors[0], colors[Math.floor(n / 2)], colors[Math.max(0, n - 2)], colors[n - 1]];
+  const low = `color-mix(in oklch, ${cool} 60%, ${violet})`;
+  const top = `color-mix(in oklch, ${violet} 45%, transparent)`;
+  return [`${low} 0deg`, `${cool} 55deg`, `${cool} 128deg`, `${warm} 148deg`, `${top} 166deg`, `${top} 200deg`, `${last} 235deg`, `${last} 320deg`, `${low} 360deg`].join(", ");
 }
 
 /** Light for a wipe, top to bottom across the front */
