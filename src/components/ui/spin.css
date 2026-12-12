@@ -106,6 +106,20 @@
   to   { opacity: 0; }
 }
 
+/*
+ * arc: 只转 transform, 0.8s 一圈线性 (原视频量得 448 度/秒, 无缓动).
+ * 减少动态时与其他形态一样由 theme.css 的全局规则停住, 留下一段静止的弧.
+ */
+.hx-spin-arc {
+  display: block;
+  transform-origin: 50% 50%;
+  animation: hx-spin-arc var(--hx-spin-arc-speed, 0.8s) linear infinite;
+}
+
+@keyframes hx-spin-arc {
+  to { transform: rotate(360deg); }
+}
+
 /* ── 减少动态偏好 ──────────────────────────────────────────────────────────
  * 停掉交叉淡入的时长 (改成瞬切), 但不影响形态自身的动画 
  * LDRS 的动画是否停由使用方决定, 库不替它决定"减少动态时该显示什么"。

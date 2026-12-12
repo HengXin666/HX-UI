@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type JSX, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type JSX, type ComponentProps, type CSSProperties } from "react";
 import * as LDRS from "ldrs/react";
 import { cn } from "@/lib/utils";
 import "./spin.css";
 
 /**
- * 加载指示器。44 种形态来自 UI Ball 的 LDRS (MIT), 支持三种播放模式。
+ * 加载指示器. 默认的 arc 在本文件里画 (见 Arc), 其余 41 种形态来自 UI Ball 的 LDRS (MIT), 支持三种播放模式.
  *
  * 为什么用 LDRS 而不是自己画:
  * 这些形态是逐帧手调出来的  每个关键帧各自的插值曲线、每个元素各自的延迟。
@@ -28,7 +28,7 @@ import "./spin.css";
  */
 
 export type SpinVariant =
-  | "quantum" | "waveform" | "dotPulse" | "superballs" | "helix" | "miyagi"
+  | "arc" | "quantum" | "waveform" | "dotPulse" | "superballs" | "helix" | "miyagi"
   | "trefoil" | "trio" | "bouncy" | "spiral" | "pulsar" | "ring2" | "ring"
   | "dotStream" | "ripples" | "hourglass" | "infinity" | "jelly" | "ping"
   | "pinwheel" | "metronome" | "newtonsCradle" | "grid" | "tailChase"
@@ -36,9 +36,29 @@ export type SpinVariant =
   | "lineSpinner" | "momentum" | "orbit" | "square" | "squircle" | "reuleaux"
   | "treadmill" | "tailspin" | "wobble" | "zoomies" | "mirage" | "jellyTriangle";
 
-/** 形态表。key 是公开的 variant 名, value 是 LDRS 的 React 组件。 */
+/**
+ * 默认形态: 淡色轨道上一段约 100 度的圆弧, 圆头, 匀速转.
+ * 取自 inspora Distortion Waves Library 视频里 "Sending 11.054 USDC" 的加载圈 (60fps 逐帧量):
+ * 线宽约为外径的 10%, 轨道约 16% 不透明度, 弧长含圆头约 106 度且不伸缩, 0.8s 一圈, 线性.
+ * speed 与 LDRS 一致, 是一圈的秒数.
+ */
+function Arc({ size = 24, color = "currentColor", speed = 0.8 }: {
+  size?: number | string;
+  color?: string;
+  speed?: number | string;
+}): JSX.Element {
+  const style = { color, "--hx-spin-arc-speed": `${speed}s` } as CSSProperties;
+  return (
+    <svg className="hx-spin-arc" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={style}>
+      <circle cx="12" cy="12" r="10.75" opacity="0.16" />
+      <circle cx="12" cy="12" r="10.75" strokeLinecap="round" pathLength="100" strokeDasharray="28 72" />
+    </svg>
+  );
+}
+
+/** 形态表. key 是公开的 variant 名, value 是 React 组件 (除 arc 外都来自 LDRS). */
 const VARIANTS = {
-  quantum: LDRS.Quantum, waveform: LDRS.Waveform, dotPulse: LDRS.DotPulse,
+  arc: Arc, quantum: LDRS.Quantum, waveform: LDRS.Waveform, dotPulse: LDRS.DotPulse,
   superballs: LDRS.Superballs, helix: LDRS.Helix, miyagi: LDRS.Miyagi,
   trefoil: LDRS.Trefoil, trio: LDRS.Trio, bouncy: LDRS.Bouncy, spiral: LDRS.Spiral,
   pulsar: LDRS.Pulsar, ring2: LDRS.Ring2, ring: LDRS.Ring, dotStream: LDRS.DotStream,
@@ -75,7 +95,7 @@ export type SpinMode = "fixed" | "rotate" | "random";
 
 export interface SpinProps extends Omit<ComponentProps<"span">, "color"> {
   size?: SpinSize;
-  /** 固定播放时的形态。mode 为 rotate / random 时作为初始值。 */
+  /** 固定播放时的形态, 默认 arc. mode 为 rotate / random 时作为初始值. */
   variant?: SpinVariant;
   /** 播放模式。默认 fixed  见文件顶部关于"界面里不该同时有五种转圈"的说明。 */
   mode?: SpinMode;
@@ -112,7 +132,7 @@ function Loader({ variant, size, color, speed }: {
 function Spin({
   className,
   size = "md",
-  variant = "quantum",
+  variant = "arc",
   mode = "fixed",
   interval = 2200,
   rotatePool = DEFAULT_ROTATE_POOL,

@@ -8,7 +8,8 @@ export default function SpinDemo({ values }: DemoProps) {
   const [busy, setBusy] = React.useState(false);
   const v = values.variant as SpinVariant;
   const mode = values.mode as "fixed" | "rotate";
-  const speed = Number(values.speed);
+  // 1 means each variant at its own pace (arc 0.8s, LDRS their own); other values are seconds per cycle
+  const speed = Number(values.speed) === 1 ? undefined : Number(values.speed);
   return (
     <div className="grid w-full max-w-lg gap-4 sm:grid-cols-2">
       <div className="grid place-items-center gap-3 rounded-2xl border bg-background/85 p-6 shadow-float backdrop-blur sm:row-span-2">
