@@ -22,7 +22,7 @@ import {
   type SpectrumShape,
   type SpectrumTrigger,
 } from "./spectrum-palette";
-import { createDotsPainter, type DotsFrame } from "./spectrum-dots";
+import type { DotsFrame, DotsPainter } from "./spectrum-dots";
 import { BAND_SHARE, DISTORT_IDLE, applyDistort, bandStops, distortAt, distortPeak, distortReach, innerStops, irisStops, rimStops, wipeStops, type DistortSweep } from "./spectrum-distort";
 
 export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>, "children" | "as"> {
@@ -218,17 +218,24 @@ export function Spectrum({
 
   /* dots: canvas painter driven by a smoothed level */
   const canvas = React.useRef<HTMLCanvasElement>(null);
-  const painter = React.useRef<ReturnType<typeof createDotsPainter> | null>(null);
+  const painter = React.useRef<DotsPainter | null>(null);
   const level = React.useRef(0);
   const center = React.useRef({ now: 0.5, to: 0.5 });
   const burst = React.useRef(0);
   const pointer = React.useRef({ x: 0, y: 0, k: 0, on: false });
   const colorKey = colors.join("|");
   React.useEffect(() => {
-    if (!dots || !canvas.current || !host.current) return;
-    painter.current = createDotsPainter(canvas.current, host.current, { colors, cell, height: sprd, drift: 0.12 * sp, intensity });
-    painter.current.resize(size.w, size.h, Math.min(2, window.devicePixelRatio || 1));
-    if (reduced) painter.current.draw(trigger === "value" ? v : 0.45, 0, 0.5, { travel: exit ? 1 : 0, scan: scan ? 1 : 0 });
+    if (!dots) return;
+    /* the canvas painter loads on first use, so ring / edge / distort users never download it */
+    let alive = true;
+    void import("./spectrum-dots").then(({ createDotsPainter }) => {
+      if (!alive || !canvas.current || !host.current) return;
+      const p = createDotsPainter(canvas.current, host.current, { colors, cell, height: sprd, drift: 0.12 * sp, intensity });
+      p.resize(size.w, size.h, Math.min(2, window.devicePixelRatio || 1));
+      if (reduced) p.draw(trigger === "value" ? v : 0.45, 0, 0.5, { travel: exit ? 1 : 0, scan: scan ? 1 : 0 });
+      painter.current = p;
+    });
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dots, colorKey, cell, sprd, sp, intensity, size.w, size.h, reduced, exit, scan]);
   React.useEffect(() => { if (runKey > 0) burst.current = 1; }, [runKey]);
