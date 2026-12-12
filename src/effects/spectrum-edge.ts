@@ -39,9 +39,11 @@ type RGB = [number, number, number];
 
 /** Palette colors are blended into this many bands each, so fringes grade smoothly instead of stepping */
 const SUB = 3;
-/** Light leaks off the long edges: strength at the rim, reach as a share of spread */
-const LEAK = 0.08;
-const LEAK_REACH = 1.4;
+/** Light leaks off the long edges: gain on the rim color, reach as a share of spread */
+const LEAK = 2.5;
+const LEAK_REACH = 1.9;
+/** Unlit rim: a faint hairline of the trailing palette color mixed with the core, alpha */
+const HAIR = 0.16;
 /** Rim step, CSS px */
 const STEP = 1;
 
@@ -147,6 +149,11 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
   /* per channel sum, so every band lit at once lands exactly on the core color */
   const norm: RGB = [0, 1, 2].map((c) => bands.reduce((s, b) => s + b[c], 0) / Math.max(0.05, core[c])) as RGB;
   const { bias, soft, gain, level } = EDGE_FIELD;
+  /* a filament is only what rises above the resting field, so unlit stretches of the rim go dark */
+  const v0 = 1 / (1 + Math.exp(-bias / soft));
+  const last = bands[nb - 1];
+  const hair = `rgba(${[0, 1, 2].map((c) => Math.round(((last[c] + core[c]) / 2) * 255)).join(",")},${HAIR})`;
+  let radius = 0;
   const modes = edgeModes();
   const maxC = modes.reduce((m, [c]) => Math.max(m, c), 0);
   const ar = new Float32Array(maxC + 1);
@@ -163,9 +170,12 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
   let sinT = new Float32Array(0);
   let field = new Float32Array(0);
   let rgb = new Float32Array(0);
+  let strip: HTMLCanvasElement | null = null;
+  let stripImage: ImageData | null = null;
 
-  const resize = (nw: number, nh: number, radius: number, npad: number, nd: number) => {
+  const resize = (nw: number, nh: number, nr: number, npad: number, nd: number) => {
     w = nw;
+    radius = nr;
     pad = npad;
     dpr = nd;
     for (const c of [cv.haze, cv.bloom, cv.glow, cv.rim]) {
@@ -190,24 +200,54 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
     }
     field = new Float32Array(n);
     rgb = new Float32Array(n * 3);
+    strip = document.createElement("canvas");
+    strip.width = cv.rim.width;
+    strip.height = 2;
+    stripImage = strip.getContext("2d")!.createImageData(strip.width, 2);
   };
 
-  /* columns of light rising off the long edges: the rim rows stretched outward, fading with distance */
+  /* columns of light rising off the long edges: one row of the rim's color per edge, whites thinned so the prism colors carry, stretched outward and fading */
   const leaks = (c: CanvasRenderingContext2D) => {
     const reach = Math.min(pad, opts.spread * LEAK_REACH) * dpr;
-    if (reach < 2) return;
-    const W = cv.rim.width;
+    if (reach < 2 || !strip) return;
+    const W = strip.width;
+    const row = stripImage!.data;
+    const R = Math.max(0, radius - opts.width / 2);
+    const x0 = opts.width / 2 + R;
+    const x1 = w - opts.width / 2 - R;
+    for (let px = 0; px < W; px++) {
+      const x = (px + 0.5) / dpr - pad;
+      /* fade over the corners, so the columns come off the straight runs only */
+      const fade = Math.max(0, 1 - Math.max(x0 - x, x - x1, 0) / Math.max(1, R));
+      for (let e = 0; e < 2; e++) {
+        const s = e ? (x1 - x0) + (boxH - opts.width - 2 * R) + Math.PI * R + (x1 - Math.min(x1, Math.max(x0, x))) : Math.min(x1, Math.max(x0, x)) - x0;
+        const p = (((s / rimLen) * n) % n + n) % n;
+        const i0 = Math.floor(p) % n;
+        const o = (e * W + px) * 4;
+        const r = rgb[i0 * 3];
+        const g = rgb[i0 * 3 + 1];
+        const b = rgb[i0 * 3 + 2];
+        /* saturated stretches leak, white runs mostly do not: weight by chroma squared */
+        const hi = Math.max(r, g, b, 1e-4);
+        const ch = (hi - Math.min(r, g, b)) / hi;
+        const q = LEAK * ch * ch;
+        row[o] = r * q * 255;
+        row[o + 1] = g * q * 255;
+        row[o + 2] = b * q * 255;
+        row[o + 3] = fade * 255;
+      }
+    }
+    strip.getContext("2d")!.putImageData(stripImage!, 0, 0);
     const top = Math.round((pad + opts.width / 2) * dpr);
     const bottom = Math.round((pad + boxH - opts.width / 2) * dpr);
     c.globalCompositeOperation = "lighter";
-    c.globalAlpha = LEAK;
-    c.drawImage(cv.rim, 0, top - 1, W, 2, 0, top - reach, W, reach);
-    c.drawImage(cv.rim, 0, bottom - 1, W, 2, 0, bottom, W, reach);
-    c.globalAlpha = 1;
+    c.drawImage(strip, 0, 0, W, 1, 0, top - reach, W, reach);
+    c.drawImage(strip, 0, 1, W, 1, 0, bottom, W, reach);
     c.globalCompositeOperation = "destination-out";
     for (const [from, to] of [[top, top - reach], [bottom, bottom + reach]]) {
       const gr = c.createLinearGradient(0, from, 0, to);
       gr.addColorStop(0, "rgba(0,0,0,0)");
+      gr.addColorStop(0.45, "rgba(0,0,0,0.55)");
       gr.addColorStop(1, "#000");
       c.fillStyle = gr;
       c.fillRect(0, Math.min(from, to), W, Math.abs(to - from));
@@ -246,7 +286,7 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
         const i0 = Math.floor(p);
         const fr = p - i0;
         const f = field[i0] * (1 - fr) + field[(i0 + 1) % n] * fr;
-        const v = 1 / (1 + Math.exp(-f / soft));
+        const v = Math.max(0, 1 / (1 + Math.exp(-f / soft)) - v0) / (1 - v0);
         r += bands[j][0] * v;
         gg += bands[j][1] * v;
         b += bands[j][2] * v;
@@ -279,14 +319,27 @@ export function createEdgePainter(cv: EdgeCanvases, host: HTMLElement, opts: Edg
       c.globalCompositeOperation = "source-over";
       c.clearRect(0, 0, c.canvas.width, c.canvas.height);
       c.drawImage(cv.rim, 0, 0);
-      /* the wide haze carries more light than one copy holds, so it is laid three times */
+      /* the wide haze carries more light than one copy holds, plus soft columns rising off the long edges */
       if (i === 0) {
         c.globalCompositeOperation = "lighter";
         c.drawImage(cv.rim, 0, 0);
         c.drawImage(cv.rim, 0, 0);
+        leaks(c);
       }
-      if (i === 1) leaks(c);
     });
+    /* a faint hairline keeps the unlit rim readable against the face, under the filament */
+    if (HAIR > 0) {
+      const lw = Math.max(1, dpr) / dpr;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.strokeStyle = hair;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.roundRect(pad + lw / 2, pad + lw / 2, w - lw, boxH - lw, Math.max(0, radius - lw / 2));
+      ctx.stroke();
+      ctx.restore();
+    }
   };
 
   return { resize, draw };

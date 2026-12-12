@@ -19,11 +19,11 @@ const MAX_C = 24;
 const MAX_M = 8;
 
 export const EDGE_FIELD = {
-  bias: -0.1840,
+  bias: -0.0900,
   /** Field units over which a filament fades in; smaller is crisper */
-  soft: 0.1200,
+  soft: 0.1000,
   /** Overexposure: overlapping bands clip to the core color */
-  gain: 2.1,
+  gain: 2.6,
   /** Filament brightness relative to the core color */
   level: 0.8939,
 };

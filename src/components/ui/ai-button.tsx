@@ -73,7 +73,7 @@ export function AiButton({
       onFocus={(e: React.FocusEvent<HTMLButtonElement>) => { setFocus(e.currentTarget.matches(":focus-visible")); onFocus?.(e); }}
       onBlur={(e: React.FocusEvent<HTMLButtonElement>) => { setFocus(false); onBlur?.(e); }}
       className={cn(
-        "inline-flex shrink-0 items-center font-semibold whitespace-nowrap outline-none select-none [touch-action:manipulation]",
+        "inline-flex shrink-0 items-center font-[650] whitespace-nowrap outline-none select-none [touch-action:manipulation]",
         "bg-[color:var(--hx-ai-face,color-mix(in_oklab,var(--spectrum-7)_12%,black))] text-[color:var(--hx-ai-label,color-mix(in_oklab,var(--spectrum-7)_8%,oklch(0.94_0_0)))]",
         "transition-transform duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none",
         "focus-visible:ring-2 focus-visible:ring-[color:var(--hx-ai-icon,color-mix(in_oklab,var(--spectrum-7)_34%,oklch(0.9_0_0)))] focus-visible:ring-offset-4 focus-visible:ring-offset-[color:var(--hx-ai-face,black)]",

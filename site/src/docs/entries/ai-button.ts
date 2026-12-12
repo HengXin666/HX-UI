@@ -7,7 +7,7 @@ export const AI_BUTTON_PALETTES: Record<string, { label: string; value?: string 
   ice: { label: "冰蓝", value: ["var(--spectrum-5)", "var(--spectrum-6)", "var(--spectrum-7)", "var(--spectrum-5)"] },
 };
 
-const D = { trigger: "always", palette: "rainbow", size: "md", speed: 1, intensity: 1, spread: 14, split: 5.75, boost: 1.6 };
+const D = { trigger: "always", palette: "rainbow", size: "md", speed: 1, intensity: 1, spread: 14, split: 7, boost: 1.6 };
 
 export const aiButton: DocEntry = {
   slug: "ai-button",
@@ -64,7 +64,7 @@ export const aiButton: DocEntry = {
     { name: "speed", type: "number", default: "1", description: "时间倍数，1 是一圈 5 s。" },
     { name: "intensity", type: "number", default: "1", description: "亮度倍数，0–2；超过 1 时更多的段过曝成白色。" },
     { name: "spread", type: "number", default: "14", description: "px，外层柔光的范围。" },
-    { name: "split", type: "number", default: "5.75", description: "px，相邻色带沿边缘的错位；越大色边越长。0 只剩白光。" },
+    { name: "split", type: "number", default: "7", description: "px，相邻色带沿边缘的错位；越大色边越长。0 只剩白光。" },
     { name: "width", type: "number", default: "按尺寸 2 / 2.5 / 3", description: "灯丝线宽，px。" },
     { name: "--hx-ai-face / --hx-ai-label / --hx-ai-icon", type: "CSS 变量", default: "由 --spectrum-7 混出", description: "按钮底色、文字色、图标与聚焦环颜色，可在任意祖先上覆盖。" },
   ],

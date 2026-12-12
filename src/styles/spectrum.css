@@ -60,11 +60,11 @@
   opacity: 0.9;
 }
 .hx-sp-edge-bloom {
-  filter: blur(calc(var(--hx-sp-spread) * 0.2));
+  filter: blur(calc(var(--hx-sp-spread) * 0.3));
   opacity: 1;
 }
 .hx-sp-edge-haze {
-  filter: blur(calc(var(--hx-sp-spread) * 0.57));
+  filter: blur(calc(var(--hx-sp-spread) * 0.45));
   opacity: 0.8;
 }
 .hx-sp-halo {
