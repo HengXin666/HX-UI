@@ -358,7 +358,7 @@ export function PromptInput({
       speed={voice.speed}
       intensity={voice.intensity}
       density={voice.density}
-      spread={voice.spread ?? 30}
+      spread={voice.spread}
       origin="96% 100%"
       className={cn("rounded-[1.25rem] bg-card", collapsed && "rounded-[1.75rem]")}
     >

@@ -8,7 +8,7 @@ export const VOICE_DEMO_PALETTES: Record<string, { label: string; value?: string
   ember: { label: "余烬", value: ["var(--spectrum-1)", "var(--spectrum-2)", "var(--spectrum-3)", "var(--spectrum-2)"] },
 };
 
-const D = { scene: "assistant", state: "auto", source: "rhythm", palette: "voice", speed: 1, intensity: 1, density: 2.7, spread: 0 };
+const D = { scene: "assistant", state: "auto", source: "rhythm", palette: "voice", speed: 1, intensity: 1, density: 3, spread: 0 };
 
 export const agentVoice: DocEntry = {
   slug: "voice",
@@ -28,7 +28,7 @@ export const agentVoice: DocEntry = {
   stageHeight: 560,
   remountOnChange: false,
   defaults: D,
-  componentDefaults: { palette: "voice", speed: 1, intensity: 1, density: 2.7, spread: 0 },
+  componentDefaults: { palette: "voice", speed: 1, intensity: 1, density: 3, spread: 0 },
   demoOnly: ["scene", "state", "source"],
   presets: [
     { label: "语音助手", values: D },
@@ -89,12 +89,12 @@ export function VoiceCard() {
   },
   props: [
     { name: "PromptInput.voice", type: "boolean | { state?, onStateChange?, level?, stream?, mic?, listeningPlaceholder?, thinkingPlaceholder?, labels?, palette?, speed?, intensity?, density?, spread?, gain? }", description: "Agent 输入框自带的语音：框空着时发送键换成语音键，按下一分为二（麦克风 + 停止），占位字变「聆听中…」，底边亮起点阵；没给 level / stream 时自己开麦克风（mic: false 则按说话节奏起伏）。state 不给时语音键自己管，给了就受控，说完由使用方切 thinking。Esc 结束语音。" },
-    { name: "VoiceWave.state", type: '"idle" | "listening" | "thinking"', default: '"listening"', description: "idle 亮格甩着光尾飞向 origin 后隐藏，再切回来时从那里飞进来；listening 跟随电平隆起；thinking 一团光沿底边来回扫（约 2.4 s 一趟）。" },
+    { name: "VoiceWave.state", type: '"idle" | "listening" | "thinking"', default: '"listening"', description: "idle 亮格甩着光尾飞向 origin 后隐藏，再切回来时从那里飞进来；listening 跟随电平隆起；thinking 一团光沿底边来回扫（约 0.9 s 一趟，两端稍停）。" },
     { name: "VoiceWave.level", type: "number | null", description: "0–1 响度，优先于 stream。两者都没有时 listening 按说话节奏自己起伏。" },
     { name: "VoiceWave.stream / gain", type: "MediaStream / number", default: "— / 5", description: "直接给音频流（麦克风、WebRTC 通话），组件用 AnalyserNode 算 RMS 响度并乘以 gain。" },
     { name: "VoiceWave.palette", type: '"rainbow" | "aurora" | "prism" | string[]', default: "--hx-voice-1..7", description: "沿横向取色，随时间慢慢漂移；可传任意 CSS 颜色或令牌。" },
     { name: "VoiceWave.speed / intensity", type: "number", default: "1 / 1", description: "时间倍数（色漂、扫动、进出场）；亮度与辉光倍数 0–2。" },
-    { name: "VoiceWave.density / spread", type: "number", default: "2.7 / 34", description: "格子边长 px（间距是格子的 0.4）；小山最高多少 px。" },
+    { name: "VoiceWave.density / spread", type: "number", default: "3 / 42", description: "格子边长 px（间距是格子的 0.4）；小山最高多少 px。" },
     { name: "VoiceWave.origin", type: "string", default: '"92% 100%"', description: "亮格飞进飞出的位置（CSS 位置，取横向），一般对准语音键。" },
     { name: "VoiceButton", type: "{ listening, onListeningChange, muted?, onMutedChange?, labels? }", description: "关时一个语音键；开时一分为二，麦克风（静音开关）从停止键底下弹出到左边。触屏同样可用，没有只靠悬停的操作。" },
     { name: "useMicLevel(on, gain?)", type: "{ level, stream, error }", description: "on 为 true 时申请麦克风，关掉或卸载时释放；level 约 30 次/秒更新。useAudioLevel(stream) 只算已有流的响度。" },

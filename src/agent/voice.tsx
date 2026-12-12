@@ -99,7 +99,7 @@ export interface VoiceWaveProps extends Omit<SpectrumProps, "mode" | "shape" | "
 }
 
 /** The glowing surface: put the composer inside; corners and background go on className, the dots are clipped by them */
-export function VoiceWave({ state = "listening", level, stream, gain = 5, palette = VOICE_COLORS, spread = 40, className, ...rest }: VoiceWaveProps) {
+export function VoiceWave({ state = "listening", level, stream, gain = 5, palette = VOICE_COLORS, spread = 42, className, ...rest }: VoiceWaveProps) {
   const heard = useAudioLevel(level == null ? stream : null, gain);
   const v = level ?? heard;
   return (
