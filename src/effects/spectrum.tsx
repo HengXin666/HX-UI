@@ -23,7 +23,7 @@ import {
   type SpectrumTrigger,
 } from "./spectrum-palette";
 import { createDotsPainter } from "./spectrum-dots";
-import { DISTORT_IDLE, DISTORT_PEAK, applyDistort, distortAt } from "./spectrum-distort";
+import { BAND_SHARE, DISTORT_IDLE, applyDistort, bandStops, distortAt, distortPeak, distortReach, innerStops, irisStops, rimStops, wipeStops, type DistortSweep } from "./spectrum-distort";
 
 export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>, "children" | "as"> {
   children?: React.ReactNode;
@@ -59,6 +59,10 @@ export interface SpectrumProps extends Omit<React.AllHTMLAttributes<HTMLElement>
   split?: number;
   /** distort: called when the content is least readable, swap state here */
   onPeak?: () => void;
+  /** distort: melt frosts the whole surface and swaps at the peak; wipe frosts only the moving front */
+  sweep?: DistortSweep;
+  /** distort: rendered after the content and above the light, so controls stay crisp */
+  keep?: React.ReactNode;
   as?: React.ElementType;
 }
 
@@ -133,7 +137,7 @@ function useSize(host: React.RefObject<HTMLElement | null>) {
 
 export function Spectrum({
   children, mode = "edge", shape = "ring", trigger = "always", play = 0, value = 0, palette = mode === "band" && shape === "ring" ? "aurora" : mode === "distort" ? "prism" : "rainbow",
-  speed = 1, intensity = 1, spread, width = 2, origin = mode === "distort" ? "50% 115%" : "50% 50%", reach, ink = false, density = 4.5, split = 3, onPeak, as: Tag = "div", className, style, ...rest
+  speed = 1, intensity = 1, spread, width = 2, sweep = "melt", origin = mode === "distort" ? "50% 92%" : "50% 50%", reach, ink = false, density = 4.5, split = 3, onPeak, keep, as: Tag = "div", className, style, ...rest
 }: SpectrumProps) {
   const reduced = useReducedMotion();
   const host = React.useRef<HTMLElement>(null);
@@ -180,9 +184,16 @@ export function Spectrum({
     };
     if (mode === "edge") out["--hx-sp-arcs"] = edgeArcStops(colors);
     if (ring || mode === "distort") {
-      const far = reach ?? Math.hypot(size.w, size.h);
+      const far = reach ?? (mode === "distort" ? distortReach(origin, size.w, size.h) : Math.hypot(size.w, size.h));
       out["--hx-sp-ring"] = ring && spread == null ? ringScaleStops(colors) : ringStops(colors);
-      out["--hx-sp-thick"] = `${mode === "distort" ? sprd * 5 : sprd}px`;
+      out["--hx-sp-thick"] = `${mode === "distort" ? Math.round(far * BAND_SHARE) : sprd}px`;
+      if (mode === "distort") {
+        out["--hx-sp-band"] = bandStops();
+        out["--hx-sp-inner"] = innerStops(colors);
+        out["--hx-sp-iris"] = irisStops(colors);
+        out["--hx-sp-rimc"] = rimStops(colors);
+        out["--hx-sp-lin"] = wipeStops(colors);
+      }
       out["--hx-sp-origin"] = origin;
       out["--hx-sp-reach"] = `${Math.round(far)}px`;
       out["--hx-sp-grow"] = `${Math.round(RING_GROW_MS / sp)}ms`;
@@ -235,12 +246,14 @@ export function Spectrum({
   const content = React.useRef<HTMLDivElement>(null);
   const red = React.useRef<SVGFEOffsetElement>(null);
   const blue = React.useRef<SVGFEOffsetElement>(null);
+  const ripple = React.useRef<SVGFEDisplacementMapElement>(null);
+  const nodes = () => ({ red: red.current, blue: blue.current, ripple: ripple.current });
   const filterId = `hx-sp-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const peakRef = React.useRef(onPeak);
   peakRef.current = onPeak;
   const [distortRun, setDistortRun] = React.useState(0);
   const reachPx = React.useRef(0);
-  reachPx.current = reach ?? Math.hypot(size.w, size.h);
+  reachPx.current = reach ?? distortReach(origin, size.w, size.h);
   const wasEngaged = React.useRef(false);
   React.useEffect(() => {
     if (mode !== "distort") return;
@@ -262,9 +275,10 @@ export function Spectrum({
   }, [mode, trigger, reduced, sp]);
   React.useEffect(() => {
     if (mode !== "distort" || !host.current || !content.current) return;
-    const frame = trigger === "value" && !reduced ? distortAt(v * DISTORT_PEAK) : DISTORT_IDLE;
-    applyDistort(host.current, content.current, red.current, blue.current, filterId, frame, reachPx.current, split * intensity);
-  }, [mode, trigger, v, reduced, filterId, split, intensity, size.w, size.h]);
+    const frame = trigger === "value" && !reduced ? distortAt(v * distortPeak(sweep), sweep) : DISTORT_IDLE;
+    applyDistort(host.current, content.current, nodes(), filterId, frame, reachPx.current, split * intensity);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, trigger, v, reduced, filterId, split, intensity, size.w, size.h, sweep]);
   React.useEffect(() => {
     if (mode !== "distort" || distortRun === 0 || trigger === "value") return;
     if (reduced) { peakRef.current?.(); return; }
@@ -277,11 +291,11 @@ export function Spectrum({
     let raf = requestAnimationFrame(function step(now) {
       start ||= now;
       const t = Math.min(1, (now - start) / total);
-      if (!peaked && t >= DISTORT_PEAK) { peaked = true; peakRef.current?.(); }
-      applyDistort(el, body, red.current, blue.current, filterId, distortAt(t), reachPx.current, split * intensity);
+      if (!peaked && t >= distortPeak(sweep)) { peaked = true; peakRef.current?.(); }
+      applyDistort(el, body, nodes(), filterId, distortAt(t, sweep), reachPx.current, split * intensity);
       if (t < 1) raf = requestAnimationFrame(step);
     });
-    return () => { cancelAnimationFrame(raf); if (!peaked) peakRef.current?.(); applyDistort(el, body, red.current, blue.current, filterId, DISTORT_IDLE, 0, 0); };
+    return () => { cancelAnimationFrame(raf); if (!peaked) peakRef.current?.(); applyDistort(el, body, nodes(), filterId, DISTORT_IDLE, 0, 0); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [distortRun]);
 
@@ -307,6 +321,7 @@ export function Spectrum({
       data-mode={mode}
       data-shape={mode === "band" ? shape : undefined}
       data-trigger={trigger}
+      data-sweep={mode === "distort" ? sweep : undefined}
       data-lit={css && !run && !waveRing ? String(lit) : undefined}
       data-run={run}
       className={cn("hx-spectrum", className)}
@@ -344,11 +359,14 @@ export function Spectrum({
           <span className="hx-sp-over" aria-hidden>
             <span className="hx-sp-layer hx-sp-melt" />
             <span className="hx-sp-layer hx-sp-clip">
+              <span className="hx-sp-layer hx-sp-tint" />
               <span className="hx-sp-layer hx-sp-wash" />
+              <span className="hx-sp-layer hx-sp-iris" />
               <span className="hx-sp-layer hx-sp-grain" />
+              <span className="hx-sp-layer hx-sp-rim" />
             </span>
-            <span className="hx-sp-layer hx-sp-rim" />
           </span>
+          {keep != null && <div className="hx-sp-keep">{keep}</div>}
           <svg aria-hidden width="0" height="0" style={{ position: "absolute" }}>
             <filter id={filterId} x="-10%" y="-20%" width="120%" height="140%" colorInterpolationFilters="sRGB">
               <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
@@ -357,7 +375,9 @@ export function Spectrum({
               <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b" />
               <feOffset ref={blue} in="b" dx="0" result="bo" />
               <feBlend in="ro" in2="g" mode="screen" result="rg" />
-              <feBlend in="rg" in2="bo" mode="screen" />
+              <feBlend in="rg" in2="bo" mode="screen" result="rgb" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.003 0.045" numOctaves="1" seed="7" result="n" />
+              <feDisplacementMap ref={ripple} in="rgb" in2="n" scale="0" xChannelSelector="R" yChannelSelector="B" />
             </filter>
           </svg>
         </>

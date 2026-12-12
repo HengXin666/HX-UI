@@ -6,7 +6,7 @@ export const meta = {
   scene:
     "把一段提示词复制给 Claude Code, Cursor 或 Codex。点任意一个圆形标志，一圈彩色光波从它的中心向外扩散，扫过的标志被染色，再收回直到消失。",
   inspiredBy: "inspora shader-logo-coloring-tip",
-  budgetKb: 8,
+  budgetKb: 8.5,
   controls: [
     {
       kind: "select",
