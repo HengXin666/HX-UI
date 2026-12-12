@@ -22,7 +22,7 @@
 - DialogContent(showCloseButton?, dismissible?: boolean = true) from "@/components/ui/dialog": dismissible=false 时点遮罩 / Esc 不关, 只能按钮或受控 open 关
 - Sheet + SheetContent(side?: "right"|"left"|"bottom"|"top"); toast.success/error/warning/info/promise from "sonner" (根部放 <Toaster />)
 - Alert(variant?: "default"|"info"|"success"|"warning"|"destructive") + AlertTitle/AlertDescription/AlertAction
-- Progress(value: number|null, size?, tone?): null 为不确定进度; Skeleton (容器加 aria-busy); Spin(variant?, size?, mode?, label?)
+- Progress(value: number|null, size?, tone?): null 为不确定进度; Skeleton (容器加 aria-busy); Spin(variant? 默认 "arc", size?, mode?, label?)
 - DataTable(data, columns, getRowId?, searchable?, pageSize?, selectable?, bulkActions?: (rows, clear) => ReactNode, onRowClick?, density?: "default"|"compact", loading?, empty?) from "@/data"; column meta: {width?: number|string, align?: "left"|"center"|"right", className?, headerClassName?, hideBelow?: "sm"|"md"} applied to th and td (ColumnMeta augmented)
 - AreaTrend / BarCompare (data, x, series: {key,label}[], stacked?, horizontal?) ; Donut(data, center?, centerLabel?) ; Sparkline(values) from "@/data"
 - ComboChart(data, x, bars, lines, stacked?, dualAxis=true, barFormatter?, lineFormatter?) ; RadarCompare(data, axis, series, grid="polygon"|"circle", max?) ; Gauge(value, min=0, max=100, label?, format?, bands?: {to,color}[], variant="arc"|"needle", sweep=240) ; ScatterBubble(groups: {key,label,points:{x,y,z?,name?}[]}[], xLabel, yLabel, zLabel?) from "@/data"

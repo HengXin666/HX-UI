@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { Spin } from "@/components/ui/spin";
 import { DistortionTransition } from "@/effects/distortion-transition";
 import { cn } from "@/lib/utils";
 import { BALANCES, CRYPTO, TRANSFER } from "./copy";
@@ -71,7 +72,7 @@ function Crypto() {
         {sent ? (
           <QButton tone="secondary" size="sm">View</QButton>
         ) : (
-          <span role="status" aria-label="Sending" className="mr-2.5 inline-block size-4 animate-spin rounded-full border-2 border-white/70 border-t-transparent motion-reduce:animate-none" />
+          <Spin size={22} label="Sending" className="mr-1" />
         )}
       </div>
     </DistortionTransition>
