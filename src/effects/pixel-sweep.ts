@@ -58,7 +58,7 @@ export function sweepFront(far: number, ms: number, m: Pick<PixelSweepMode, "lea
   const tau = ms - lead;
   const reach = launched ? r0 + vel * tau + burst * (1 - Math.exp(-tau / 40)) : 0;
   const fogR = Math.min(150, far * 0.35) * (1 - (1 - clamp01(ms / lead)) ** 2);
-  const clearAt = lead + Math.max(150, span * 0.45);
+  const clearAt = lead + Math.max(150, span * 0.55);
   const clear = ms > clearAt ? far * 1.2 * (1 - (1 - clamp01((ms - clearAt) / (span * 0.9 + 350))) ** 2) : -1;
   const a = m.aspect ?? 1;
   const aspect = a + (1 - a) * smooth(10, 110, tau);
@@ -78,7 +78,7 @@ export function sampleSweep(m: PixelSweepMode, g: PixelGrid, f: FieldFrame, out:
   const clearSoft = far * 0.35;
   const residue = 0.03 * (1 - smooth(900, 1200, T));
   const core = 0.7 * (1 - smooth(lead + 150, lead + 450, T));
-  const ringW = (m.ring ?? 2.5) * g.pitch;
+  const ringW = (m.ring ?? 2.5) * g.pitch * 1.6;
   const ringV = 1 - smooth(1100, 2050, T);
   const tick = Math.floor(T / 70), slow = T * 0.0008;
   const random = f.colorBy === "random";
@@ -100,27 +100,35 @@ export function sampleSweep(m: PixelSweepMode, g: PixelGrid, f: FieldFrame, out:
         e = r2 > 0.82 ? 1 : 0;
         b = 0.85;
       } else if (behind >= 0) {
-        const front = Math.exp(-behind / band) * (0.7 + 0.3 * clamp01(behind / (g.pitch * 3))) * (0.35 + 0.65 * smooth(0, 90, T - lead));
+        // the band emerges sparse and soft for the first ~150 ms after launch, then thickens into the dense front
+        const ramp = smooth(30, 140, T - lead);
+        const front = Math.exp(-behind / band) * (0.5 + 0.5 * clamp01(behind / (g.pitch * (3 + 5 * (1 - ramp))))) * (0.18 + 0.82 * ramp);
         const blot = 0.55 + 0.9 * noise3(x / (g.pitch * 6), y / (g.pitch * 6) + T * 0.004, slow);
-        v = Math.max(front * 1.15, trail * blot);
+        v = Math.max(front * 1.15, trail * blot * (0.6 + 0.4 * ramp));
         if (clear > 0 && dist < clear) v = v * smooth(clear - clearSoft, clear, dist) + residue * (hash3(i, tick, 3) < 0.5 ? 1 : 0);
         const side = geo.radial ? Math.abs(x - geo.ox) / (dist || 1) : 0;
         c = 0.22 + 0.78 * clamp01(behind / (far * 0.7)) ** 0.75 + 0.05 * side - 0.04 * blot;
         const cd = (behind - far * 0.12) / (far * 0.05);
-        e = core > 0 ? core * Math.exp(-cd * cd) : 0;
+        e = core > 0 ? core * ramp * Math.exp(-cd * cd) : 0;
         b = Math.max(front, 0.38);
-        if (ringW > 0 && g.sd[i] > -ringW && ringV > 0) {
-          const flick = hash3(i, tick, 5);
-          const clump = 0.45 + 1.1 * noise3(x / (g.pitch * 7), y / (g.pitch * 7), slow * 4);
-          const rv = ringV * clump * Math.sqrt(1 + g.sd[i] / ringW) * (flick < 0.3 ? 0.15 : 0.6 + 0.4 * flick);
-          if (rv > v * 0.8) {
-            const ang = Math.atan2(y - g.h / 2, x - g.w / 2) / (2 * Math.PI) + 0.5 + T * 0.00035;
-            const tri = ang - Math.floor(ang);
-            c = tri < 0.5 ? tri * 2 : 2 - tri * 2;
-            b = 0.85;
-            e = 0;
+        if (ringW > 0 && ringV > 0) {
+          // the perimeter runs through the whole palette clockwise from the top left; wide soft clouds linger where the front ended, the fringe colour most
+          const ang = Math.atan2(y - g.h / 2, x - g.w / 2) / (2 * Math.PI) + 0.375 + T * 0.00008;
+          const hue = ang - Math.floor(ang);
+          const cloud = clamp01(1.6 * noise3(x / (g.pitch * 22), y / (g.pitch * 22), 3.7) - 0.55) * (1 - smooth(0.08, 0.3, Math.min(hue, 1 - hue)) * 0.75);
+          const reachW = ringW * (1 + 1.2 * cloud) + g.pitch * 9 * cloud * cloud;
+          if (g.sd[i] > -reachW) {
+            const flick = hash3(i, tick, 5);
+            const clump = 0.55 + 0.9 * noise3(x / (g.pitch * 7), y / (g.pitch * 7), slow * 4);
+            const depth = 1 + g.sd[i] / reachW;
+            const rv = ringV * clump * depth ** 0.8 * (flick < 0.25 ? 0.1 : 0.55 + 0.45 * flick) * (0.75 + 0.25 * cloud);
+            if (rv > v * 0.8) {
+              c = clamp01(hue + 0.06 * (r1 - 0.5));
+              b = 0.5 + 0.3 * depth;
+              e = 0;
+            }
+            v = Math.max(v, rv);
           }
-          v = Math.max(v, rv);
         }
       }
     }

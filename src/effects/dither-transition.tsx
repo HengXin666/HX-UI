@@ -7,7 +7,7 @@ import { resolveColors } from "@/backgrounds/use-frame-loop";
 import { PixelField } from "./pixel-field";
 import { bayer } from "./pixel-field-engine";
 import { SWEEP_MS, sweepFar, sweepFront } from "./pixel-sweep";
-import { DITHER_PALETTES, controlAt, glitchAt, glitchParams, liftAt, type DitherPaletteName } from "./dither-transition-core";
+import { DITHER_PALETTES, controlAt, ghostMatrix, glitchAt, glitchParams, liftAt, type DitherPaletteName } from "./dither-transition-core";
 
 export interface DitherTransitionProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
   /** Identity of the content; changing it sweeps a dither wave across and swaps the content behind the front */
@@ -61,8 +61,7 @@ function surfaceColor(el: HTMLElement | null): string {
 }
 
 function GlitchFilter({ id }: { id: string }) {
-  // each copy keeps its own channel and a little of the others, so overlaps stay near white and only the edges split
-  const only = (ch: number) => [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((c) => (c > 2 || c !== r ? 0 : r === ch ? 1 : 0.28)).join(" ")).join(" ") + " 0 0 0 1 0";
+  // a clean main copy and two faint, nearly grey ghosts; the frame loop sets their gain and tint
   return (
     <filter id={id} x="-6%" y="-12%" width="112%" height="124%" colorInterpolationFilters="sRGB">
       <feGaussianBlur in="SourceGraphic" stdDeviation="0" result="s" />
@@ -70,7 +69,7 @@ function GlitchFilter({ id }: { id: string }) {
       <feDisplacementMap in="s" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" result="w" />
       {[0, 1, 2].map((ch) => (
         <React.Fragment key={ch}>
-          <feColorMatrix in="w" type="matrix" values={only(ch)} result={`c${ch}`} />
+          <feColorMatrix in="w" type="matrix" values={ghostMatrix(ch, 1, 0)} result={`c${ch}`} />
           <feOffset in={`c${ch}`} dx="0" dy="0" result={`o${ch}`} />
         </React.Fragment>
       ))}
@@ -89,6 +88,7 @@ export function DitherTransition({
   const root = React.useRef<HTMLDivElement>(null);
   const fromLayer = React.useRef<HTMLDivElement>(null);
   const toLayer = React.useRef<HTMLDivElement>(null);
+  const cleanLayer = React.useRef<HTMLDivElement>(null);
   const cover = React.useRef<HTMLCanvasElement>(null);
   const uid = `hx-dt-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const committed = React.useRef(children);
@@ -158,13 +158,21 @@ export function DitherTransition({
 
     const fill = resolveColors(el, [surfaceColor(el)])[0];
     let next: [number, number, number] | null = null;
+    // the next control resolves clean as soon as the front passes: hidden in the glitching layer, shown alone from an unfiltered copy
+    let held = null as HTMLElement | null, shown = null as HTMLElement | null;
     if (control && toEl) {
-      let best: Element | null = null, bd = Infinity;
-      toEl.querySelectorAll(CONTROL).forEach((c) => {
-        const r = rectIn(c, el), d = Math.hypot(r.x + r.w / 2 - control!.x - control!.w / 2, r.y + r.h / 2 - control!.y - control!.h / 2);
-        if (d < bd) { bd = d; best = c; }
-      });
-      if (best) next = resolveColors(el, [surfaceColor(best)])[0];
+      const list = Array.from(toEl.querySelectorAll<HTMLElement>(CONTROL));
+      let bi = -1, bd = Infinity;
+      for (let i = 0; i < list.length; i++) {
+        const r = rectIn(list[i], el), d = Math.hypot(r.x + r.w / 2 - control.x - control.w / 2, r.y + r.h / 2 - control.y - control.h / 2);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      const best = bi >= 0 ? list[bi] : null;
+      if (best) {
+        next = resolveColors(el, [surfaceColor(best)])[0];
+        const twin = cleanLayer.current?.querySelectorAll<HTMLElement>(CONTROL)[bi];
+        if (twin && glitch > 0) { held = best; shown = twin; held.style.visibility = "hidden"; shown.style.visibility = "visible"; }
+      }
     }
     const rgb = (c: [number, number, number]) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -217,12 +225,16 @@ export function DitherTransition({
     const setGlitch = (n: HTMLElement | null, f: SVGFilterElement | null | undefined, k: number, seed: number) => {
       if (!n) return;
       if (k <= 0.01 || !f) { n.style.filter = ""; return; }
-      const p = glitchParams(k, !radial && Math.abs(ux) > 0.7);
+      const p = glitchParams(k, !radial && Math.abs(ux) > 0.7, n === toEl);
       const prim = f.children;
       prim[0].setAttribute("stdDeviation", String(p.blur));
       prim[1].setAttribute("seed", String(seed));
       prim[2].setAttribute("scale", String(p.warp));
-      [p.r, p.g, p.b].forEach(([dx, dy], i) => { prim[4 + i * 2].setAttribute("dx", String(dx)); prim[4 + i * 2].setAttribute("dy", String(dy)); });
+      [p.r, p.g, p.b].forEach(([dx, dy], i) => {
+        prim[3 + i * 2].setAttribute("values", i === 1 ? ghostMatrix(1, 1, 0) : ghostMatrix(i, p.ghost, p.tint));
+        prim[4 + i * 2].setAttribute("dx", String(dx));
+        prim[4 + i * 2].setAttribute("dy", String(dy));
+      });
       n.style.filter = `url(#${f.id})`;
     };
 
@@ -237,8 +249,7 @@ export function DitherTransition({
       const reveal = launched ? Math.max(Math.min(edge, 50), edge - far * 0.75, clear - far * 0.2) : -40;
       mask(fromEl, fo, edge, true, k);
       mask(cv, [area?.x ?? 0, area?.y ?? 0], edge, true, k);
-      if (toEl) toEl.style.opacity = launched ? "" : "0";
-      mask(toEl, to, reveal, false, k);
+      for (const n of [toEl, shown && cleanLayer.current]) if (n) { n.style.opacity = launched ? "" : "0"; mask(n, to, reveal, false, k); }
       const g = glitchAt(ms), seed = 1 + Math.floor(ms / 120);
       setGlitch(fromEl, filters[0], g.from * glitch, seed);
       setGlitch(toEl, filters[1], g.to * glitch * (launched ? 1 : 0), seed + 7);
@@ -247,6 +258,7 @@ export function DitherTransition({
       if (ms < total) raf = requestAnimationFrame(frame);
       else {
         for (const n of [toEl]) if (n) { n.style.maskImage = ""; n.style.removeProperty("-webkit-mask-image"); n.style.filter = ""; n.style.opacity = ""; }
+        if (held) held.style.visibility = "";
         el.style.transform = "";
         setRun(null);
         onDoneRef.current?.();
@@ -257,6 +269,7 @@ export function DitherTransition({
     return () => {
       cancelAnimationFrame(raf);
       if (toEl) { toEl.style.maskImage = ""; toEl.style.removeProperty("-webkit-mask-image"); toEl.style.filter = ""; toEl.style.opacity = ""; }
+      if (held) held.style.visibility = "";
       el.style.transform = "";
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -275,6 +288,11 @@ export function DitherTransition({
       {...rest}
     >
       <div ref={toLayer} data-filter={`${uid}-to`} className={layer}>{children}</div>
+      {run?.control && glitch > 0 && (
+        <div ref={cleanLayer} className={cn(layer, "pointer-events-none invisible")} aria-hidden inert>
+          {children}
+        </div>
+      )}
       {run && (
         <div ref={fromLayer} data-filter={`${uid}-from`} className={cn(layer, "pointer-events-none")} aria-hidden inert>
           {run.from}

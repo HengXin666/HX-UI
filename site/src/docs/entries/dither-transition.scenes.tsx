@@ -106,18 +106,37 @@ export function DeployCard({ t }: { t: Tuning }) {
 }
 
 const PEOPLE = [
-  { n: "M", c: "oklch(0.62 0.09 40)" },
-  { n: "L", c: "oklch(0.55 0.05 250)" },
-  { n: "A", c: "oklch(0.7 0.08 85)" },
-  { n: "K", c: "oklch(0.45 0.06 30)" },
+  { name: "Mia", bg: "#4d5560", skin: "#c99272", hair: "#2a1a12", top: "#1f2630", long: true },
+  { name: "Leo", bg: "#6b6862", skin: "#d6a888", hair: "#7a7570", top: "#3d4950", long: false },
+  { name: "Ana", bg: "#5e5a52", skin: "#e0b593", hair: "#a8834f", top: "#5a4a3c", long: true },
+  { name: "Kai", bg: "#3f454d", skin: "#8a5a3e", hair: "#15100c", top: "#cfcac2", long: false },
 ];
+
+/** A small painted portrait: soft backdrop, shoulders, shaded face and hair */
+function Portrait({ p }: { p: (typeof PEOPLE)[number] }) {
+  const id = `dt-face-${p.name}`;
+  return (
+    <svg viewBox="0 0 36 36" className="size-full" role="img" aria-label={p.name}>
+      <defs>
+        <radialGradient id={`${id}-bg`} cx="40%" cy="30%" r="80%"><stop offset="0" stopColor={p.bg} stopOpacity="0.95" /><stop offset="1" stopColor={p.bg} stopOpacity="0.55" /></radialGradient>
+        <radialGradient id={`${id}-skin`} cx="42%" cy="38%" r="65%"><stop offset="0" stopColor={p.skin} /><stop offset="1" stopColor={p.skin} stopOpacity="0.8" /></radialGradient>
+      </defs>
+      <rect width="36" height="36" fill={`url(#${id}-bg)`} />
+      {p.long && <path d="M8.5 31 C7 20 9 8 18 7.5 C27 8 29 20 27.5 31 Z" fill={p.hair} />}
+      <path d="M3 36 C4 28.5 10 26 18 26 C26 26 32 28.5 33 36 Z" fill={p.top} />
+      <rect x="15" y="21" width="6" height="6" rx="2" fill={p.skin} opacity="0.85" />
+      <ellipse cx="18" cy="16.8" rx="7.4" ry="8.6" fill={`url(#${id}-skin)`} />
+      <path d={p.long ? "M11.2 15.5 C11 9.5 14.5 8 18 8 C22.5 8 25.5 10.5 24.8 15.8 C22 12.5 16 12.6 11.2 15.5 Z" : "M11.3 14.5 C11 9.6 14.6 8.2 18.2 8.3 C22.4 8.4 25.2 10.2 24.7 14.4 C22.5 11.8 15 11.6 11.3 14.5 Z"} fill={p.hair} />
+    </svg>
+  );
+}
 
 function Faces({ count }: { count: number }) {
   return (
     <div className="flex shrink-0 -space-x-[11px]">
       {PEOPLE.slice(0, count).map((p) => (
-        <span key={p.n} className="grid size-[36px] place-items-center rounded-full text-[13px] font-semibold text-white ring-[2.5px] ring-[#181818]" style={{ background: `radial-gradient(circle at 35% 30%, color-mix(in oklch, ${p.c} 70%, white), ${p.c} 60%, color-mix(in oklch, ${p.c} 60%, black))` }}>
-          {p.n}
+        <span key={p.name} className="size-[36px] overflow-hidden rounded-full ring-[2.5px] ring-[#181818]">
+          <Portrait p={p} />
         </span>
       ))}
     </div>

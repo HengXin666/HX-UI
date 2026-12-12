@@ -24,7 +24,7 @@ const smooth = (a: number, b: number, t: number) => {
 
 /** Glitch strength of the outgoing and incoming content at `ms` after the press, 0-1 */
 export function glitchAt(ms: number): { from: number; to: number } {
-  return { from: smooth(40, 220, ms), to: 1 - smooth(820, 1450, ms) };
+  return { from: smooth(40, 220, ms), to: 1 - smooth(800, 1350, ms) };
 }
 
 /** How far the pressed control has dithered away: `hide` covers it with the surface colour, `show` paints the next control's colour */
@@ -37,9 +37,23 @@ export function liftAt(ms: number): number {
   return smooth(0, 160, ms) * (1 - smooth(900, 2100, ms));
 }
 
-/** RGB split, warp and blur for a glitch strength, px; the split runs vertical, or along the row when `across` */
-export function glitchParams(k: number, across = false) {
-  const r = [-2 * k, 9 * k], g = [0.8 * k, 1.5 * k], b = [2 * k, -7.5 * k];
+/** Channel split, warp, blur and ghost tint for a glitch strength, px; the split runs vertical, or along the row when `across`. The outgoing content doubles into a faint, nearly grey ghost; the incoming content arrives greyer and softer */
+export function glitchParams(k: number, across = false, incoming = false) {
+  const r = [-1 * k, 6 * k], g = [0.4 * k, 0.6 * k], b = [1 * k, -5 * k];
   const flip = (v: number[]) => (across ? [v[1] * 1.3, v[0]] : v);
-  return { r: flip(r), g: flip(g), b: flip(b), warp: 18 * k, blur: 0.55 * k };
+  return {
+    r: flip(r), g: flip(g), b: flip(b),
+    warp: (incoming ? 10 : 12) * k,
+    blur: (incoming ? 0.9 : 0.55) * k,
+    /** brightness of the two ghost copies against the main copy */
+    ghost: incoming ? 0.6 : 0.8,
+    /** how much colour the ghosts keep, 0 grey, 1 a single channel */
+    tint: incoming ? 0.15 : 0.3,
+  };
+}
+
+/** feColorMatrix values for a copy that keeps channel `ch` at `gain` and the others at gain * (1 - tint); main copies use gain 1, tint 0 */
+export function ghostMatrix(ch: number, gain: number, tint: number): string {
+  const rows = [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((c) => (c > 2 ? 0 : c !== r ? 0 : r === ch ? gain : gain * (1 - tint))).join(" "));
+  return rows.join(" ") + " 0 0 0 1 0";
 }
