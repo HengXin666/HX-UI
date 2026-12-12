@@ -150,44 +150,130 @@
   display: block;
 }
 
-/* distort: JS writes --hx-sp-r (wavefront), --hx-sp-blur, --hx-sp-wash, --hx-sp-glow (0..1) and the RGB split filter on the content */
+/* distort: Spectrum sets --hx-sp-band, --hx-sp-iris, --hx-sp-inner, --hx-sp-rimc, --hx-sp-lin from the palette; JS writes --hx-sp-r (melt dome), --hx-sp-lead / --hx-sp-tail / --hx-sp-swap (wipe front), --hx-sp-blur, --hx-sp-wash, --hx-sp-tint, --hx-sp-glow (0..1) and the RGB split filter on the content */
 .hx-sp-content {
   position: relative;
   border-radius: inherit;
 }
-.hx-spectrum[data-mode="distort"] { --hx-sp-blur: 0; --hx-sp-wash: 0; --hx-sp-glow: 0; }
+.hx-sp-keep { position: relative; z-index: 2; }
+.hx-spectrum[data-mode="distort"] {
+  --hx-sp-blur: 0;
+  --hx-sp-wash: 0;
+  --hx-sp-tint: 0;
+  --hx-sp-glow: 0;
+  --hx-sp-lead: -20%;
+  --hx-sp-tail: -20%;
+  --hx-sp-swap: -20%;
+  /* how deep the afterglow soaks in from the rim */
+  --hx-sp-rim-depth: calc(var(--hx-sp-width) * 7);
+  /* melt: everything inside the dome is frosted, a little past the core */
+  --hx-sp-inside: radial-gradient(circle at var(--hx-sp-origin), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.7), transparent calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.1));
+  /* the band of light: a soft ring that peaks just inside the core */
+  --hx-sp-ring-mask: radial-gradient(circle at var(--hx-sp-origin), transparent calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.8), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.45), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.2), transparent calc(var(--hx-sp-r) + var(--hx-sp-thick) * 0.12));
+  --hx-sp-grain-mask: radial-gradient(circle at var(--hx-sp-origin), transparent calc(var(--hx-sp-r) - var(--hx-sp-thick) * 2.6), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 1.3), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.3), transparent calc(var(--hx-sp-r) + var(--hx-sp-thick) * 0.2));
+  --hx-sp-rim-mask: linear-gradient(#000 0 0);
+}
+/* wipe: a frosted strip between the tail and the lead, the light riding its leading edge, the afterglow on the rim it has just crossed */
+.hx-spectrum[data-sweep="wipe"] {
+  --hx-sp-rim-depth: calc(var(--hx-sp-width) * 4);
+  --hx-sp-inside: linear-gradient(90deg, transparent calc(var(--hx-sp-tail) - 12%), #000 var(--hx-sp-tail), #000 calc(var(--hx-sp-lead) - 3%), transparent calc(var(--hx-sp-lead) + 7%));
+  --hx-sp-ring-mask: linear-gradient(90deg, transparent calc(var(--hx-sp-lead) - 26%), #000 calc(var(--hx-sp-lead) - 7%), transparent calc(var(--hx-sp-lead) + 5%));
+  --hx-sp-grain-mask: linear-gradient(90deg, transparent calc(var(--hx-sp-tail) - 6%), #000 var(--hx-sp-tail), #000 var(--hx-sp-lead), transparent calc(var(--hx-sp-lead) + 4%));
+  --hx-sp-rim-mask: linear-gradient(90deg, transparent calc(var(--hx-sp-tail) - 40%), #000 calc(var(--hx-sp-tail) - 12%), #000 var(--hx-sp-lead), transparent calc(var(--hx-sp-lead) + 10%));
+  /* DistortionTransition: the new state where the front has passed, the old one ahead of it */
+  --hx-sp-behind: linear-gradient(90deg, #000 calc(var(--hx-sp-swap) - 4%), transparent calc(var(--hx-sp-swap) + 4%));
+  --hx-sp-ahead: linear-gradient(90deg, transparent calc(var(--hx-sp-swap) - 4%), #000 calc(var(--hx-sp-swap) + 4%));
+}
 /* an opacity transition or z-index on the group would make it the backdrop root and hide the content from the blur */
 .hx-spectrum[data-mode="distort"] > .hx-sp-over { z-index: auto; transition: none; }
 .hx-sp-melt {
   -webkit-backdrop-filter: blur(calc(var(--hx-sp-blur) * var(--hx-sp-spread) * var(--hx-sp-k)));
   backdrop-filter: blur(calc(var(--hx-sp-blur) * var(--hx-sp-spread) * var(--hx-sp-k)));
-  mask: radial-gradient(circle at var(--hx-sp-origin), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.5), transparent var(--hx-sp-r));
+  mask: var(--hx-sp-inside);
 }
+.hx-sp-tint {
+  background: conic-gradient(from 180deg at var(--hx-sp-origin), var(--hx-sp-inner));
+  mask: var(--hx-sp-inside);
+  opacity: calc(var(--hx-sp-tint) * min(1, var(--hx-sp-k)) * 0.08);
+}
+/* the band: a cool inner half, a near white core, a warm outer half, each a soft ring hued by angle */
 .hx-sp-wash {
-  background: radial-gradient(circle at var(--hx-sp-origin), var(--hx-sp-ring));
-  filter: blur(calc(var(--hx-sp-spread) * 0.9));
-  opacity: calc(var(--hx-sp-wash) * min(1, var(--hx-sp-k)) * 0.6);
+  filter: blur(calc(var(--hx-sp-thick) * 0.08));
+  opacity: calc(var(--hx-sp-wash) * min(1, var(--hx-sp-k)));
 }
-.hx-sp-wash:is(.dark *) { mix-blend-mode: screen; opacity: calc(var(--hx-sp-wash) * min(1, var(--hx-sp-k)) * 0.72); }
+.hx-sp-wash::before,
+.hx-sp-wash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.hx-sp-wash::before {
+  background: conic-gradient(from 180deg at var(--hx-sp-origin), var(--hx-sp-inner));
+  mask: radial-gradient(circle at var(--hx-sp-origin), transparent calc(var(--hx-sp-r) - var(--hx-sp-thick) * 1.3), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.72), transparent calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.35));
+  opacity: 0.75;
+}
+.hx-sp-wash::after {
+  background: radial-gradient(circle at var(--hx-sp-origin), var(--hx-sp-band));
+  opacity: 0.55;
+}
+.hx-sp-iris {
+  background: conic-gradient(from 180deg at var(--hx-sp-origin), var(--hx-sp-iris));
+  mask: var(--hx-sp-ring-mask);
+  filter: blur(calc(var(--hx-sp-thick) * 0.08));
+  opacity: calc(var(--hx-sp-wash) * min(1, var(--hx-sp-k)));
+}
+.hx-spectrum[data-sweep="wipe"] :is(.hx-sp-tint, .hx-sp-iris) { background: linear-gradient(var(--hx-sp-lin)); }
+.hx-spectrum[data-sweep="wipe"] .hx-sp-wash { display: none; }
+.hx-spectrum[data-sweep="wipe"] .hx-sp-tint { opacity: calc(var(--hx-sp-tint) * min(1, var(--hx-sp-k)) * 0.12); }
+.hx-spectrum[data-sweep="wipe"] .hx-sp-grain { opacity: calc(var(--hx-sp-wash) * var(--hx-sp-k) * 0.3); }
+.hx-spectrum[data-sweep="wipe"] .hx-sp-iris { filter: none; opacity: calc(var(--hx-sp-wash) * min(1, var(--hx-sp-k)) * 0.22); }
 .hx-sp-grain {
-  background-image: radial-gradient(circle, var(--hx-sp-core) 0 0.7px, transparent 1.3px), radial-gradient(circle, var(--hx-sp-core) 0 0.5px, transparent 1.1px);
-  background-size: 37px 41px, 53px 29px;
-  background-position: 0 0, 17px 11px;
-  mask: radial-gradient(circle at var(--hx-sp-origin), #000 calc(var(--hx-sp-r) - var(--hx-sp-thick) * 0.4), transparent var(--hx-sp-r));
-  mix-blend-mode: screen;
-  opacity: calc(var(--hx-sp-blur) * var(--hx-sp-k) * 0.5);
+  background-image: radial-gradient(circle, var(--hx-sp-core) 0 0.7px, transparent 1.3px), radial-gradient(circle, var(--hx-sp-core) 0 0.5px, transparent 1.1px), radial-gradient(circle, var(--hx-sp-core) 0 0.4px, transparent 0.9px);
+  background-size: 37px 41px, 53px 29px, 23px 61px;
+  background-position: 0 0, 17px 11px, 9px 31px;
+  mask: var(--hx-sp-grain-mask);
+  opacity: calc(max(var(--hx-sp-wash), var(--hx-sp-tint) * 0.3) * var(--hx-sp-k) * 0.45);
 }
 .hx-spectrum[data-mode="distort"] .hx-sp-clip { overflow: hidden; }
+/* afterglow: a palette ring on the edge, blurred so it soaks in from the rim and stays brightest at the edge */
 .hx-spectrum[data-mode="distort"] .hx-sp-rim {
-  padding: calc(var(--hx-sp-width) * 1.5);
-  background: conic-gradient(from 200deg, var(--hx-sp-conic));
+  padding: 0;
+  background: none;
+  mask: var(--hx-sp-rim-mask);
+  filter: blur(calc(var(--hx-sp-rim-depth) * 0.7));
   opacity: calc(var(--hx-sp-glow) * var(--hx-sp-k));
-  filter: blur(1.2px);
+}
+.hx-spectrum[data-mode="distort"] .hx-sp-rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: calc(var(--hx-sp-rim-depth) * 1.1);
+  background: conic-gradient(from 180deg, var(--hx-sp-rimc));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* a thin bright line on the edge itself, over the soft glow */
+.hx-spectrum[data-mode="distort"] .hx-sp-clip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: calc(var(--hx-sp-width) * 0.75);
+  background: conic-gradient(from 180deg, var(--hx-sp-rimc));
+  mask: var(--hx-sp-rim-mask), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: intersect, exclude;
+  opacity: calc(var(--hx-sp-glow) * var(--hx-sp-k));
+  pointer-events: none;
 }
 .hx-spectrum[data-mode="distort"] .hx-sp-halo {
-  background: conic-gradient(from 200deg, var(--hx-sp-conic));
-  opacity: calc(var(--hx-sp-glow) * var(--hx-sp-k) * 0.6);
+  inset: 0;
+  background: conic-gradient(from 180deg, var(--hx-sp-rimc));
+  mask: var(--hx-sp-rim-mask);
+  filter: blur(calc(var(--hx-sp-width) * 4));
+  opacity: calc(var(--hx-sp-glow) * var(--hx-sp-k) * 0.5);
 }
+:is(.hx-sp-tint, .hx-sp-wash, .hx-sp-iris, .hx-sp-grain, .hx-sp-rim):is(.dark *),
+.hx-spectrum[data-mode="distort"] .hx-sp-clip:is(.dark *)::after { mix-blend-mode: screen; }
 
 @media (prefers-reduced-motion: reduce) {
   .hx-spectrum[data-mode="edge"] { animation: none; --hx-sp-len: 48deg; }
