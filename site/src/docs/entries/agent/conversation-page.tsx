@@ -53,6 +53,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { APPROVAL_CALL, APPROVAL_HOLD, sessionScript } from "./session-script";
 import { useReplay } from "./use-replay";
+import { useVoiceScript } from "./use-voice-script";
 
 const FENCES = { ...mermaidFences, ...mathFences };
 
@@ -541,6 +542,8 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
   const lastAsk = React.useMemo(() => [...threadMessages(messages, agents)].reverse().find((m) => m.role === "user")?.id, [messages, agents]);
   // 用户消息操作条里的 "引用" (MessageList.userActions 的示例): 把原文引用进输入框
   const [draft, setDraft] = React.useState("");
+  /* 语音: 框空着时右下是语音键, 按下聆听 (底边点阵随音量起伏), 说完思考片刻后发出 */
+  const voice = useVoiceScript(setDraft, onSend);
   const quote = React.useCallback(
     (m: AgentMessage) => (
       <IconButton label="引用" title="引用到输入框" onClick={() => setDraft((d) => `> ${textOfParts(m.parts).replace(/\n/g, "\n> ")}\n\n${d}`)}>
@@ -568,6 +571,7 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
               busy={busy}
               onStop={onStop}
               onSubmit={(text) => onSend(text)}
+              voice={voice}
               commands={COMMANDS}
               mentions={(q) => FILES.filter((f) => f.includes(q)).map((f) => ({ value: f, icon: <FileCode2 /> }))}
               collapsible={narrow}
