@@ -30,7 +30,9 @@ function FullPage({ load, title, back }: { load: () => Promise<{ default: React.
 export function App() {
   const hash = useHash();
   const parsed = React.useMemo(() => parse(hash), [hash]);
-  React.useEffect(() => { window.scrollTo(0, 0); }, [hash]);
+  // 查询串只换视图参数 (如落地页的 style), 不回到顶部
+  const path = hash.split("?")[0];
+  React.useEffect(() => { window.scrollTo(0, 0); }, [path]);
 
   // 旧链接 #/c/<slug>: 换成所属分区的新地址; 旧分区 #/agent/*: 换成 #/ui/*
   React.useEffect(() => {

@@ -25,7 +25,7 @@ const MOVED: Record<string, string> = { orchestra: "conversation" };
 
 /** 旧链接 #/c/<slug> 由 app 按清单找到所属分区; 旧分区 #/agent/* 换成 #/ui/* */
 export function parse(hash: string): Route | LegacyRoute {
-  const h = hash.replace(/^#\/?/, "");
+  const h = hash.replace(/^#\/?/, "").split("?")[0];
   const [a, b, c] = h.split("/");
   // 旧的「更多基础件」页已拆完, 地址回到 UI 组件总览
   if (a === "foundation" || (a === "ui" && b === "foundation")) return { name: "section", section: "ui" };
