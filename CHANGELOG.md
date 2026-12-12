@@ -4,6 +4,40 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.18.0
+
+inspora 收藏特效的 1:1 还原 (#107): 两个共享光效原语 `Spectrum` 与 `PixelField`, 以及建在它们上面的组件, 按钮, 状态过渡与交互件; 都按原视频逐帧对齐, 适配桌面, 平板, 手机, 并比原作多出可调参数.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.18.0/hx-ui-2.18.0.tgz
+```
+
+### 新增
+
+- `Spectrum` (`@hx/ui/effects/spectrum`, `@hx/ui/effects` 与根入口也导出): 彩虹光原语, `mode` 为 `edge` (边缘灯丝), `band` (`shape="ring"` 扩散光波 / `shape="dots"` 底边点阵), `distort` (RGB 分离 + 光波过渡); `trigger`, `palette`, `speed`, `intensity`, `spread`, `origin`, `ink`, `density`, `split` 等; 令牌 `--spectrum-1..7`, 覆盖 `--hx-spectrum-*` (#123)
+- `PixelField` (`@hx/ui/effects`, 根入口也导出): 有序抖动像素场, `wave` / `field` / `glyph` / `sweep` 四种模式, 调色板 `--hx-pixel-1..8`, `play()` 句柄; `CHECK_GLYPH` (#125, #131)
+- `ThemeToggle` (`@hx/ui/ui/theme-toggle`): 像素日月与轮廓光的明暗切换, 可拖动, 受控 / 跟随站点主题; `SUN_GLYPH`, `MOON_GLYPH`, `glyphFromRows` (`@hx/ui/effects`); `useOptionalTheme()` (#121, #127)
+- `HoldButton` (`@hx/ui/interactions`): 长按确认的点阵进度按钮; `ConfirmDialog` 新增 `hold` 与 `doneLabel` (#120)
+- `SignaturePad`, `SignatureSheet`, `SignaturePreview` (`@hx/ui/ui/signature-*`): 手写 / 键入签名, 撤销与清除, 导出 SVG / PNG, 签名落到文档签名位 (#124)
+- `LogoCopyButton` (`@hx/ui/interactions`): 点任一标志, 一圈光波从它扩散染色再收回 (#126)
+- `DistortionTransition` (`@hx/ui/effects`, 根入口也导出): 光波盖住旧状态时换成新状态, `footer` 保持控件清晰; `Spectrum mode="distort"` 新增 `sweep` (`melt` / `wipe`) 与 `keep` (#128)
+- `PromptInput` 新增 `voice`: 框空时发送键变语音键, 按下一分为二 (麦克风 + 停止), 底边点阵随麦克风电平起伏; `VoiceWave`, `VoiceButton`, `useMicLevel`, `useAudioLevel` (`@hx/ui/agent`), 令牌 `--hx-voice-1..7`; `Spectrum` 点阵新增 `scan`, `exit` (#129)
+- `AiButton`, `AiSparkle` (`@hx/ui/ui/ai-button`): 按原视频测量的彩虹边缘光按钮 (#130)
+- `DitherTransition` (`@hx/ui/effects`, 根入口也导出): 抖动像素波的状态切换, `DITHER_PALETTES` (prism / ember / tide), `--hx-dither-1..8` (#131)
+- `EffortSlider` (`@hx/ui/interactions`): 银河大脑思考力度滑块, 顶档变星空; 与 `@hx/ui/agent` 里的同名 `EffortSlider` 是两个组件 (#132)
+- `StorageScan` (`@hx/ui/interactions`): 磁盘占用扫描与清理卡片 (#133)
+- 文档站新增: 光谱, 像素场, 明暗切换, 长按确认, 签名, 标志复制, 扭曲过渡, 语音, AI 按钮, 抖动波切换, 思考力度, 存储扫描
+
+### 变更
+
+- `Spectrum` 的点阵与边缘绘制器改为首次用到时 `import()` 懒加载; 体积预算脚本不再计入 `import()` 拆出的懒加载块 (#129, #130)
+
+### 修复
+
+- `resolveColors` 取色探针关闭过渡: 减弱动效时全局 0.01ms 过渡让每次都读到第一个颜色, `PixelField` 等画布效果只剩一种颜色 (#132, #133)
+
 ## 2.17.0
 
 一批下游 (HX-AIOA, HX-CF-Drive) 请求的组件与修复: 步骤条, 终端, 树选择, 命令式确认, 文件夹树拖放与右键, Agent 客户端图标, 模型选择第二版, 上下文页重做, 以及统一的 "工作中" 光效.
