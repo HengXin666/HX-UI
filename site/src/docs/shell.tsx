@@ -2,7 +2,7 @@ import * as React from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { useTheme } from "@/hooks/use-theme";
-import { THEME_ACCENTS, type ThemeAccent } from "@/hooks/theme-script";
+import { THEME_ACCENTS, THEME_SKINS, type ThemeAccent, type ThemeSkin } from "@/hooks/theme-script";
 import { ease, spring } from "@/motion/presets";
 import { Sidebar } from "./sidebar";
 import { SECTIONS } from "./sections";
@@ -35,25 +35,24 @@ function ThemeSwitch() {
   );
 }
 
-const SKIN_LABEL: Record<ThemeAccent, string> = { indigo: "靛蓝", emerald: "翠绿", rose: "玫红", amber: "琥珀", zinc: "锌灰", ink: "墨" };
+const ACCENT_LABEL: Record<ThemeAccent, string> = { indigo: "靛蓝", emerald: "翠绿", rose: "玫红", amber: "琥珀", zinc: "锌灰", ink: "墨" };
+const SKIN_LABEL: Record<ThemeSkin, string> = { default: "默认", quiet: "Quiet" };
+const SELECT = "h-9 rounded-lg border bg-background px-2 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground";
 
 /*
- * 顶栏的皮肤切换, 让每个皮肤 (含连中性色一起换的 ink) 在文档站上都能直接看到.
+ * 顶栏的强调色与皮肤切换, 两条轴正交: 每个强调色 (含连中性色一起换的 ink) 都能配默认或 quiet 皮肤.
  */
-function SkinSwitch() {
-  const { accent, setAccent } = useTheme();
+function ThemeSelects() {
+  const { accent, setAccent, skin, setSkin } = useTheme();
   return (
-    <select
-      aria-label="皮肤"
-      title="皮肤"
-      value={accent}
-      onChange={(e) => setAccent(e.target.value as ThemeAccent)}
-      className="h-9 rounded-lg border bg-background px-2 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
-    >
-      {THEME_ACCENTS.map((a) => (
-        <option key={a} value={a}>{SKIN_LABEL[a]}</option>
-      ))}
-    </select>
+    <>
+      <select aria-label="强调色" title="强调色" value={accent} onChange={(e) => setAccent(e.target.value as ThemeAccent)} className={SELECT}>
+        {THEME_ACCENTS.map((a) => <option key={a} value={a}>{ACCENT_LABEL[a]}</option>)}
+      </select>
+      <select aria-label="皮肤" title="皮肤" value={skin} onChange={(e) => setSkin(e.target.value as ThemeSkin)} className={SELECT}>
+        {THEME_SKINS.map((s) => <option key={s} value={s}>{SKIN_LABEL[s]}</option>)}
+      </select>
+    </>
   );
 }
 
@@ -104,7 +103,7 @@ export function Shell({ route, children }: { route: Route; children: React.React
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <span className="hidden font-mono text-xs text-muted-foreground sm:inline">React 19 · Tailwind v4 · Motion</span>
-          <SkinSwitch />
+          <ThemeSelects />
           <ThemeSwitch />
         </div>
       </header>

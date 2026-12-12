@@ -21,7 +21,7 @@ import { Button } from "@hx/ui/ui/button";
 | | 1.x (0.18, 已存档) | 2.x (当前) |
 |---|---|---|
 | 技术栈 | 自写原语 + open-vetta 视觉 | shadcn/ui 源码 + radix-ui, Tailwind v4, Motion, Recharts |
-| 主题 | GitHub 风格单一配色 | OKLCH 令牌, 亮 / 暗 / 跟随系统, 5 种强调色 |
+| 主题 | GitHub 风格单一配色 | OKLCH 令牌, 亮 / 暗 / 跟随系统, 5 种强调色, default / quiet 两套皮肤 |
 | 组件 | 基础件 + 少量图表 | 基础件, 2D / 3D 图表, 表格, 蓝图节点编辑器, Agent 会话界面, 视觉特效 |
 | 引入 | 根入口一次拉入全部 | 一个组件一个入口 (`@hx/ui/ui/<name>`), 拓展包按需引 |
 | 动效 | 零散 | 只动 transform / opacity, 统一弹簧档位, 尊重减弱动效 |

@@ -6,7 +6,7 @@
  */
 export { cn } from "./lib/utils";
 export { ThemeProvider, useTheme, themeScript, THEME_STORAGE_KEY } from "./hooks/theme";
-export type { ThemeMode, ThemeAccent } from "./hooks/theme";
+export type { ThemeMode, ThemeAccent, ThemeSkin } from "./hooks/theme";
 export * as Motion from "./motion";
 export * as Effects from "./effects";
 export { Glow } from "./effects/glow";

@@ -1,0 +1,173 @@
+/*
+ * Quiet 皮肤的组件材质: 令牌 (theme.css 里的 [data-skin="quiet"]) 够不着的部分, 默认皮肤一条都不读.
+ * - 只按 data-slot / data-variant 挑组件, 组件代码不分叉; 只换材质 (圆角, 底色, 描边, 阴影, 动效), 尺寸和间距照旧,
+ *   分段控件和开关例外 (要有轨道内边距和更大的滑块才像分段).
+ * - 放在 utilities 层末尾, 选择器比单个工具类多一级, 所以压得过组件自带的 rounded-md, shadow-xs 这类; 使用方的布局类照常生效.
+ * - 动效只动 transform (含 Tailwind 4 用的独立 translate / scale 属性) / opacity / filter; 分段滑块的宽度例外, 胶囊圆角不能用 scaleX 拉伸.
+ */
+@layer utilities {
+  [data-skin="quiet"] {
+    letter-spacing: -0.011em;
+  }
+
+  /* 胶囊: 按钮 (链接样式除外), 输入框, 选择框, 开关类, 分段轨道与选项, 徽标 */
+  [data-skin="quiet"] :is([data-slot="button"]:not([data-variant="link"]), [data-slot="input"], [data-slot="select-trigger"], [data-slot="toggle"], [data-slot="toggle-group"], [data-slot="toggle-group-item"], [data-slot="tabs-list"], [data-slot="tabs-trigger"], [data-slot="badge"]) {
+    border-radius: 9999px;
+  }
+
+  /* 按钮: 2-3% 的竖向渐变, 按下时翻转并缩到 0.97 */
+  [data-skin="quiet"] [data-slot="button"] {
+    transition-property: color, background-color, background-image, border-color, box-shadow, scale, opacity;
+    transition-duration: 200ms;
+    transition-timing-function: var(--ease-out);
+    letter-spacing: -0.01em;
+  }
+  [data-skin="quiet"] [data-slot="button"]:not([data-variant="link"]):active {
+    scale: 0.97;
+  }
+  [data-skin="quiet"] [data-slot="button"][data-variant="default"] {
+    background-image: linear-gradient(180deg, var(--quiet-sheen), transparent);
+    box-shadow: inset 0 1px 0 var(--quiet-sheen), var(--shadow-soft);
+  }
+  [data-skin="quiet"] :is([data-slot="button"][data-variant="secondary"], [data-slot="button"][data-variant="outline"]) {
+    border: 1px solid var(--border);
+    background-image: linear-gradient(180deg, var(--quiet-tint), transparent);
+    box-shadow: var(--quiet-edge);
+  }
+  [data-skin="quiet"] [data-slot="button"]:is([data-variant="default"], [data-variant="secondary"], [data-variant="outline"]):active {
+    background-image: linear-gradient(0deg, var(--quiet-tint), transparent);
+  }
+  [data-skin="quiet"] [data-slot="button"][data-variant="default"]:active {
+    background-image: linear-gradient(0deg, var(--quiet-sheen), transparent);
+  }
+
+  /* 卡片与弹层: 细描边 + 顶部内高光 + 大而柔的投影; 卡片 24px, 内层按 24 减内边距套 (令牌 --radius 0.875rem 给的 lg 正好 14) */
+  [data-skin="quiet"] [data-slot="card"] {
+    border-radius: 24px;
+    border-color: var(--border);
+    box-shadow: var(--quiet-edge), var(--quiet-lift);
+  }
+  [data-skin="quiet"] :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="context-menu-content"], [data-slot="context-menu-sub-content"], [data-slot="select-content"], [data-slot="hover-card-content"]) {
+    border-radius: 16px;
+    box-shadow: var(--quiet-edge), var(--shadow-float);
+  }
+  [data-skin="quiet"] [data-slot="dialog-content"] {
+    border-radius: 24px;
+    background-color: var(--card);
+    box-shadow: var(--quiet-edge), var(--shadow-float);
+  }
+
+  /* 输入: 凹进去的槽, 聚焦时描边提亮加一圈淡光 */
+  [data-skin="quiet"] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    border-color: var(--input);
+    background-color: var(--quiet-well);
+    box-shadow: var(--quiet-well-shadow);
+    transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  [data-skin="quiet"] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+    border-color: color-mix(in oklab, var(--foreground) 22%, transparent);
+    box-shadow: var(--quiet-well-shadow), 0 0 0 3px color-mix(in oklab, var(--foreground) 6%, transparent);
+  }
+  [data-skin="quiet"] :is([data-slot="input"], [data-slot="textarea"])::placeholder {
+    color: var(--quiet-faint);
+  }
+
+  /* 徽标: 描边款和次要款是一层淡底加细描边 */
+  [data-skin="quiet"] [data-slot="badge"]:is([data-variant="outline"], [data-variant="secondary"]) {
+    border-color: var(--border);
+    background-color: color-mix(in oklab, var(--foreground) 4%, transparent);
+    box-shadow: var(--quiet-edge);
+    color: var(--muted-foreground);
+  }
+
+  /* 开关: 44 x 26 的槽, 20px 白色滑块, 临界阻尼弹簧到位 */
+  [data-skin="quiet"] [data-slot="switch"] {
+    border-width: 0;
+    padding: 3px;
+    box-shadow: var(--quiet-well-shadow);
+    transition: background-color 200ms var(--ease-out);
+  }
+  [data-skin="quiet"] [data-slot="switch"][data-size="default"] { width: 44px; height: 26px; }
+  [data-skin="quiet"] [data-slot="switch"][data-size="sm"] { width: 34px; height: 20px; }
+  [data-skin="quiet"] [data-slot="switch"][data-state="checked"] { background-color: var(--brand); }
+  [data-skin="quiet"] [data-slot="switch"][data-state="unchecked"] { background-color: color-mix(in oklab, var(--foreground) 12%, transparent); }
+  [data-skin="quiet"] [data-slot="switch-thumb"] {
+    background: var(--quiet-knob);
+    box-shadow: var(--quiet-knob-shadow);
+    transition: translate var(--dur-settle) var(--ease-settle);
+  }
+  [data-skin="quiet"] [data-slot="switch"][data-size="default"] [data-slot="switch-thumb"] { width: 20px; height: 20px; }
+  [data-skin="quiet"] [data-slot="switch"][data-size="sm"] [data-slot="switch-thumb"] { width: 14px; height: 14px; }
+  [data-skin="quiet"] [data-slot="switch"][data-size="default"] [data-slot="switch-thumb"][data-state="checked"] { translate: 18px 0; }
+  [data-skin="quiet"] [data-slot="switch"][data-size="sm"] [data-slot="switch-thumb"][data-state="checked"] { translate: 14px 0; }
+
+  /*
+   * 分段: 相连的 ToggleGroup 和默认款 TabsList 变成凹槽加滑块. 单选 ToggleGroup 的滑块是容器的 ::before, 位置由
+   * useSegmentThumb 写进 --hx-thumb-*, 换选项时滑过去; data-thumb="ready" 之前不加过渡, 首次定位不会从 0 滑过来.
+   * 没有 data-thumb 时 (TabsList, 多选, 服务端首屏) 选中项自己画底.
+   */
+  [data-skin="quiet"] :is([data-slot="toggle-group"][data-spacing="0"], [data-slot="tabs-list"][data-variant="default"]) {
+    position: relative;
+    isolation: isolate;
+    padding: 3px;
+    border: 1px solid color-mix(in oklab, var(--foreground) 6%, transparent);
+    background-color: var(--quiet-well);
+    box-shadow: var(--quiet-well-shadow);
+  }
+  [data-skin="quiet"] :is([data-slot="toggle-group-item"][data-spacing="0"], [data-slot="tabs-list"][data-variant="default"] > [data-slot="tabs-trigger"]) {
+    position: relative;
+    z-index: 1;
+    border-color: transparent;
+    border-radius: 9999px;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--muted-foreground);
+    transition: color 200ms var(--ease-out);
+  }
+  [data-skin="quiet"] :is([data-slot="toggle-group-item"][data-spacing="0"], [data-slot="tabs-list"][data-variant="default"] > [data-slot="tabs-trigger"]):hover {
+    background-color: transparent;
+    color: var(--foreground);
+  }
+  [data-skin="quiet"] :is([data-slot="toggle-group-item"][data-spacing="0"][data-state="on"], [data-slot="tabs-list"][data-variant="default"] > [data-slot="tabs-trigger"][data-state="active"]) {
+    border-color: transparent;
+    color: var(--foreground);
+  }
+  [data-skin="quiet"] :is([data-slot="toggle-group"][data-spacing="0"], [data-slot="tabs-list"][data-variant="default"]):not([data-thumb]) > :is([data-state="on"], [data-state="active"]) {
+    background-color: var(--quiet-thumb);
+    box-shadow: var(--quiet-thumb-shadow);
+  }
+  [data-skin="quiet"] :is([data-slot="toggle-group"], [data-slot="tabs-list"])[data-thumb]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: var(--hx-thumb-w);
+    height: var(--hx-thumb-h);
+    border-radius: 9999px;
+    background-color: var(--quiet-thumb);
+    box-shadow: var(--quiet-thumb-shadow);
+    transform: translate(var(--hx-thumb-x), var(--hx-thumb-y));
+  }
+  [data-skin="quiet"] :is([data-slot="toggle-group"], [data-slot="tabs-list"])[data-thumb="ready"]::before {
+    transition: transform var(--dur-settle) var(--ease-settle), width var(--dur-settle) var(--ease-settle);
+  }
+
+  /* 折叠面板: 答案透过一层模糊淡入, 和高度动画同时走 */
+  [data-skin="quiet"] [data-slot="accordion-content"][data-state="open"] > * {
+    animation: hx-quiet-reveal 260ms var(--ease-out) both;
+  }
+
+  /* 卡片和对话框标题收紧字距 */
+  [data-skin="quiet"] :is([data-slot="card-title"], [data-slot="dialog-title"]) {
+    letter-spacing: -0.02em;
+  }
+}
+
+@keyframes hx-quiet-reveal {
+  from { opacity: 0; transform: translateY(-4px); filter: blur(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-skin="quiet"] [data-slot="button"]:active { scale: none; }
+}

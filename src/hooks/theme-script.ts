@@ -4,14 +4,20 @@
  */
 export type ThemeMode = "light" | "dark" | "system";
 export type ThemeAccent = "indigo" | "emerald" | "rose" | "amber" | "zinc" | "ink";
+/** 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 见 theme.css 与 quiet.css. */
+export type ThemeSkin = "default" | "quiet";
 
 /*
  * 全部皮肤的有序清单, 文档站的切换器与导出的 tokens.json 都以 theme.css 为准, 这里只给 TS 端枚举用.
  */
 export const THEME_ACCENTS: readonly ThemeAccent[] = ["indigo", "emerald", "rose", "amber", "zinc", "ink"];
+export const THEME_SKINS: readonly ThemeSkin[] = ["default", "quiet"];
 
 /** ThemeProvider 默认的 localStorage 键; themeScript 读的也是它. */
 export const THEME_STORAGE_KEY = "hx-theme";
 
-/** 内联到 <head> 的首屏脚本, React 挂载前定好亮暗, 避免闪烁. 只认默认的 THEME_STORAGE_KEY. */
-export const themeScript = `(()=>{try{var s=JSON.parse(localStorage.getItem("${THEME_STORAGE_KEY}")||"{}");var m=s.mode||"system";var d=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.classList.toggle("dark",d);e.dataset.theme=s.accent||"indigo";}catch(_){}})()`;
+/**
+ * 内联到 <head> 的首屏脚本, React 挂载前定好亮暗, 强调色和皮肤, 避免闪烁. 只认默认的 THEME_STORAGE_KEY.
+ * 皮肤只在存过时才写, 所以 <html data-skin="quiet"> 这样写死在标记里的默认值在用户选过之前一直有效.
+ */
+export const themeScript = `(()=>{try{var s=JSON.parse(localStorage.getItem("${THEME_STORAGE_KEY}")||"{}");var m=s.mode||"system";var d=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.classList.toggle("dark",d);e.dataset.theme=s.accent||"indigo";if(s.skin)e.dataset.skin=s.skin;}catch(_){}})()`;
