@@ -4,6 +4,40 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.19.0
+
+quiet 皮肤 (#147): 与默认外观并存的第二套材质, 对标 inspora / linear / OpenAI 的克制质感; 主要是令牌, 组件不分叉。加载默认换成 quiet 的弧形。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.19.0/hx-ui-2.19.0.tgz
+```
+
+### 新增
+
+- quiet 皮肤: `<html data-skin="quiet">` (或任一子树) 切换中性色, 7-8% 边线, 顶边内高光, 柔和阴影, 文字四档 (92 / 58 / 40 / 25%), 圆角, 标题字距与缓动; 与主色是两条独立的轴, 亮暗两套都有 (#148)
+- `src/styles/quiet.css` (随 `styles.css` / `tailwind.css` 一起发): 按 `data-slot` 改 Button, Card, Input, Switch, ToggleGroup, Tabs, Accordion, Badge 与弹层表面 (#148)
+- `ThemeProvider` 的 `defaultSkin`, `useTheme` 的 `skin` / `setSkin`, `themeScript` 读写皮肤; 令牌 `--quiet-*` 与 `--ease-settle` (#148)
+- `useSegmentThumb`: 单选连体 ToggleGroup 把选中项的盒子暴露成 CSS 变量, quiet 用它画滑动滑块 (#148)
+- `Spin` 新增 `arc` 形态: 整圈轨道上一段等长圆头弧, 0.8 秒一圈 (#146)
+- 文档站: 头部 皮肤 选择, `#/ui/quiet-skin` 页, quiet 与原生对比的支付落地页 (`?style=quiet|native|split`, 及 `native-quiet` / `split-quiet`) (#142, #148)
+
+### 变更
+
+- `Spin` 不传 `variant` 时默认是 `arc` (原来是 `quantum`); 要旧样子显式传 `variant="quantum"` (#146)
+- `VoiceWave` 默认 `spread` 40 -> 42, `PromptInput` 不再改成 30; 语音分裂改成内凹颈, 聆听与思考的点阵更贴近原作 (#138)
+- `Spectrum` 边缘模式默认调色板换成新增的 `spectral` (无紫色), `rainbow` 不变; `AiButton` 光晕与边缘宽度按原视频重调, 循环 5.1 秒 (#143)
+
+### 修复
+
+- `LogoCopyButton` 与 `Spectrum` 环形光波在 Firefox 里只有首尾两帧: 关键帧改为动画注册过的数值变量 `--hx-sp-p` (#139)
+- `AiButton` 光晕里的黑色污点与上下被擦掉的光 (#143)
+
+### Migration
+
+- 依赖 `Spin` 默认形态为 `quantum` 的: 显式传 `variant="quantum"`。默认皮肤其余部分像素不变。
+
 ## 2.18.0
 
 inspora 收藏特效的 1:1 还原 (#107): 两个共享光效原语 `Spectrum` 与 `PixelField`, 以及建在它们上面的组件, 按钮, 状态过渡与交互件; 都按原视频逐帧对齐, 适配桌面, 平板, 手机, 并比原作多出可调参数.
