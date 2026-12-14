@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "baseUrl": "../..", "noUnusedLocals": false, "types": ["vite/client"] },
+  "include": ["./**/*.ts", "./**/*.tsx", "../../src/**/*.d.ts", "../../site/src/env.d.ts"]
+}

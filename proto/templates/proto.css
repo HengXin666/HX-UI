@@ -1,0 +1,74 @@
+@import "tailwindcss" source("../..");
+@import "../../src/styles/theme.css";
+@import "../../src/agent/agent.css";
+@source not "../../dist";
+@source not "../../dist-site";
+@source not "../../scripts";
+@source not "../../.tmp-check";
+
+/*
+ * Layout scale for the template pages; candidates for real tokens.
+ * Spacing is a 4px base: 4 8 12 16 24 32 48 64 96. Every gap, padding and section rhythm reads from here.
+ */
+:root {
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-24: 96px;
+
+  --w-page: 1200px;
+  --w-prose: 680px;
+  --w-form: 360px;
+  --w-chat: 768px;
+  --w-settings: 960px;
+
+  --gutter: var(--s-6);
+  --section: var(--s-24);
+  --bar-h: 48px;
+  --nav-h: 64px;
+  --top-h: 56px;
+
+  --t-display: 64px;
+  --t-h1: 48px;
+  --t-h2: 40px;
+  --t-h3: 20px;
+}
+@media (max-width: 1023px) {
+  :root { --t-display: 56px; --t-h1: 40px; --t-h2: 32px; }
+}
+@media (max-width: 639px) {
+  :root { --gutter: var(--s-4); --section: var(--s-16); --t-display: 40px; --t-h1: 32px; --t-h2: 28px; }
+}
+
+.tpl-wrap { width: 100%; max-width: calc(var(--w-page) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+.tpl-section { padding-block: var(--section); }
+.tpl-display, .tpl-h1, .tpl-h2 { text-wrap: balance; }
+.tpl-display { font-size: var(--t-display); line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; }
+.tpl-h1 { font-size: var(--t-h1); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600; }
+.tpl-h2 { font-size: var(--t-h2); line-height: 1.12; letter-spacing: -0.028em; font-weight: 600; }
+.tpl-h3 { font-size: var(--t-h3); line-height: 1.3; letter-spacing: -0.015em; font-weight: 600; }
+.tpl-lead { font-size: 18px; line-height: 1.6; color: var(--muted-foreground); }
+.tpl-faint { color: var(--quiet-faint); }
+.tpl-eyebrow { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--muted-foreground); }
+.tpl-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.tpl-scroll { scrollbar-width: none; }
+.tpl-scroll::-webkit-scrollbar { display: none; }
+@media (max-width: 639px) { .tpl-lead { font-size: 16px; } }
+
+/* Sidebar inside the quiet skin: pill rows, softer active state */
+[data-skin="quiet"] .tpl [data-slot="sidebar-menu-button"] { border-radius: 10px; height: 32px; }
+[data-skin="quiet"] .tpl [data-slot="sidebar-menu-button"][data-active="true"] { background: color-mix(in oklab, var(--foreground) 7%, transparent); }
+
+/* Ink makes --brand white, so the quiet switch track turns white under a white knob; use the system green like iOS */
+[data-skin="quiet"][data-theme="ink"] .tpl [data-slot="switch"][data-state="checked"] { background-color: var(--success); }
+
+/* Quiet's input well sets border-color with higher specificity than aria-invalid:border-destructive; restore the error state */
+[data-skin="quiet"] .tpl :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[aria-invalid="true"] {
+  border-color: color-mix(in oklab, var(--destructive) 70%, transparent);
+  box-shadow: var(--quiet-well-shadow), 0 0 0 3px color-mix(in oklab, var(--destructive) 14%, transparent);
+}
