@@ -131,7 +131,7 @@ function FollowBody({ live, children }: { live: boolean; children: React.ReactNo
   }, []);
   return (
     <div ref={ref} data-slot="activity-body" className="max-h-[min(400px,50vh)] overflow-y-auto overscroll-auto scrollbar-thin">
-      <div ref={inner} className="flex flex-col">
+      <div ref={inner} className="flex flex-col gap-1">
         {children}
       </div>
     </div>
@@ -175,6 +175,8 @@ export const ActivityGroup = React.memo(function ActivityGroup({ parts, streamin
         </>
       }
       running={live}
+      size="group"
+      flush
       open={open}
       onOpenChange={setTouched}
       className={className}
