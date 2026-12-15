@@ -30,6 +30,8 @@ export function parse(hash: string): Route | LegacyRoute {
   // 旧的「更多基础件」页已拆完, 地址回到 UI 组件总览
   if (a === "foundation" || (a === "ui" && b === "foundation")) return { name: "section", section: "ui" };
   if (a === "c" && b) return { name: "legacy", slug: decodeURIComponent(b) };
+  // #/showcase/<name>: the full-page demo of the <name>-skin entry
+  if (a === "showcase" && b) return { name: "full", section: "ui", slug: `${decodeURIComponent(b)}-skin` };
   if (a === MERGED_INTO_UI) return { name: "redirect", to: `#/${["ui", b, c].filter(Boolean).join("/")}` };
   if (a === "ui" && b && Object.hasOwn(MOVED, b)) return { name: "redirect", to: `#/ui/${MOVED[b]}` };
   if (isSection(a) && b && c === "full") return { name: "full", section: a, slug: decodeURIComponent(b) };

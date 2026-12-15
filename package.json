@@ -49,6 +49,10 @@
       "types": "./dist/blueprint/agent/index.d.ts",
       "default": "./dist/blueprint/agent/index.js"
     },
+    "./workbench": {
+      "types": "./dist/workbench/index.d.ts",
+      "default": "./dist/workbench/index.js"
+    },
     "./agent": {
       "types": "./dist/agent/index.d.ts",
       "default": "./dist/agent/index.js"
@@ -146,6 +150,7 @@
     "check:agent": "node scripts/agent-check.ts",
     "check:client": "node scripts/check-client.ts",
     "check:dsh": "node scripts/dsh-skin.ts",
+    "check:workbench": "node scripts/workbench-skin.ts",
     "check:components": "node scripts/ui-check.ts && node scripts/signature-check.ts && node scripts/storage-scan-check.ts",
     "check": "npm run check:budgets && npm run check:client && npm run check:components"
   },
@@ -217,6 +222,7 @@
     "vaul": "^1.1.2"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@streamdown/math": "^1.0.4",

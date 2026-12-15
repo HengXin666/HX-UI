@@ -4,14 +4,14 @@
  */
 export type ThemeMode = "light" | "dark" | "system";
 export type ThemeAccent = "indigo" | "emerald" | "rose" | "amber" | "zinc" | "ink";
-/** 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 见 theme.css 与 quiet.css, dsh 见 dsh.css. */
-export type ThemeSkin = "default" | "quiet" | "dsh";
+/** 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 见 theme.css 与 quiet.css, dsh 见 dsh.css, workbench 见 workbench.css. */
+export type ThemeSkin = "default" | "quiet" | "dsh" | "workbench";
 
 /*
  * 全部皮肤的有序清单, 文档站的切换器与导出的 tokens.json 都以 theme.css 为准, 这里只给 TS 端枚举用.
  */
 export const THEME_ACCENTS: readonly ThemeAccent[] = ["indigo", "emerald", "rose", "amber", "zinc", "ink"];
-export const THEME_SKINS: readonly ThemeSkin[] = ["default", "quiet", "dsh"];
+export const THEME_SKINS: readonly ThemeSkin[] = ["default", "quiet", "dsh", "workbench"];
 
 /** ThemeProvider 默认的 localStorage 键; themeScript 读的也是它. */
 export const THEME_STORAGE_KEY = "hx-theme";
