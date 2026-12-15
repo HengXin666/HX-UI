@@ -7,12 +7,14 @@
 @import "./effects.css";
 @import "./spectrum.css";
 @import "./quiet.css";
+@import "./dsh.css";
 
 /*
  * HX-UI 2 设计令牌
  * - 变量名与 shadcn/ui 主题格式完全一致: 任何 shadcn 主题 (tweakcn 等) 的 :root / .dark 块可以直接粘贴覆盖.
  * - 颜色用 OKLCH, 亮暗两套; 强调色可用 data-theme 切换 (zinc 默认 / indigo / emerald / rose / amber); ink 是连中性色一起换的强调色预设.
  * - 皮肤用 data-skin 切换, 和强调色正交: 不写或 default 是原样, quiet 换成安静的材质 (见文件后部).
+ * - data-skin="dsh" maps DeepSeek Harness tokens onto these names, see dsh.css
  * - 动效时长与缓动也是令牌, 组件与 motion 预设都从这里读.
  */
 

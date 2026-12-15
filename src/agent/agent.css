@@ -21,6 +21,94 @@
   --hx-agent-process: var(--muted-foreground);
 }
 
+/*
+ * Conversation tokens a skin can replace (data-skin="dsh" sets them all from DeepSeek Harness, see src/styles/dsh.css);
+ * the defaults follow the HX-UI tokens and are declared again on every skin or theme root, because var() resolves where it is declared
+ */
+:root,
+[data-skin],
+.dark {
+  --hx-agent-label-tertiary: var(--muted-foreground);
+  --hx-agent-label-caption: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+  --hx-agent-label-shimmer: color-mix(in oklab, var(--foreground) 30%, transparent);
+  --hx-agent-deep-diving: var(--info);
+  --hx-agent-deep-diving-shimmer: color-mix(in oklab, var(--info) 40%, transparent);
+  --hx-agent-link: var(--info);
+  --hx-agent-bubble: var(--muted);
+  --hx-agent-bubble-highlight: var(--accent);
+  --hx-agent-output: var(--muted);
+  --hx-agent-code-block: var(--muted);
+  --hx-agent-code-banner: var(--muted);
+  --hx-agent-inline-code: var(--muted);
+  --hx-agent-composer: var(--card);
+  --hx-agent-selector: var(--muted);
+  --hx-agent-turn-trigger: var(--muted);
+  --hx-agent-turn-trigger-hover: var(--accent);
+  --hx-agent-hover: var(--accent);
+  --hx-agent-active: var(--accent);
+  --hx-agent-border-faint: var(--border);
+  --hx-agent-border-strong: var(--input);
+  --hx-agent-stroke: 0 0 0 0.5px var(--border);
+  --hx-agent-stroke-color: var(--border);
+  --hx-agent-menu: var(--popover);
+  --hx-agent-menu-filter: none;
+  --hx-agent-tooltip: var(--primary);
+  --hx-agent-toast: var(--popover);
+  --hx-agent-diff-added-bg: var(--hx-code-add);
+  --hx-agent-diff-added-gutter: var(--hx-code-add);
+  --hx-agent-diff-deleted-bg: var(--hx-code-del);
+  --hx-agent-diff-deleted-gutter: var(--hx-code-del);
+  --hx-agent-chart-messages: var(--chart-1);
+  --hx-agent-chart-tools: var(--chart-4);
+  --hx-agent-chart-system: var(--muted-foreground);
+  --hx-agent-state-running: var(--info);
+  --hx-agent-state-done: var(--success);
+  --hx-agent-state-idle: var(--border);
+  --hx-agent-state-error: var(--destructive);
+  --hx-agent-syntax-comment: var(--hx-code-muted);
+  --hx-agent-syntax-constant: var(--hx-code-fg);
+  --hx-agent-syntax-function: var(--hx-code-fg);
+  --hx-agent-syntax-keyword: var(--hx-code-fg);
+  --hx-agent-syntax-link: var(--hx-code-fg);
+  --hx-agent-syntax-parameter: var(--hx-code-fg);
+  --hx-agent-syntax-punctuation: var(--hx-code-fg);
+  --hx-agent-syntax-string: var(--hx-code-fg);
+  --hx-agent-syntax-string-expression: var(--hx-code-fg);
+  --hx-agent-radius-xs: calc(var(--radius) - 8px);
+  --hx-agent-radius-sm: calc(var(--radius) - 4px);
+  --hx-agent-radius-md: var(--radius);
+  --hx-agent-radius-lg: calc(var(--radius) + 4px);
+  --hx-agent-radius-xl: calc(var(--radius) + 8px);
+  --hx-agent-radius-panel: calc(var(--radius) + 16px);
+  --hx-agent-text: 15px;
+  --hx-agent-leading: 1.7;
+  --hx-agent-text-secondary: 13px;
+  --hx-agent-flow-text: 13px;
+  --hx-agent-flow-leading: 28px;
+  --hx-agent-header-text: 13px;
+  --hx-agent-header-leading: 28px;
+  --hx-agent-small-text: 12px;
+  --hx-agent-small-leading: 18px;
+  --hx-agent-code-text: 0.875em;
+  --hx-agent-code-leading: 1.6;
+  --hx-agent-code-block-text: 13px;
+  --hx-agent-code-block-leading: 1.6;
+  --hx-agent-h1-text: 1.5em;
+  --hx-agent-h1-leading: 1.3;
+  --hx-agent-h2-text: 1.3em;
+  --hx-agent-h2-leading: 1.35;
+  --hx-agent-h3-text: 1.15em;
+  --hx-agent-h3-leading: 1.4;
+  --hx-agent-dur-fade-out: 70ms;
+  --hx-agent-dur-close-delay: 50ms;
+  --hx-agent-dur-close: 110ms;
+  --hx-agent-dur-color: var(--dur-fast);
+  --hx-agent-dur-flow: var(--dur-base);
+  --hx-agent-dur-enter: var(--dur-base);
+  --hx-agent-ease: var(--ease-in-out);
+  --hx-agent-ease-enter: var(--ease-out);
+}
+
 /* theme="auto": 亮色跟随 One Light */
 .hx-code[data-code-theme="auto"] {
   --hx-code-bg: #fafafa;

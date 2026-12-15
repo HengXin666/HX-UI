@@ -15,7 +15,8 @@ type Vars = Record<string, string>;
 type Mode = "light" | "dark";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const THEME_CSS = join(ROOT, "src", "styles", "theme.css");
+/* theme.css plus the skins it imports that carry token blocks */
+const THEME_CSS = ["theme.css", "dsh.css"].map((f) => join(ROOT, "src", "styles", f));
 const UI_DIR = join(ROOT, "src", "components", "ui");
 const SCHEMA = "hx-ui-tokens/1";
 const ROOT_FONT_PX = 16;
@@ -111,7 +112,7 @@ function motion(base: Vars) {
 }
 
 function tokens() {
-  const css = readFileSync(THEME_CSS, "utf8");
+  const css = THEME_CSS.map((f) => readFileSync(f, "utf8")).join("\n");
   const raw: Record<string, Record<Mode, Vars>> = { base: { light: {}, dark: {} } };
   let font: Vars = {};
   for (const b of blocks(css)) {
