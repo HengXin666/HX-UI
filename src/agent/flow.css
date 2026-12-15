@@ -151,7 +151,7 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
 .hx-dot-track,
 .hx-dot-arc {
   position: absolute;
-  box-sizing: border-box;
+  box-sizing: content-box;
   border: var(--hx-dot-stroke) solid currentColor;
   border-radius: 50%;
 }
@@ -168,8 +168,8 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
 .hx-dot-clip[data-side="right"] { right: 0; }
 .hx-dot-arc {
   top: var(--hx-dot-inset);
-  width: calc(200% - 2 * var(--hx-dot-inset));
-  height: calc(100% - 2 * var(--hx-dot-inset));
+  width: calc(200% - 2 * var(--hx-dot-inset) - 2 * var(--hx-dot-stroke));
+  height: calc(100% - 2 * var(--hx-dot-inset) - 2 * var(--hx-dot-stroke));
   forced-color-adjust: none;
   will-change: transform;
 }
