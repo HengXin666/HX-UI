@@ -2,19 +2,3 @@
 html, body { margin: 0; background: var(--background); }
 body { font-family: var(--font-sans); }
 
-/* Interim DSH values until the dsh skin (issue 150) lands */
-html[data-skin="dsh"] {
-  --background: #fff;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --hx-flow-ink: #81858c;
-  --hx-flow-ink-hover: #61666b;
-  --hx-flow-sep: #adb2b8;
-  --hx-flow-shimmer: #0000004d;
-}
-html.dark[data-skin="dsh"] {
-  --background: #151517;
-  --hx-flow-ink: #adb2b8;
-  --hx-flow-ink-hover: #cfd3d6;
-  --hx-flow-sep: #81858c;
-  --hx-flow-shimmer: #ffffff73;
-}

@@ -1,26 +1,14 @@
 /*
  * Flow rows of the agent conversation (Disclosure, FlowSeparator, TextShimmer, StateDot), geometry from DSH 0.3:
  * [16px leading, 14px glyph] 6px [title 13/24] [2x2 dot, 8px each side] [target]; ink tertiary, secondary on hover, no fill.
- * Colors come from the --hx-flow-* and --hx-dot-* tokens below; skins remap them.
+ * Ink, type and motion read the --hx-agent-* conversation tokens (defaults in agent.css, DSH values in styles/dsh.css); secondary ink is --muted-foreground
  */
-:root {
-  --hx-flow-ink: var(--hx-agent-process);
-  --hx-flow-ink-hover: color-mix(in oklab, var(--foreground) 85%, transparent);
-  --hx-flow-sep: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
-  --hx-flow-shimmer: var(--foreground);
-  --hx-flow-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --hx-dot-done: var(--success);
-  --hx-dot-warning: var(--warning);
-  --hx-dot-error: var(--destructive);
-  --hx-dot-idle: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
-}
-
 .hx-flow {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--hx-agent-flow-text);
 }
 .hx-flow[data-state="open"]:not([data-size="group"]) { padding-bottom: 4px; }
 
@@ -29,7 +17,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: 24px;
+  height: var(--hx-agent-flow-leading);
   min-width: 0;
   overflow: hidden;
   margin: 0;
@@ -38,12 +26,13 @@
   background: none;
   font: inherit;
   text-align: left;
-  color: var(--hx-flow-ink);
-  transition: color 100ms ease;
+  color: var(--hx-agent-label-tertiary);
+  transition: color var(--hx-agent-dur-color) ease;
 }
 button.hx-flow-row { cursor: pointer; }
 button.hx-flow-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-radius: 4px; }
-.hx-flow[data-size="group"][data-state="open"] > .hx-flow-row { height: 32px; padding-bottom: 8px; }
+.hx-flow[data-size="group"] > .hx-flow-row { height: var(--hx-agent-header-leading); }
+.hx-flow[data-size="group"][data-state="open"] > .hx-flow-row { height: calc(var(--hx-agent-header-leading) + 8px); padding-bottom: 8px; }
 
 .hx-flow-leading {
   position: relative;
@@ -59,19 +48,18 @@ button.hx-flow-row:focus-visible { outline: 2px solid var(--ring); outline-offse
 .hx-flow-leading svg { width: 14px; height: 14px; }
 /* Group headers keep 16px artwork at 16px, the DSH process-group leading */
 .hx-flow[data-size="group"] > .hx-flow-row .hx-flow-leading svg[width="16"] { width: 16px; height: 16px; }
-.hx-flow-icon { display: inline-flex; opacity: 1; transition: opacity 100ms ease; }
-.hx-flow-chevron { color: var(--hx-flow-ink-hover); }
-.hx-flow-chevron[data-preview] { position: absolute; inset: 0; margin: auto; opacity: 0; transition: opacity 100ms ease; }
+.hx-flow-icon { display: inline-flex; opacity: 1; transition: opacity var(--hx-agent-dur-color) ease; }
+.hx-flow-chevron[data-preview] { position: absolute; inset: 0; margin: auto; opacity: 0; transition: opacity var(--hx-agent-dur-color) ease; }
 button.hx-flow-row:focus-visible .hx-flow-icon { opacity: 0; }
 button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
 @media (hover: hover) {
-  .hx-flow-row:hover { color: var(--hx-flow-ink-hover); }
+  .hx-flow-row:hover { color: var(--muted-foreground); }
   .hx-flow-row:hover .hx-flow-icon { opacity: 0; }
   .hx-flow-row:hover .hx-flow-chevron[data-preview] { opacity: 1; }
 }
 
-.hx-flow-title { flex: none; font-size: 13px; line-height: 24px; white-space: nowrap; color: inherit; }
-.hx-flow[data-size="group"] .hx-flow-title { font-size: 14px; }
+.hx-flow-title { flex: none; font-size: var(--hx-agent-flow-text); line-height: var(--hx-agent-flow-leading); white-space: nowrap; color: inherit; }
+.hx-flow[data-size="group"] > .hx-flow-row .hx-flow-title { font-size: var(--hx-agent-header-text); line-height: var(--hx-agent-header-leading); }
 .hx-flow-tone-error { color: var(--destructive); }
 .hx-flow-tone-warning { color: var(--warning); }
 .hx-flow-text { display: flex; align-items: center; min-width: 0; }
@@ -79,12 +67,12 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
-  line-height: 24px;
-  text-overflow: ellipsis;
+  font-size: var(--hx-agent-flow-text);
+  line-height: var(--hx-agent-flow-leading);
   white-space: nowrap;
   color: inherit;
 }
+.hx-flow-summary-text { display: block; overflow: hidden; text-overflow: ellipsis; }
 .hx-flow-suffix {
   display: flex;
   flex: none;
@@ -101,16 +89,18 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
   height: 2px;
   margin: 0 8px;
   border-radius: 1px;
-  background: var(--hx-flow-sep);
+  background: var(--hx-agent-label-caption);
 }
 
 /* Bodies show by opacity only: fade in on the close clock, fade out before unmount; the box snaps instead of animating height */
 @keyframes hx-flow-reveal { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hx-flow-fade-out { from { opacity: 1; } to { opacity: 0; } }
-.hx-flow-body { min-width: 0; padding-top: 4px; animation: hx-flow-reveal 110ms var(--hx-flow-ease) 50ms both; }
+.hx-flow-body { min-width: 0; padding-top: 4px; animation: hx-flow-reveal var(--hx-agent-dur-close) var(--hx-agent-ease) var(--hx-agent-dur-close-delay) both; }
 .hx-flow-body:not([data-flush]) { margin-left: 22px; }
 .hx-flow[data-size="group"] > .hx-flow-body { padding-top: 0; }
-.hx-flow-body[data-closing] { animation: hx-flow-fade-out 70ms var(--hx-flow-ease) both; }
+/* Process group body: capped, scrolls, keeps its scrollbar gutter so rows do not reflow when it starts to scroll */
+.hx-flow-scroll { max-height: min(400px, 50vh); overflow-y: auto; overscroll-behavior-y: auto; scrollbar-gutter: stable; }
+.hx-flow-body[data-closing] { animation: hx-flow-fade-out var(--hx-agent-dur-fade-out) var(--hx-agent-ease) both; }
 
 /* TextShimmer: an inert copy under a moving mask, the copy and the mask travel in opposite directions so glyphs stay put */
 .hx-shimmer {
@@ -130,7 +120,7 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  color: var(--hx-flow-shimmer);
+  color: var(--hx-agent-label-shimmer);
   mask-image: linear-gradient(105deg, transparent 0%, black 40% 60%, transparent 100%);
   transform: translateX(-100%);
   animation-name: hx-shimmer-sweep;
@@ -151,13 +141,13 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
 /* StateDot: settled states paint a 6px core inside their 10px slot */
 .hx-dot { position: relative; display: inline-block; flex: none; }
 .hx-dot::after { content: ""; position: absolute; inset: 20%; border-radius: 50%; background: currentColor; }
-.hx-dot[data-state="done"] { color: var(--hx-dot-done); }
-.hx-dot[data-state="warning"] { color: var(--hx-dot-warning); }
-.hx-dot[data-state="error"] { color: var(--hx-dot-error); }
-.hx-dot[data-state="idle"] { color: var(--hx-dot-idle); }
+.hx-dot[data-state="done"] { color: var(--hx-agent-state-done); }
+.hx-dot[data-state="warning"] { color: var(--warning); }
+.hx-dot[data-state="error"] { color: var(--hx-agent-state-error); }
+.hx-dot[data-state="idle"] { color: var(--hx-agent-state-idle); }
 
 /* Ongoing: a quiet ring behind one arc that turns once per 1.5s while both ends breathe, all transforms */
-.hx-dot-spinner { position: relative; display: inline-block; flex: none; color: var(--hx-flow-ink); }
+.hx-dot-spinner { position: relative; display: inline-block; flex: none; color: var(--hx-agent-label-tertiary); }
 .hx-dot-track,
 .hx-dot-arc {
   position: absolute;

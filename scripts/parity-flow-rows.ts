@@ -6,7 +6,7 @@
  *   node scripts/parity-flow-rows.ts [case-id-substring]
  *   HX_DSH_SHOTS   baseline folder holding <theme>-<width>/<name>.png (default .tmp-check/parity/dsh/shots)
  *   HX_PARITY_OUT  output folder (default .tmp-check/parity/flow-rows)
- *   HX_PARITY_PROBE=1  also shoot each case at 6 + k/8 px (k -4..3) and report the x offset with the fewest differing pixels
+ *   HX_PARITY_PROBE=1  also shoot each case at 6 + k/8 px (k -4..3), or at the listed x offsets (HX_PARITY_PROBE=5.375,5.5), and report each count
  *   HX_PLAYWRIGHT  node_modules folder that holds playwright-core; CHROME  Chromium binary
  * Exits 1 when any case differs by a single pixel.
  */
@@ -117,7 +117,8 @@ try {
     const baseline = readFileSync(join(SHOTS, c.shot));
     if (process.env.HX_PARITY_PROBE) {
       const probes: string[] = [];
-      for (let k = -4; k < 4; k++) probes.push(`${6 + k / 8}:${(await run(c, baseline, 6 + k / 8)).r.pixels}`);
+      const lefts = process.env.HX_PARITY_PROBE.includes(",") ? process.env.HX_PARITY_PROBE.split(",").map(Number) : [-4, -3, -2, -1, 0, 1, 2, 3].map((k) => 6 + k / 8);
+      for (const x of lefts) probes.push(`${x}:${(await run(c, baseline, x)).r.pixels}`);
       console.log(`probe ${c.id.padEnd(28)} ${probes.join("  ")}`);
     }
     const { hx, r } = await run(c, baseline);

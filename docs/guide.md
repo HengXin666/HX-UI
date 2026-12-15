@@ -210,7 +210,7 @@ function Chat() {
 
 自定义围栏渲染器拿到 `{ code, lang, meta, incomplete, theme }`, `incomplete` 为真表示围栏还在生成, 可以自己做流式渲染.
 
-"工作中" 的文字 (WorkingIndicator, 输入框上方的 "工作中", 运行中的工具行与折叠标题, 计划当前步, 图表渲染中) 都是同一个 `WorkingText`, 默认 `Glow look="ink" trigger="always"` (令牌色扫光, 扫 1600ms 停 600ms, 系统减弱动效时不动). 只换颜色或节奏覆盖 CSS 变量 `--hx-glow-1..3` (默认 info, chart-4, chart-3) 与 `--hx-glow-duration` (默认 2200ms); 整件换掉用根入口的 `HxProvider`:
+过程行 (思考, 工具调用, 活动分组, 提示) 都是 `Disclosure`: 24px 一行 (默认皮肤 32px, 行高取 `--hx-agent-flow-leading`), 图标位悬停换成箭头, 标题与目标之间是 `FlowSeparator` 小圆点, 运行中整行一道 `TextShimmer` 扫光; 状态点和转圈是 `StateDot`, 开合动效的时长在 `FLOW_MOTION` 与 `--hx-agent-dur-*`. 其余 "工作中" 的文字 (WorkingIndicator, 输入框上方的 "工作中", 计划当前步, 图表渲染中) 都是同一个 `WorkingText`, 默认 `Glow look="ink" trigger="always"` (令牌色扫光, 扫 1600ms 停 600ms, 系统减弱动效时不动). 只换颜色或节奏覆盖 CSS 变量 `--hx-glow-1..3` (默认 info, chart-4, chart-3) 与 `--hx-glow-duration` (默认 2200ms); 整件换掉用根入口的 `HxProvider`:
 
 ```tsx
 import { HxProvider } from "@hx/ui";

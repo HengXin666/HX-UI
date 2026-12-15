@@ -38,14 +38,14 @@ const GROUP_0: FlowRowSpec = {
   children: [CONTEXT, { ...CONTEXT, summary: "skill-catalog" }, { ...CONTEXT, summary: "time-context" }, THINK],
 };
 
-/** DSH column widths: 737.390625 at 1440 (measured), 314 at 390 (shot width minus the 6px pads) */
-const WIDE = { viewport: 1440, width: 737.390625 };
+/** DSH column widths: 737.390625 at 1440 (measured), 314 at 390 (shot width minus the 6px pads); at 1440 the column ends on a whole pixel, so it starts 0.390625px left of the pad (probe) */
+const WIDE = { viewport: 1440, width: 737.390625, left: 5.609375 };
 const NARROW = { viewport: 390, width: 314 };
 /** Process groups sit 5px wider than the rows in the DSH column */
-const GROUP_WIDE = { viewport: 1440, width: 742.390625 };
+const GROUP_WIDE = { viewport: 1440, width: 742.390625, left: 5.609375 };
 const GROUP_NARROW = { viewport: 390, width: 319 };
 
-const both = (id: string, shot: string, extra: Omit<FlowCase, "id" | "shot" | "theme" | "viewport" | "width">, sizes: (typeof WIDE)[] = [WIDE, NARROW]): FlowCase[] =>
+const both = (id: string, shot: string, extra: Omit<FlowCase, "id" | "shot" | "theme" | "viewport" | "width">, sizes: { viewport: number; width: number; left?: number }[] = [WIDE, NARROW]): FlowCase[] =>
   sizes.flatMap((s) =>
     (["light", "dark"] as const).map((theme) => ({ id: `${id}-${theme}-${s.viewport}`, shot: `${theme}-${s.viewport}/${shot}.png`, theme, ...s, ...extra })),
   );

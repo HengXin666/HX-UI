@@ -95,7 +95,13 @@ export function Disclosure({ icon, title, summary, suffix, running = false, tone
     <>
       {hasTitle && <TextShimmer className={cn("hx-flow-title", tone !== "default" && `hx-flow-tone-${tone}`)}>{title}</TextShimmer>}
       {hasTitle && hasSummary && <FlowSeparator />}
-      {hasSummary && <TextShimmer className="hx-flow-summary">{summary}</TextShimmer>}
+      {hasSummary && (
+        <span className="hx-flow-summary">
+          <span className="hx-flow-summary-text">
+            <TextShimmer>{summary}</TextShimmer>
+          </span>
+        </span>
+      )}
     </>
   );
   const head = (

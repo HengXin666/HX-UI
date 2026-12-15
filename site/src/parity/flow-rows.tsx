@@ -1,6 +1,6 @@
 /**
  * Parity fixture for scripts/parity-flow-rows.ts: renders HX-UI flow rows with the text and glyphs of the DSH 0.3 baseline shots.
- * ?case=<id>&theme=light|dark; the subject sits 6px from the top like the 6px pad of the DSH element shots, and at the DSH x offset inside the shot.
+ * ?case=<id>&theme=light|dark[&skin=default]; the subject sits 6px from the top like the 6px pad of the DSH element shots, and at the DSH x offset inside the shot.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -47,7 +47,7 @@ const params = new URLSearchParams(window.location.search);
 const spec = FLOW_CASES.find((c) => c.id === params.get("case"));
 const left = Number(params.get("left") ?? spec?.left ?? 6);
 document.documentElement.classList.toggle("dark", params.get("theme") === "dark");
-document.documentElement.dataset.skin = "dsh";
+document.documentElement.dataset.skin = params.get("skin") ?? "dsh";
 
 function Fixture() {
   if (!spec) return null;
@@ -56,8 +56,10 @@ function Fixture() {
       {spec.rows.map((r, i) => (
         <Disclosure key={i} size={r.group ? "group" : "row"} flush={r.group} icon={<Glyph name={r.icon} />} title={r.title} summary={r.summary} open={r.open} expandable={r.expandable ?? true}>
           {r.children && (
-            <div className="flex flex-col gap-1">
-              {r.children.map((c, j) => <Disclosure key={j} icon={<Glyph name={c.icon} />} title={c.title} summary={c.summary}>{c.expandable === false ? null : <span />}</Disclosure>)}
+            <div className="hx-flow-scroll scrollbar-thin">
+              <div className="flex flex-col gap-1">
+                {r.children.map((c, j) => <Disclosure key={j} icon={<Glyph name={c.icon} />} title={c.title} summary={c.summary}>{c.expandable === false ? null : <span />}</Disclosure>)}
+              </div>
             </div>
           )}
           {!r.children && <span />}
