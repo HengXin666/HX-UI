@@ -1,6 +1,6 @@
 /**
  * Parity fixture for scripts/parity-flow-rows.ts: renders HX-UI flow rows with the text and glyphs of the DSH 0.3 baseline shots.
- * ?case=<id>&theme=light|dark[&skin=default]; the subject sits 6px from the top like the 6px pad of the DSH element shots, and at the DSH x offset inside the shot.
+ * ?case=<id>&theme=light|dark; the page stands in for the DSH host (canvas and type stack, data-parity="dsh" in parity.css), the rows themselves only read the Agent tokens; the subject sits 6px from the top like the 6px pad of the DSH element shots, and at the DSH x offset inside the shot.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -47,7 +47,7 @@ const params = new URLSearchParams(window.location.search);
 const spec = FLOW_CASES.find((c) => c.id === params.get("case"));
 const left = Number(params.get("left") ?? spec?.left ?? 6);
 document.documentElement.classList.toggle("dark", params.get("theme") === "dark");
-document.documentElement.dataset.skin = params.get("skin") ?? "dsh";
+document.documentElement.dataset.parity = "dsh";
 
 function Fixture() {
   if (!spec) return null;

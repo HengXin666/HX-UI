@@ -1,8 +1,8 @@
 /*
- * Workbench skin (data-skin="workbench"): the measured tokens of a dense multi-agent team workbench (rail + space panel + inset page canvas) on HX-UI names, light and dark
+ * Workbench tokens: the measured tokens of a dense multi-agent team workbench (rail + space panel + inset page canvas) on HX-UI names, light and dark
+ * Not a site skin: they apply only inside [data-workbench], which WorkbenchShell sets on its root (any container may opt in); controls outside keep the site theme
  * The token blocks are generated from site/src/docs/entries/workbench-skin/tokens.ts by scripts/workbench-skin.ts; edit the map, then run `npm run check:workbench -- write`
- * Imported at the top of theme.css, before its :root, .dark and data-theme blocks, so the skin selectors repeat [data-skin] to outrank them
- * --wb-* roles get neutral defaults in :root below, so src/workbench components render under every skin; only data-skin="workbench" gives the measured values
+ * --wb-* roles get neutral defaults in :root below, so src/workbench parts render anywhere; only [data-workbench] gives the measured values
  * Type: Inter with its opsz axis; the docs site registers the OFL files of @fontsource-variable/inter under the family "Inter", hosts do the same or load Inter from Google Fonts
  */
 
@@ -88,7 +88,7 @@
 }
 
 /* workbench:tokens:start */
-[data-skin="workbench"][data-skin] {
+[data-workbench][data-workbench] {
   --background: lab(98.6181% -.0000298023 -.0000119209);
   --foreground: lab(2.51107% .242703 -.886115);
   --card: lab(100% 0 0);
@@ -210,9 +210,9 @@
   --wb-z-overlay: 40;
   --wb-z-popover: 50;
 }
-.dark[data-skin="workbench"][data-skin],
-.dark [data-skin="workbench"][data-skin],
-[data-skin="workbench"][data-skin] .dark {
+.dark[data-workbench][data-workbench],
+.dark [data-workbench][data-workbench],
+[data-workbench][data-workbench] .dark {
   --background: lab(4.80904% .367895 -1.35351);
   --foreground: lab(98.26% 0 0);
   --card: lab(7.72908% .608824 -2.15979);
@@ -391,13 +391,12 @@
 
 /* Type: font-sans and font-mono utilities inline their family, so they are re-pointed at the skin stacks; Inter runs with its default features */
 @layer utilities {
-  [data-skin="workbench"],
-  [data-skin="workbench"] body,
-  [data-skin="workbench"] .font-sans {
+  [data-workbench],
+  [data-workbench] .font-sans {
     font-family: var(--font-sans);
     font-feature-settings: normal;
   }
-  [data-skin="workbench"] :is(.font-mono, code, kbd, pre, samp) {
+  [data-workbench] :is(.font-mono, code, kbd, pre, samp) {
     font-family: var(--font-mono);
   }
 }

@@ -1,10 +1,11 @@
-// DSH (DeepSeek Harness 0.3 web) to HX-UI token map, read by scripts/dsh-skin.ts (writes src/styles/dsh.css, checks it in Chromium) and the DSH skin docs page
+// DSH (DeepSeek Harness 0.3 web) values of the Agent conversation tokens (--hx-agent-*), read by scripts/dsh-skin.ts (writes the dsh:tokens region of src/agent/agent.css, checks it in Chromium) and the DSH docs page
+// Only Agent components read these: DSH is the look of the Agent extension, not a site-wide skin, so HX-UI base tokens (--background, --primary, --radius, fonts ...) are never mapped here
 
 /** How a value is compared: computed through a probe property, so `#fff` and `#ffffff` match */
 export type DshKind = "color" | "shadow" | "length" | "duration" | "easing" | "font" | "filter";
 
 export interface DshToken {
-  /** HX-UI custom property the skin sets */
+  /** Agent custom property (--hx-agent-*) that takes the DSH value */
   hx: `--${string}`;
   /** DSH custom property the value comes from; text without the leading `--` cites a DSH source file for values DSH keeps outside custom properties */
   dsh: string;
@@ -16,49 +17,10 @@ export interface DshToken {
 }
 
 export const DSH_TOKENS: readonly DshToken[] = [
-  // HX-UI base tokens
-  { hx: "--background", dsh: "--dsw-alias-bg-base", kind: "color", light: "#fff", dark: "#151517" },
-  { hx: "--foreground", dsh: "--dsw-alias-label-primary", kind: "color", light: "#0f1115", dark: "#f9fafb" },
-  { hx: "--card", dsh: "--dsw-alias-bg-layer-1", kind: "color", light: "#fff", dark: "#232324" },
-  { hx: "--card-foreground", dsh: "--dsw-alias-label-primary", kind: "color", light: "#0f1115", dark: "#f9fafb" },
-  { hx: "--popover", dsh: "--dsw-alias-bg-layer-2", kind: "color", light: "#fff", dark: "#2c2c2e" },
-  { hx: "--popover-foreground", dsh: "--dsw-alias-label-primary", kind: "color", light: "#0f1115", dark: "#f9fafb" },
-  { hx: "--primary", dsh: "--dsw-alias-button-primary-fill", kind: "color", light: "#0f1115", dark: "#f9fafb" },
-  { hx: "--primary-foreground", dsh: "--dsw-alias-label-primary-foreground", kind: "color", light: "#fff", dark: "#0f1115" },
-  { hx: "--secondary", dsh: "--dsw-alias-button-primary-dimmed", kind: "color", light: "#ebeef2", dark: "#43454a" },
-  { hx: "--secondary-foreground", dsh: "--dsw-alias-label-primary", kind: "color", light: "#0f1115", dark: "#f9fafb" },
-  { hx: "--muted", dsh: "--dsw-alias-bg-module-platform", kind: "color", light: "#f5f6f7", dark: "#353638" },
-  { hx: "--muted-foreground", dsh: "--dsw-alias-label-secondary", kind: "color", light: "#61666b", dark: "#cfd3d6" },
-  { hx: "--accent", dsh: "--dsw-alias-interactive-bg-hover-solid", kind: "color", light: "#f1f3f5", dark: "#353638" },
-  { hx: "--accent-foreground", dsh: "--dsw-alias-label-primary", kind: "color", light: "#0f1115", dark: "#f9fafb" },
-  { hx: "--destructive", dsh: "--dsw-alias-state-error-primary", kind: "color", light: "#ec1313", dark: "#f25a5a" },
-  { hx: "--success", dsh: "--dsw-alias-state-success-primary", kind: "color", light: "#22c55e" },
-  { hx: "--warning", dsh: "--dsw-alias-state-warn-primary", kind: "color", light: "#f59e0b" },
-  { hx: "--info", dsh: "--dsw-alias-state-business-primary", kind: "color", light: "#4176e6", dark: "#7aaaff" },
-  { hx: "--border", dsh: "--dsw-alias-border-l2", kind: "color", light: "#0000001a", dark: "#ffffff1f" },
-  { hx: "--input", dsh: "--dsw-alias-border-l3", kind: "color", light: "#0000001f", dark: "#ffffff29" },
-  { hx: "--ring", dsh: "--dsw-alias-border-selected", kind: "color", light: "#adb2b8" },
-  { hx: "--brand", dsh: "--dsw-alias-brand-primary-new-colorprimary-new-color", kind: "color", light: "#4176e6", dark: "#5686fe" },
-  { hx: "--brand-foreground", dsh: "--dsw-alias-label-on-color", kind: "color", light: "#fff" },
-  { hx: "--brand-soft", dsh: "--dsw-alias-bg-document-selection", kind: "color", light: "color-mix(in srgb, #3b82f6 40%, transparent)" },
-  { hx: "--sidebar", dsh: "--dsw-specific-sidebar-fill", kind: "color", light: "#f9fafb", dark: "#1b1b1c" },
-  { hx: "--sidebar-accent", dsh: "--dsw-specific-sidebar-nav-item-active", kind: "color", light: "#ebeef2", dark: "#43454a" },
-  { hx: "--shadow-soft", dsh: "--dsw-elevation-panel", kind: "shadow", light: "0 0 0 .5px #00000029, 0 3px 8px 0 #00000008, 0 0 16px 0 #00000005", dark: "0 0 0 .5px #fff3, 0 3px 8px 0 #00000008, 0 0 16px 0 #00000005" },
-  { hx: "--shadow-float", dsh: "--dsw-elevation-prominent", kind: "shadow", light: "0 0 0 .5px #00000029, 0 3px 8px 0 #0000000a, 0 0 20px 0 #0000000d", dark: "0 0 0 .5px #fff3, 0 3px 8px 0 #0000000a, 0 0 20px 0 #0000000d" },
-  { hx: "--radius", dsh: "--dsw-radius-md", kind: "length", light: "12px" },
-  { hx: "--ease-in-out", dsh: "--ds-ease-in-out", kind: "easing", light: "cubic-bezier(.4, 0, .2, 1)" },
-  { hx: "--dur-fast", dsh: "--ds-transition-duration-fast", kind: "duration", light: ".1s" },
-  { hx: "--dur-base", dsh: "--ds-transition-duration", kind: "duration", light: ".2s" },
-  { hx: "--dur-slow", dsh: "--ds-transition-duration-slow", kind: "duration", light: ".3s" },
-  { hx: "--font-sans", dsh: "--dsh-font-family-text-default", kind: "font", light: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif" },
-  { hx: "--font-mono", dsh: "--dsh-font-family-code-default", kind: "font", light: "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"" },
-  // Agent tokens HX-UI already has
+  // Process ink HX-UI already had
   { hx: "--hx-agent-process", dsh: "--dsw-alias-label-tertiary", kind: "color", light: "#81858c", dark: "#adb2b8" },
-  { hx: "--hx-code-add", dsh: "--dsw-alias-code-diff-added", kind: "color", light: "#22c55e14", dark: "#22c55e1f" },
-  { hx: "--hx-code-del", dsh: "--dsw-alias-code-diff-deleted", kind: "color", light: "#ec131314", dark: "#f25a5a1f" },
-  { hx: "--hx-code-add-fg", dsh: "--dsw-alias-file-diff-added-marker", kind: "color", light: "#01a241", dark: "#41c977" },
-  { hx: "--hx-code-del-fg", dsh: "--dsw-alias-file-diff-deleted-marker", kind: "color", light: "#ba2723", dark: "#fa423e" },
   // Agent labels and surfaces
+  { hx: "--hx-agent-label-secondary", dsh: "--dsw-alias-label-secondary", kind: "color", light: "#61666b", dark: "#cfd3d6" },
   { hx: "--hx-agent-label-tertiary", dsh: "--dsw-alias-label-tertiary", kind: "color", light: "#81858c", dark: "#adb2b8" },
   { hx: "--hx-agent-label-caption", dsh: "--dsw-alias-label-caption", kind: "color", light: "#adb2b8", dark: "#81858c" },
   { hx: "--hx-agent-label-shimmer", dsh: "--dsw-alias-label-shimmer", kind: "color", light: "color-mix(in srgb, #000 30%, transparent)", dark: "color-mix(in srgb, #fff 45%, transparent)" },

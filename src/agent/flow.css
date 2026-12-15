@@ -1,7 +1,7 @@
 /*
  * Flow rows of the agent conversation (Disclosure, FlowSeparator, TextShimmer, StateDot), geometry from DSH 0.3:
  * [16px leading, 14px glyph] 6px [title 13/24] [2x2 dot, 8px each side] [target]; ink tertiary, secondary on hover, no fill.
- * Ink, type and motion read the --hx-agent-* conversation tokens (defaults in agent.css, DSH values in styles/dsh.css); secondary ink is --muted-foreground
+ * Ink, type and motion read the --hx-agent-* conversation tokens (DSH values, generated into agent.css); secondary ink is --hx-agent-label-secondary
  */
 .hx-flow {
   display: flex;
@@ -53,7 +53,7 @@ button.hx-flow-row:focus-visible { outline: 2px solid var(--ring); outline-offse
 button.hx-flow-row:focus-visible .hx-flow-icon { opacity: 0; }
 button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
 @media (hover: hover) {
-  .hx-flow-row:hover { color: var(--muted-foreground); }
+  .hx-flow-row:hover { color: var(--hx-agent-label-secondary); }
   .hx-flow-row:hover .hx-flow-icon { opacity: 0; }
   .hx-flow-row:hover .hx-flow-chevron[data-preview] { opacity: 1; }
 }

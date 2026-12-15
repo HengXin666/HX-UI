@@ -1,11 +1,12 @@
 /**
- * Workbench skin lever: renders the token blocks of src/styles/workbench.css from the map and proves them in Chromium
+ * Workbench token lever: renders the token blocks of src/styles/workbench.css from the map and proves them in Chromium
+ * Workbench is a component family (@hx/ui/workbench), not a site skin: its tokens apply inside [data-workbench] (WorkbenchShell sets it on its root) and nowhere else
  *   node scripts/workbench-skin.ts write    rewrite the generated region of workbench.css
  *   node scripts/workbench-skin.ts [check]  prove it, exit 1 on any mismatch
  * check: the generated region equals the map; every mapped value equals the measured baseline value when the capture is present (WB_BASELINE, default .tmp-check/parity/multica);
- * every rule is scoped to [data-skin="workbench"] except the :root defaults, which set --wb-* roles only;
- * headless Chromium loads theme.css and diffs each token's computed value against the measured value, light and dark, with the skin on <html>, on a nested container and next to data-theme="ink";
- * default, quiet and dsh compute the same values for every pre-existing token with workbench.css removed, and every --wb-* role has a default there
+ * every rule is scoped to [data-workbench] except the :root defaults, which set --wb-* roles only;
+ * headless Chromium loads theme.css and diffs each token's computed value against the measured value, light and dark, with [data-workbench] on <html>, on a nested container, next to data-theme="ink" and inside the quiet skin;
+ * outside [data-workbench] the default and quiet skins compute the same values for every pre-existing token with workbench.css removed, and every --wb-* role has a default there
  * Chromium: playwright-core from the repo or PLAYWRIGHT_CORE (module dir), browser from CHROME or playwright's own install
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -23,8 +24,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CSS = join(ROOT, "src/styles/workbench.css");
 const START = "/* workbench:tokens:start */";
 const END = "/* workbench:tokens:end */";
-const SKIN = `[data-skin="workbench"]`;
-const LIGHT = `${SKIN}[data-skin]`;
+const SKIN = `[data-workbench]`;
+// repeated so a [data-workbench] on <html> outranks the :root, .dark and data-theme blocks that theme.css declares after this file
+const LIGHT = `${SKIN}${SKIN}`;
 const DARK = [`.dark${LIGHT}`, `.dark ${LIGHT}`, `${LIGHT} .dark`];
 const PROBE: Record<WbKind, string> = {
   color: "color",
@@ -40,7 +42,7 @@ const PROBE: Record<WbKind, string> = {
 const value = (t: WbToken, mode: Mode) => (mode === "dark" ? (t.dark ?? t.light) : t.light);
 const block = (selector: string, mode: Mode) => `${selector} {\n${WB_TOKENS.map((t) => `  ${t.hx}: ${value(t, mode)};`).join("\n")}\n}`;
 const render = () => `${START}\n${block(LIGHT, "light")}\n${block(DARK.join(",\n"), "dark")}\n${END}`;
-/** Tokens HX-UI had before this skin: the default, quiet and dsh skins must compute them unchanged */
+/** Tokens HX-UI has outside the workbench: the default and quiet skins must compute them unchanged */
 const GUARDED = [...new Set([...WB_TOKENS.filter((t) => !t.hx.startsWith("--wb-")), ...DSH_TOKENS].map((t) => t.hx))];
 const kindOf = (hx: string) => WB_TOKENS.find((t) => t.hx === hx)?.kind ?? DSH_TOKENS.find((t) => t.hx === hx)!.kind;
 
@@ -132,7 +134,7 @@ interface Probe { hx: string; kind: WbKind; expect?: string }
 /** Runs in the page: sets attributes, then normalizes each token's computed value and its expected value through the same probe property */
 function measure(arg: { setup: Setup; probes: Probe[]; target: "html" | "nest"; props: Record<string, string> }) {
   const html = document.documentElement, nest = document.getElementById("nest")!;
-  for (const el of [html, nest]) for (const a of ["class", "data-skin", "data-theme"]) el.removeAttribute(a);
+  for (const el of [html, nest]) for (const a of ["class", "data-skin", "data-theme", "data-workbench"]) el.removeAttribute(a);
   for (const [k, v] of Object.entries(arg.setup.html)) html.setAttribute(k, v);
   for (const [k, v] of Object.entries(arg.setup.nest ?? {})) nest.setAttribute(k, v);
   const host = arg.target === "html" ? document.body : nest;
@@ -181,9 +183,10 @@ async function browserChecks(base: Record<Mode, Vars> | null): Promise<{ errors:
     for (const mode of ["light", "dark"] as const) {
       const cls = mode === "dark" ? { class: "dark" } : {};
       const setups: [Setup, "html" | "nest"][] = [
-        [{ name: "html", html: { ...cls, "data-skin": "workbench", "data-theme": "indigo" } }, "html"],
-        [{ name: "container", html: { ...cls, "data-theme": "indigo" }, nest: { "data-skin": "workbench" } }, "nest"],
-        [{ name: "ink", html: { ...cls, "data-skin": "workbench", "data-theme": "ink" } }, "html"],
+        [{ name: "html", html: { ...cls, "data-workbench": "", "data-theme": "indigo" } }, "html"],
+        [{ name: "container", html: { ...cls, "data-theme": "indigo" }, nest: { "data-workbench": "" } }, "nest"],
+        [{ name: "ink", html: { ...cls, "data-workbench": "", "data-theme": "ink" } }, "html"],
+        [{ name: "quiet", html: { ...cls, "data-skin": "quiet", "data-theme": "indigo" }, nest: { "data-workbench": "" } }, "nest"],
       ];
       for (const [setup, target] of setups) {
         const probes = WB_TOKENS.map((t) => ({ hx: t.hx, kind: t.kind, expect: want(t, mode) }));
@@ -203,10 +206,10 @@ async function browserChecks(base: Record<Mode, Vars> | null): Promise<{ errors:
         }
       }
     }
-    // default, quiet and dsh must not move: measure, drop workbench.css, measure again
+    // outside [data-workbench] the default and quiet skins must not move: measure, drop workbench.css, measure again
     const guard = GUARDED.map((hx) => ({ hx, kind: kindOf(hx) }));
     const roles = WB_TOKENS.filter((t) => t.hx.startsWith("--wb-")).map((t) => ({ hx: t.hx, kind: t.kind }));
-    const skins: [string, Vars][] = [["default", {}], ["quiet", { "data-skin": "quiet" }], ["dsh", { "data-skin": "dsh" }]];
+    const skins: [string, Vars][] = [["default", {}], ["quiet", { "data-skin": "quiet" }]];
     const snap = async (probes: Probe[]) => {
       const out: Record<string, Record<string, { got: string }>> = {};
       for (const [name, attrs] of skins)

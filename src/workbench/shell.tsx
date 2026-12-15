@@ -103,7 +103,7 @@ export function WorkbenchShell({ rail, panel, dock, launcher, children, panelOpe
   const compact = tier === "compact";
   return (
     <WorkbenchContext.Provider value={state}>
-      <div ref={setRoot} data-slot="workbench-shell" data-tier={tier} className={cn("flex h-dvh w-full overflow-hidden bg-wb-shell font-sans text-foreground antialiased", compact && "bg-wb-canvas", className)} {...props}>
+      <div ref={setRoot} data-slot="workbench-shell" data-workbench="" data-tier={tier} className={cn("flex h-dvh w-full overflow-hidden bg-wb-shell font-sans text-foreground antialiased", compact && "bg-wb-canvas", className)} {...props}>
         {!compact && rail}
         <div className="flex min-w-0 flex-1 flex-col">
           <main

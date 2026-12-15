@@ -177,7 +177,6 @@ export function WorkbenchShowcase({ panel, drawer, tip, chips }: WorkbenchShowca
   }, [tip]);
   return (
     <WorkbenchShell
-      data-skin="workbench"
       rail={<Rail />}
       panel={<Panel />}
       defaultPanelOpen={panel}
