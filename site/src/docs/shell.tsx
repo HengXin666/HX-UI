@@ -36,7 +36,7 @@ function ThemeSwitch() {
 }
 
 const ACCENT_LABEL: Record<ThemeAccent, string> = { indigo: "靛蓝", emerald: "翠绿", rose: "玫红", amber: "琥珀", zinc: "锌灰", ink: "墨" };
-const SKIN_LABEL: Record<ThemeSkin, string> = { default: "默认", quiet: "Quiet", dsh: "DSH" };
+const SKIN_LABEL: Record<ThemeSkin, string> = { default: "默认", quiet: "Quiet", dsh: "DSH", workbench: "Workbench" };
 const SELECT = "h-9 rounded-lg border bg-background px-2 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground";
 
 /*
