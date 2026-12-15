@@ -252,13 +252,14 @@
 }
 /* dsh:tokens:end */
 
-/* Type: the DSH system stack replaces Geist; font-sans and font-mono utilities inline their family, so they are re-pointed here */
+/* Type: the DSH system stack replaces Geist with CJK-Latin autospacing as on the DSH body; font-sans and font-mono utilities inline their family, so they are re-pointed here */
 @layer utilities {
   [data-skin="dsh"],
   [data-skin="dsh"] body,
   [data-skin="dsh"] .font-sans {
     font-family: var(--font-sans);
     font-feature-settings: normal;
+    text-autospace: normal;
   }
   [data-skin="dsh"] :is(.font-mono, code, kbd, pre, samp) {
     font-family: var(--font-mono);

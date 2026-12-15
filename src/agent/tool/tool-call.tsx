@@ -7,9 +7,9 @@
  * - error / interrupted / denied: 标题变色 + 状态胶囊, 失败原因在展开体里
  */
 import * as React from "react";
-import { Loader2 } from "lucide-react";
 import type { ToolCallData } from "../model/types";
 import { Disclosure, StatusPill } from "../parts/disclosure";
+import { StateDot } from "../parts/state-dot";
 import { useElapsed } from "../parts/elapsed";
 import { formatDuration } from "../parts/format";
 import { useAgentUI, type ToolView } from "./context";
@@ -35,7 +35,7 @@ function StatusSuffix({ call }: { call: ToolCallData }) {
   if (call.status === "denied") return <StatusPill tone="muted">已拒绝</StatusPill>;
   if (call.status === "awaiting-approval") return <StatusPill tone="warning">等待批准</StatusPill>;
   if (live && call.startedAt != null && ms >= 1000) return <span>{formatDuration(ms)}</span>;
-  if (live) return <Loader2 className="size-3.5 animate-spin" />;
+  if (live) return <StateDot state="ongoing" />;
   if (call.startedAt != null && call.endedAt != null && call.endedAt - call.startedAt >= 1000) return <span className="opacity-0 transition-opacity group-hover/row:opacity-100">{formatDuration(call.endedAt - call.startedAt)}</span>;
   return null;
 }

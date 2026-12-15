@@ -1,39 +1,78 @@
 "use client";
 /**
- * "过程行": 思考, 工具调用, 活动分组共用的一行可展开标题.
- *   [图标] 标题  摘要 (省略号)              [后缀: 耗时, 状态胶囊]  [箭头]
- * 进行中标题有微光; 展开体贴在左侧一条竖线后面 (和图标中线对齐).
+ * Flow row shared by reasoning, tool calls, notices and activity groups, DSH 0.3 DisclosureRow geometry:
+ *   [icon, the chevron on hover] title · summary              [suffix]
+ * A running row sweeps one shimmer across its whole header; the body sits under the title, or flush.
  */
 import * as React from "react";
-import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { WorkingText } from "@/effects/working";
+import { useHxEffects } from "@/effects/working";
+import { FLOW_MOTION } from "./flow-motion";
+import { StateDot, type StateDotState } from "./state-dot";
+import { TextShimmer } from "./text-shimmer";
 import "../agent.css";
 
+/* Chevron artwork from @deepseek-ai/dsh-client-ui-primitives (MIT), so the leading slot swaps glyph for glyph */
+const CHEVRON = {
+  down: "M4 6L7.29289 9.29289C7.68342 9.68342 8.31658 9.68342 8.70711 9.29289L12 6",
+  up: "M12 10L8.70711 6.70711C8.31658 6.31658 7.68342 6.31658 7.29289 6.70711L4 10",
+} as const;
+
+function Chevron({ dir, preview }: { dir: keyof typeof CHEVRON; preview?: boolean }) {
+  return (
+    <svg viewBox="1 1 14 14" width={14} height={14} fill="none" strokeWidth={1} className="hx-flow-chevron" data-preview={preview || undefined} aria-hidden="true">
+      <path vectorEffect="non-scaling-stroke" d={CHEVRON[dir]} stroke="currentColor" />
+    </svg>
+  );
+}
+
+/** The 2x2 dot between a row's title and its target; it follows the shimmer while the row runs */
+export function FlowSeparator({ className }: { className?: string }) {
+  return <span aria-hidden="true" data-shimmer-decoration="" className={cn("hx-flow-sep", className)} />;
+}
+
+/** Mounted while open plus the fade-out after closing */
+function usePresence(open: boolean): boolean {
+  const [shown, setShown] = React.useState(open);
+  React.useEffect(() => {
+    if (open) return setShown(true);
+    const t = setTimeout(() => setShown(false), FLOW_MOTION.fadeOutMs);
+    return () => clearTimeout(t);
+  }, [open]);
+  return open || shown;
+}
+
+const filled = (v: React.ReactNode) => v != null && v !== "" && v !== false;
+
 export interface DisclosureProps {
+  /** Leading glyph, drawn 14px in a 16px box */
   icon?: React.ReactNode;
-  /** 标题; 不给 (null / "") 时只画摘要 */
+  /** Empty draws only the summary */
   title?: React.ReactNode;
+  /** Target after the separator dot, truncated with an ellipsis */
   summary?: React.ReactNode;
+  /** Trailing slot at the far right: elapsed time, state */
   suffix?: React.ReactNode;
-  /** 进行中: 标题微光 */
+  /** Shimmer across title and summary */
   running?: boolean;
-  /** 状态色: 失败 / 中断 / 拒绝 时标题变色 */
+  /** Title ink for failed, interrupted or denied rows */
   tone?: "default" | "error" | "warning";
+  /** group: a process group header, 14px title, open header pads 8px below */
+  size?: "row" | "group";
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** 没有可展开的内容时, 行不可点, 不画箭头 */
+  /** Without expandable content the row takes no clicks and never shows a chevron */
   expandable?: boolean;
   children?: React.ReactNode;
   className?: string;
   bodyClassName?: string;
-  /** 展开体不画左侧竖线 */
+  /** Body starts at the row's left edge instead of under the title */
   flush?: boolean;
   "data-slot"?: string;
 }
 
-export function Disclosure({ icon, title, summary, suffix, running, tone = "default", open: openProp, defaultOpen = false, onOpenChange, expandable = true, children, className, bodyClassName, flush, ...rest }: DisclosureProps) {
+export function Disclosure({ icon, title, summary, suffix, running = false, tone = "default", size = "row", open: openProp, defaultOpen = false, onOpenChange, expandable = true, children, className, bodyClassName, flush, ...rest }: DisclosureProps) {
   const [inner, setInner] = React.useState(defaultOpen);
   const open = openProp ?? inner;
   const setOpen = (v: boolean) => {
@@ -41,28 +80,48 @@ export function Disclosure({ icon, title, summary, suffix, running, tone = "defa
     onOpenChange?.(v);
   };
   const id = React.useId();
+  const { working } = useHxEffects();
   const can = expandable && children != null;
+  const present = usePresence(can && open);
+  const hasTitle = filled(title);
+  const hasSummary = filled(summary);
+  const leading = can && open ? <Chevron dir="up" /> : (
+    <>
+      {icon != null && <span className="hx-flow-icon">{icon}</span>}
+      {can && <Chevron dir="down" preview />}
+    </>
+  );
+  const text = (
+    <>
+      {hasTitle && <TextShimmer className={cn("hx-flow-title", tone !== "default" && `hx-flow-tone-${tone}`)}>{title}</TextShimmer>}
+      {hasTitle && hasSummary && <FlowSeparator />}
+      {hasSummary && (
+        <span className="hx-flow-summary">
+          <span className="hx-flow-summary-text">
+            <TextShimmer>{summary}</TextShimmer>
+          </span>
+        </span>
+      )}
+    </>
+  );
   const head = (
     <>
-      {icon != null && <span className={cn("grid size-5 shrink-0 place-items-center [&_svg]:size-3.5", tone === "error" ? "text-destructive" : tone === "warning" ? "text-warning" : "text-[var(--hx-agent-process)]")}>{icon}</span>}
-      {title != null && title !== "" && <WorkingText active={!!running} className={cn("shrink-0 font-medium", tone === "error" ? "text-destructive" : tone === "warning" ? "text-warning" : "text-foreground/85")}>{title}</WorkingText>}
-      {summary != null && summary !== "" && <span className="min-w-0 flex-1 truncate text-[var(--hx-agent-process)]">{summary}</span>}
-      {(summary == null || summary === "") && <span className="flex-1" />}
-      {suffix != null && <span className="flex shrink-0 items-center gap-1.5 text-xs text-[var(--hx-agent-process)] tabular">{suffix}</span>}
-      {can && <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 text-[var(--hx-agent-process)] opacity-0 transition-[transform,opacity] duration-200 group-hover/row:opacity-100 group-focus-visible/row:opacity-100", open && "rotate-90 opacity-100")} />}
+      {(icon != null || can) && <span className="hx-flow-leading">{leading}</span>}
+      {running && working ? working({ children: text, className: "hx-flow-text" }) : <TextShimmer active={running}>{text}</TextShimmer>}
+      {filled(suffix) && <span className="hx-flow-suffix">{suffix}</span>}
     </>
   );
   return (
-    <div data-slot={rest["data-slot"] ?? "disclosure"} data-state={open ? "open" : "closed"} className={cn("min-w-0 text-[13px]", className)}>
+    <div data-slot={rest["data-slot"] ?? "disclosure"} data-state={open ? "open" : "closed"} data-size={size} className={cn("hx-flow", className)}>
       {can ? (
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="group/row -mx-1.5 flex h-8 w-[calc(100%+0.75rem)] min-w-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-150 hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="hx-flow-row group/row">
           {head}
         </button>
       ) : (
-        <div className="flex h-8 min-w-0 items-center gap-2">{head}</div>
+        <div className="hx-flow-row group/row">{head}</div>
       )}
-      {can && open && (
-        <div id={id} className={cn("animate-in fade-in-0 slide-in-from-top-1 duration-200", !flush && "ml-[9px] border-l pl-[17px]", "pb-1.5 pt-0.5", bodyClassName)}>
+      {can && present && (
+        <div id={id} data-flush={flush || undefined} data-closing={!open || undefined} className={cn("hx-flow-body", bodyClassName)}>
           {children}
         </div>
       )}
@@ -70,11 +129,13 @@ export function Disclosure({ icon, title, summary, suffix, running, tone = "defa
   );
 }
 
-/** 状态小胶囊: 退出码, 拒绝, 中断 */
+const PILL_STATE: Record<"error" | "warning" | "muted" | "success", StateDotState> = { error: "error", warning: "warning", muted: "idle", success: "done" };
+
+/** Small state capsule: exit code, denied, interrupted */
 export function StatusPill({ tone, children }: { tone: "error" | "warning" | "muted" | "success"; children: React.ReactNode }) {
   return (
-    <span className="inline-flex h-5 items-center gap-1 rounded-full border px-1.5 text-[11px] leading-none text-muted-foreground">
-      <span className={cn("size-1.5 rounded-full", tone === "error" ? "bg-destructive" : tone === "warning" ? "bg-warning" : tone === "success" ? "bg-success" : "bg-muted-foreground/60")} />
+    <span className="inline-flex h-5 items-center gap-0.5 rounded-full border pl-0.5 pr-1.5 text-[11px] leading-none text-muted-foreground">
+      <StateDot state={PILL_STATE[tone]} />
       {children}
     </span>
   );

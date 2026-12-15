@@ -89,7 +89,8 @@
 - AgentProvider: toolViews, actions ({ onApprove, onDeny, onAnswer, onOpenFile, onOpenUrl, onInspect }), cwd, markdown (Markdown 默认设置), mode ("grouped" | "flat" | "hide-success" | "zen").
 - AgentParts / ActivityGroup: 一条消息的 parts; 连续的思考和工具调用折成 "已处理 8 秒 · 修改了 2 个文件, 运行了 3 条命令".
 - 会话: Conversation (贴底跟随, footer 放输入框, followEnd 传最后一条用户消息 id 发消息时回到底部, endBand 底部容差), MessageList (messages, onRetry, onEdit, userActions 用户消息操作位, singleTitle 每轮只留轮次头), UserMessage, AssistantMessage, PromptInput (onSubmit(text, files), busy, onStop, commands, mentions, toolbar, status), WorkingIndicator, ContextMeter, UsageSummary.
-- 工作中文字: Agent 组件里进行中的标题都走 WorkingText (默认 Glow ink always); 宿主用根入口 HxProvider effects={{ working: ({ children, className }) => ReactNode }} 整件替换.
+- 过程行: Disclosure (DSH 流式行: 图标位悬停换箭头, FlowSeparator 圆点, 运行中 TextShimmer 扫光, size="group" 是分组头), StateDot 状态点 / 转圈, FLOW_MOTION 开合时长.
+- 工作中文字: 过程行以外进行中的标题走 WorkingText (默认 Glow ink always), 过程行在给了 working 时也交给它; 宿主用根入口 HxProvider effects={{ working: ({ children, className }) => ReactNode }} 整件替换.
 - 数据: AgentMessage { id, role, parts, status, usage }, AgentPart = text | reasoning | tool | notice | file. useAgentStream() -> { messages, push(event), busy }; 事件 message-start, text-delta, reasoning-delta, tool-start, tool-args-delta, tool-args, tool-status, tool-output-delta, tool-result, tool-child, notice, usage, message-end. reduceAgentEvents 是纯函数. fromAiSdkMessages 适配 Vercel AI SDK 的 UIMessage.
 
 ## 主题

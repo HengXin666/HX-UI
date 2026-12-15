@@ -1,0 +1,209 @@
+/*
+ * Flow rows of the agent conversation (Disclosure, FlowSeparator, TextShimmer, StateDot), geometry from DSH 0.3:
+ * [16px leading, 14px glyph] 6px [title 13/24] [2x2 dot, 8px each side] [target]; ink tertiary, secondary on hover, no fill.
+ * Ink, type and motion read the --hx-agent-* conversation tokens (defaults in agent.css, DSH values in styles/dsh.css); secondary ink is --muted-foreground
+ */
+.hx-flow {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  font-size: var(--hx-agent-flow-text);
+}
+.hx-flow[data-state="open"]:not([data-size="group"]) { padding-bottom: 4px; }
+
+.hx-flow-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--hx-agent-flow-leading);
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--hx-agent-label-tertiary);
+  transition: color var(--hx-agent-dur-color) ease;
+}
+button.hx-flow-row { cursor: pointer; }
+button.hx-flow-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-radius: 4px; }
+.hx-flow[data-size="group"] > .hx-flow-row { height: var(--hx-agent-header-leading); }
+.hx-flow[data-size="group"][data-state="open"] > .hx-flow-row { height: calc(var(--hx-agent-header-leading) + 8px); padding-bottom: 8px; }
+
+.hx-flow-leading {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  color: inherit;
+}
+.hx-flow-leading svg { width: 14px; height: 14px; }
+/* Group headers keep 16px artwork at 16px, the DSH process-group leading */
+.hx-flow[data-size="group"] > .hx-flow-row .hx-flow-leading svg[width="16"] { width: 16px; height: 16px; }
+.hx-flow-icon { display: inline-flex; opacity: 1; transition: opacity var(--hx-agent-dur-color) ease; }
+.hx-flow-chevron[data-preview] { position: absolute; inset: 0; margin: auto; opacity: 0; transition: opacity var(--hx-agent-dur-color) ease; }
+button.hx-flow-row:focus-visible .hx-flow-icon { opacity: 0; }
+button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
+@media (hover: hover) {
+  .hx-flow-row:hover { color: var(--muted-foreground); }
+  .hx-flow-row:hover .hx-flow-icon { opacity: 0; }
+  .hx-flow-row:hover .hx-flow-chevron[data-preview] { opacity: 1; }
+}
+
+.hx-flow-title { flex: none; font-size: var(--hx-agent-flow-text); line-height: var(--hx-agent-flow-leading); white-space: nowrap; color: inherit; }
+.hx-flow[data-size="group"] > .hx-flow-row .hx-flow-title { font-size: var(--hx-agent-header-text); line-height: var(--hx-agent-header-leading); }
+.hx-flow-tone-error { color: var(--destructive); }
+.hx-flow-tone-warning { color: var(--warning); }
+.hx-flow-text { display: flex; align-items: center; min-width: 0; }
+.hx-flow-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--hx-agent-flow-text);
+  line-height: var(--hx-agent-flow-leading);
+  white-space: nowrap;
+  color: inherit;
+}
+.hx-flow-summary-text { display: block; overflow: hidden; text-overflow: ellipsis; }
+.hx-flow-suffix {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hx-flow-sep {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  margin: 0 8px;
+  border-radius: 1px;
+  background: var(--hx-agent-label-caption);
+}
+
+/* Bodies show by opacity only: fade in on the close clock, fade out before unmount; the box snaps instead of animating height */
+@keyframes hx-flow-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hx-flow-fade-out { from { opacity: 1; } to { opacity: 0; } }
+.hx-flow-body { min-width: 0; padding-top: 4px; animation: hx-flow-reveal var(--hx-agent-dur-close) var(--hx-agent-ease) var(--hx-agent-dur-close-delay) both; }
+.hx-flow-body:not([data-flush]) { margin-left: 22px; }
+.hx-flow[data-size="group"] > .hx-flow-body { padding-top: 0; }
+/* Process group body: capped, scrolls, keeps its scrollbar gutter so rows do not reflow when it starts to scroll */
+.hx-flow-scroll { max-height: min(400px, 50vh); overflow-y: auto; overscroll-behavior-y: auto; scrollbar-gutter: stable; }
+.hx-flow-body[data-closing] { animation: hx-flow-fade-out var(--hx-agent-dur-fade-out) var(--hx-agent-ease) both; }
+
+/* TextShimmer: an inert copy under a moving mask, the copy and the mask travel in opposite directions so glyphs stay put */
+.hx-shimmer {
+  position: relative;
+  display: inline-grid;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: top;
+  color: inherit;
+}
+.hx-shimmer-content { display: flex; align-items: center; min-width: 0; }
+.hx-shimmer-text { color: inherit; }
+.hx-shimmer-text[data-shimmer-text]::after { content: attr(data-shimmer-text); }
+.hx-shimmer-decoration { position: absolute; inset: 0; overflow: clip; pointer-events: none; user-select: none; }
+.hx-shimmer-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--hx-agent-label-shimmer);
+  mask-image: linear-gradient(105deg, transparent 0%, black 40% 60%, transparent 100%);
+  transform: translateX(-100%);
+  animation-name: hx-shimmer-sweep;
+}
+.hx-shimmer-sweep * { color: inherit !important; }
+.hx-shimmer-sweep [data-shimmer-decoration] { background: currentColor; }
+.hx-shimmer-highlight { width: 100%; height: 100%; transform: translateX(100%); animation-name: hx-shimmer-highlight; }
+.hx-shimmer-sweep,
+.hx-shimmer-highlight {
+  animation-duration: 1.5s;
+  animation-delay: 0.3s;
+  animation-timing-function: steps(48, end);
+  animation-iteration-count: infinite;
+}
+@keyframes hx-shimmer-sweep { 0% { transform: translateX(-100%); } 66.6667%, 100% { transform: translateX(100%); } }
+@keyframes hx-shimmer-highlight { 0% { transform: translateX(100%); } 66.6667%, 100% { transform: translateX(-100%); } }
+
+/* StateDot: settled states paint a 6px core inside their 10px slot */
+.hx-dot { position: relative; display: inline-block; flex: none; }
+.hx-dot::after { content: ""; position: absolute; inset: 20%; border-radius: 50%; background: currentColor; }
+.hx-dot[data-state="done"] { color: var(--hx-agent-state-done); }
+.hx-dot[data-state="warning"] { color: var(--warning); }
+.hx-dot[data-state="error"] { color: var(--hx-agent-state-error); }
+.hx-dot[data-state="idle"] { color: var(--hx-agent-state-idle); }
+
+/* Ongoing: a quiet ring behind one arc that turns once per 1.5s while both ends breathe, all transforms */
+.hx-dot-spinner { position: relative; display: inline-block; flex: none; color: var(--hx-agent-label-tertiary); }
+.hx-dot-track,
+.hx-dot-arc {
+  position: absolute;
+  box-sizing: content-box;
+  border: var(--hx-dot-stroke) solid currentColor;
+  border-radius: 50%;
+}
+.hx-dot-track { inset: var(--hx-dot-inset); opacity: 0.25; }
+.hx-dot-rotor {
+  position: absolute;
+  inset: 0;
+  animation: hx-dot-rotate 1.5s linear infinite;
+  animation-delay: var(--hx-dot-phase, 0ms);
+  will-change: transform;
+}
+.hx-dot-clip { position: absolute; top: 0; width: 50%; height: 100%; overflow: hidden; }
+.hx-dot-clip[data-side="left"] { left: 0; }
+.hx-dot-clip[data-side="right"] { right: 0; }
+.hx-dot-arc {
+  top: var(--hx-dot-inset);
+  width: calc(200% - 2 * var(--hx-dot-inset) - 2 * var(--hx-dot-stroke));
+  height: calc(100% - 2 * var(--hx-dot-inset) - 2 * var(--hx-dot-stroke));
+  forced-color-adjust: none;
+  will-change: transform;
+}
+.hx-dot-clip[data-side="left"] .hx-dot-arc {
+  left: var(--hx-dot-inset);
+  border-color: currentColor transparent transparent currentColor;
+  transform: rotate(81deg);
+  animation: hx-dot-breathe-left 1.5s ease-in-out infinite;
+  animation-delay: var(--hx-dot-phase, 0ms);
+}
+.hx-dot-clip[data-side="right"] .hx-dot-arc {
+  right: var(--hx-dot-inset);
+  border-color: currentColor currentColor transparent transparent;
+  transform: rotate(-81deg);
+  animation: hx-dot-breathe-right 1.5s ease-in-out infinite;
+  animation-delay: var(--hx-dot-phase, 0ms);
+}
+@media (forced-colors: active) {
+  .hx-dot-clip[data-side="left"] .hx-dot-arc { border-color: CanvasText transparent transparent CanvasText; }
+  .hx-dot-clip[data-side="right"] .hx-dot-arc { border-color: CanvasText CanvasText transparent transparent; }
+}
+@keyframes hx-dot-rotate { to { transform: rotate(360deg); } }
+@keyframes hx-dot-breathe-left { 0%, 100% { transform: rotate(99deg); } 50% { transform: rotate(62.5deg); } }
+@keyframes hx-dot-breathe-right { 0%, 100% { transform: rotate(-99deg); } 50% { transform: rotate(-62.5deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-flow-row,
+  .hx-flow-icon,
+  .hx-flow-chevron[data-preview] { transition: none; }
+  .hx-flow-body,
+  .hx-flow-body[data-closing] { animation: none; }
+  .hx-shimmer-decoration { display: none; }
+  .hx-shimmer-sweep,
+  .hx-shimmer-highlight,
+  .hx-dot-rotor,
+  .hx-dot-clip[data-side] .hx-dot-arc { animation: none; will-change: auto; }
+}

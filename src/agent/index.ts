@@ -43,7 +43,10 @@ export {
 } from "./tool/views";
 export type { ToolView, ToolViews, ToolViewProps, AgentActions, ActivityKind, ActivityMode, PlanCallDisplay, AgentDisplay } from "./tool/context";
 export { AgentProvider, AgentParts, ActivityGroup, Notice, type AgentProviderProps, type AgentPartsProps, type ActivityGroupProps } from "./agent-parts";
-export { Disclosure, StatusPill, type DisclosureProps } from "./parts/disclosure";
+export { Disclosure, FlowSeparator, StatusPill, type DisclosureProps } from "./parts/disclosure";
+export { TextShimmer, type TextShimmerProps } from "./parts/text-shimmer";
+export { StateDot, type StateDotProps, type StateDotState } from "./parts/state-dot";
+export { FLOW_MOTION } from "./parts/flow-motion";
 
 // 会话: 消息列表 (含对话内的编排块), 输入框, 实时上下文 / 用量条, 轨迹视图, 子 Agent 只读轨迹
 export { Conversation, useStickToBottom, type ConversationProps, type StickToBottom, type StickToBottomOptions } from "./conversation";
