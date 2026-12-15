@@ -1,11 +1,11 @@
 /**
- * DSH skin lever: renders the token blocks of src/styles/dsh.css from the map and proves them in Chromium
- *   node scripts/dsh-skin.ts write    rewrite the generated region of dsh.css
+ * DSH lever for the Agent extension: renders the --hx-agent-* token region of src/agent/agent.css from the map and proves it in Chromium
+ * DSH is the look of the Agent components only, not a site skin: the region sets --hx-agent-* on :root and .dark and nothing else
+ *   node scripts/dsh-skin.ts write    rewrite the generated region of agent.css
  *   node scripts/dsh-skin.ts [check]  prove it, exit 1 on any mismatch
  * check: the generated region equals the map; the map equals the DSH capture when it is present (DSH_BASELINE, default .tmp-check/parity/dsh);
- * every dsh.css selector is scoped to [data-skin="dsh"]; every --hx-agent-* token has a default in agent.css;
- * headless Chromium loads theme.css + agent.css and diffs each mapped token's computed value, light and dark, with the skin on <html>,
- * on a nested container and next to data-theme="ink"; default and quiet compute the same values with dsh.css removed
+ * every mapped token is an --hx-agent-* token; headless Chromium loads theme.css + agent.css and diffs each mapped token's computed value,
+ * light and dark, under the default skin, the quiet skin, data-theme="ink" and on a nested container; base tokens compute the same with agent.css removed
  * Chromium: playwright-core from the repo or PLAYWRIGHT_CORE (module dir), browser from CHROME or playwright's own install
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,12 +19,11 @@ type Mode = "light" | "dark";
 type Vars = Record<string, string>;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DSH_CSS = join(ROOT, "src/styles/dsh.css");
 const AGENT_CSS = join(ROOT, "src/agent/agent.css");
 const START = "/* dsh:tokens:start */";
 const END = "/* dsh:tokens:end */";
-const LIGHT = `[data-skin="dsh"][data-skin]`;
-const DARK = [`.dark${LIGHT}`, `.dark ${LIGHT}`, `${LIGHT} .dark`];
+const LIGHT = ":root";
+const DARK = [".dark"];
 const PROBE: Record<DshKind, string> = {
   color: "color",
   shadow: "box-shadow",
@@ -35,26 +34,28 @@ const PROBE: Record<DshKind, string> = {
   filter: "backdrop-filter",
 };
 
+/** Base tokens other controls read; agent.css must leave them alone */
+const BASE = ["--background", "--foreground", "--card", "--popover", "--primary", "--secondary", "--muted", "--muted-foreground", "--accent", "--border", "--input", "--ring", "--brand", "--sidebar"];
+
 const value = (t: DshToken, mode: Mode) => (mode === "dark" ? (t.dark ?? t.light) : t.light);
 const block = (selector: string, mode: Mode) => `${selector} {\n${DSH_TOKENS.map((t) => `  ${t.hx}: ${value(t, mode)};`).join("\n")}\n}`;
 
 function render(): string {
   const light = block(LIGHT, "light");
-  // dark repeats every token: .dark[data-theme="ink"] comes later in theme.css with the same specificity as the light block
   const dark = block(DARK.join(",\n"), "dark");
   return `${START}\n${light}\n${dark}\n${END}`;
 }
 
 function region(css: string): string {
   const a = css.indexOf(START), b = css.indexOf(END);
-  if (a < 0 || b < a) throw new Error(`dsh.css has no ${START} ... ${END} region`);
+  if (a < 0 || b < a) throw new Error(`agent.css has no ${START} ... ${END} region`);
   return css.slice(a, b + END.length);
 }
 
 function write() {
-  const css = readFileSync(DSH_CSS, "utf8");
-  writeFileSync(DSH_CSS, css.replace(region(css), render()));
-  console.log(`[dsh-skin] wrote ${DSH_TOKENS.length} tokens into src/styles/dsh.css`);
+  const css = readFileSync(AGENT_CSS, "utf8");
+  writeFileSync(AGENT_CSS, css.replace(region(css), render()));
+  console.log(`[dsh-skin] wrote ${DSH_TOKENS.length} tokens into src/agent/agent.css`);
 }
 
 /** The DSH capture, when this checkout has it (gitignored, so CI checks against the map alone) */
@@ -69,15 +70,10 @@ function baseline(): Record<Mode, Vars> | null {
 
 function staticChecks(base: Record<Mode, Vars> | null): string[] {
   const errors: string[] = [];
-  const css = readFileSync(DSH_CSS, "utf8");
-  if (region(css) !== render()) errors.push("dsh.css token region is stale: run `npm run check:dsh -- write`");
-  const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  for (const m of plain.matchAll(/([^{}]+)\{[^{}]*\}/g))
-    for (const sel of m[1].split(/,(?![^()]*\))/).map((s) => s.trim()).filter(Boolean))
-      if (!sel.includes(`[data-skin="dsh"]`)) errors.push(`dsh.css selector not scoped to the skin: ${sel}`);
-  const agent = readFileSync(AGENT_CSS, "utf8");
-  for (const t of DSH_TOKENS)
-    if (t.hx.startsWith("--hx-agent-") && !new RegExp(`${t.hx}\\s*:`).test(agent)) errors.push(`${t.hx} has no default in src/agent/agent.css`);
+  const css = readFileSync(AGENT_CSS, "utf8");
+  if (region(css) !== render()) errors.push("agent.css dsh token region is stale: run `npm run check:dsh -- write`");
+  for (const t of DSH_TOKENS) if (!t.hx.startsWith("--hx-agent-")) errors.push(`${t.hx}: only --hx-agent-* tokens take DSH values, base tokens stay with the site theme`);
+  if (existsSync(join(ROOT, "src/styles/dsh.css"))) errors.push("src/styles/dsh.css is back: DSH is not a site skin");
   const seen = new Set<string>();
   for (const t of DSH_TOKENS) {
     if (seen.has(t.hx)) errors.push(`${t.hx} is mapped twice`);
@@ -159,13 +155,14 @@ function measure(arg: { setup: Setup; probes: Probe[]; target: "html" | "nest"; 
   return out;
 }
 
-/** Runs in the page: drops the @import of dsh.css from theme.css, returns how many it dropped */
-function dropSkin() {
+/** Runs in the page: removes the agent.css sheet, returns how many it removed */
+function dropAgent() {
   let dropped = 0;
-  for (const sheet of Array.from(document.styleSheets))
-    Array.from(sheet.cssRules).forEach((r, i) => {
-      if (r instanceof CSSImportRule && r.href.endsWith("dsh.css")) sheet.deleteRule(i - dropped++);
-    });
+  for (const link of Array.from(document.querySelectorAll('link[rel="stylesheet"]')))
+    if ((link as HTMLLinkElement).href.endsWith("agent.css")) {
+      link.remove();
+      dropped++;
+    }
   return dropped;
 }
 
@@ -179,13 +176,13 @@ async function browserChecks(base: Record<Mode, Vars> | null): Promise<{ errors:
     const page = await browser.newPage();
     await page.goto(srv.url, { waitUntil: "load" });
     const want = (t: DshToken, mode: Mode) => (base && t.dsh.startsWith("--") ? base[mode][t.dsh] : value(t, mode));
-    const stack = (t: string) => DSH_TOKENS.find((x) => x.hx === t)!.light;
     for (const mode of ["light", "dark"] as const) {
       const cls = mode === "dark" ? { class: "dark" } : {};
       const setups: [Setup, "html" | "nest"][] = [
-        [{ name: "html", mode, html: { ...cls, "data-skin": "dsh", "data-theme": "indigo" } }, "html"],
-        [{ name: "container", mode, html: { ...cls, "data-theme": "indigo" }, nest: { "data-skin": "dsh" } }, "nest"],
-        [{ name: "ink", mode, html: { ...cls, "data-skin": "dsh", "data-theme": "ink" } }, "html"],
+        [{ name: "default", mode, html: { ...cls, "data-theme": "indigo" } }, "html"],
+        [{ name: "quiet", mode, html: { ...cls, "data-skin": "quiet", "data-theme": "indigo" } }, "html"],
+        [{ name: "ink", mode, html: { ...cls, "data-theme": "ink" } }, "html"],
+        [{ name: "container", mode, html: { ...cls, "data-theme": "indigo" }, nest: { "data-skin": "quiet" } }, "nest"],
       ];
       for (const [setup, target] of setups) {
         const probes = DSH_TOKENS.map((t) => ({ hx: t.hx, kind: t.kind, expect: want(t, mode) }));
@@ -193,21 +190,12 @@ async function browserChecks(base: Record<Mode, Vars> | null): Promise<{ errors:
         for (const p of probes) {
           const r = got[p.hx];
           if (r.got === "" || r.got !== r.want) errors.push(`${setup.name}/${mode} ${p.hx}: got ${JSON.stringify(r.raw)} -> ${r.got}, want ${r.want}`);
-          else if (setup.name === "html") counts[mode]++;
-        }
-        const fonts: [string, string][] = [["font(body)", "--font-sans"], ["font(code)", "--font-mono"]];
-        for (const [k, t] of fonts) {
-          const norm = await page.evaluate(([v]) => {
-            const p = document.createElement("i");
-            p.style.fontFamily = v;
-            return p.style.fontFamily;
-          }, [stack(t)]);
-          if (got[k].got !== norm) errors.push(`${setup.name}/${mode} ${k}: got ${got[k].got}, want ${norm}`);
+          else if (setup.name === "default") counts[mode]++;
         }
       }
     }
-    // default and quiet must not move: measure, drop dsh.css, measure again
-    const guard = DSH_TOKENS.map((t) => ({ hx: t.hx, kind: t.kind }));
+    // everything that is not an Agent token must not move: measure the base tokens, drop agent.css, measure again
+    const guard = BASE.map((hx) => ({ hx, kind: "color" as DshKind }));
     const skins: [string, Vars][] = [["default", {}], ["quiet", { "data-skin": "quiet" }]];
     const snap = async () => {
       const out: Record<string, Record<string, { got: string }>> = {};
@@ -222,13 +210,10 @@ async function browserChecks(base: Record<Mode, Vars> | null): Promise<{ errors:
       return out;
     };
     const before = await snap();
-    if ((await page.evaluate(dropSkin, undefined)) !== 1) errors.push("theme.css should import dsh.css exactly once");
+    if ((await page.evaluate(dropAgent, undefined)) !== 1) errors.push("the check page should load agent.css exactly once");
     const after = await snap();
     for (const [k, v] of Object.entries(before))
-      for (const [hx, r] of Object.entries(v)) {
-        if (r.got !== after[k][hx].got) errors.push(`${k} ${hx} changes with dsh.css loaded: ${after[k][hx].got} -> ${r.got}`);
-        if (hx.startsWith("--hx-agent-") && r.got === "") errors.push(`${k} ${hx} has no default value`);
-      }
+      for (const [hx, r] of Object.entries(v)) if (r.got !== after[k][hx].got) errors.push(`${k} ${hx} changes with agent.css loaded: ${after[k][hx].got} -> ${r.got}`);
   } finally {
     srv.close();
     await browser.close();

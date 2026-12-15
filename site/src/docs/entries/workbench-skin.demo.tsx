@@ -12,16 +12,16 @@ function Swatch({ t }: { t: WbToken }) {
   return null;
 }
 
-/** The shell in a frame, or the token map as a table; both under data-skin="workbench" */
+/** The shell in a frame (it sets data-workbench on its root), or the token map as a table inside a data-workbench container */
 export default function WorkbenchSkinDemo({ values }: DemoProps) {
   if (values.view !== "tokens")
     return (
-      <div data-skin="workbench" className="h-full w-full overflow-hidden [&_[data-slot=workbench-shell]]:h-full">
+      <div className="h-full w-full overflow-hidden [&_[data-slot=workbench-shell]]:h-full">
         <WorkbenchShowcase />
       </div>
     );
   return (
-    <div data-skin="workbench" className="h-full w-full overflow-auto bg-background p-4 text-foreground sm:p-6">
+    <div data-workbench="" className="h-full w-full overflow-auto bg-background p-4 text-foreground sm:p-6">
       <table className="w-full border-collapse text-left text-[13px]">
         <thead className="sticky top-0 bg-background text-muted-foreground">
           <tr className="border-b">

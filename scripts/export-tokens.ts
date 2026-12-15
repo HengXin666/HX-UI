@@ -16,7 +16,7 @@ type Mode = "light" | "dark";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /* theme.css plus the skins it imports that carry token blocks */
-const THEME_CSS = ["theme.css", "dsh.css"].map((f) => join(ROOT, "src", "styles", f));
+const THEME_CSS = ["theme.css"].map((f) => join(ROOT, "src", "styles", f));
 const UI_DIR = join(ROOT, "src", "components", "ui");
 const SCHEMA = "hx-ui-tokens/1";
 const ROOT_FONT_PX = 16;

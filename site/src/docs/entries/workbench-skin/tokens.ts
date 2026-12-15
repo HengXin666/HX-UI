@@ -1,4 +1,4 @@
-// Workbench skin token map: measured values of the multi-agent workbench baseline on HX-UI names, read by scripts/workbench-skin.ts (writes src/styles/workbench.css, checks it in Chromium) and the docs page
+// Workbench token map: measured values of the multi-agent workbench baseline on HX-UI names, scoped to [data-workbench]; read by scripts/workbench-skin.ts (writes src/styles/workbench.css, checks it in Chromium) and the docs page
 
 /** How a value is compared: computed through a probe property, so `lab(100% 0 0)` and `#fff` match */
 export type WbKind = "color" | "shadow" | "length" | "tracking" | "duration" | "easing" | "font" | "integer";

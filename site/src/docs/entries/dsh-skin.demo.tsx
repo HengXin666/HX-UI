@@ -1,7 +1,7 @@
 import { DSH_TOKENS, type DshToken } from "./dsh-skin/tokens";
 import type { DemoProps } from "../types";
 
-/** One swatch per token, painted with the token itself so it follows the skin and the light / dark switch */
+/** One swatch per token, painted with the token itself so it follows the light / dark switch */
 function Swatch({ t }: { t: DshToken }) {
   const v = `var(${t.hx})`;
   if (t.kind === "color") return <span className="block size-5 rounded-[4px] border" style={{ background: v }} />;
@@ -11,15 +11,15 @@ function Swatch({ t }: { t: DshToken }) {
   return null;
 }
 
-/** The DSH map as a table: HX-UI token, the DSH token it takes, and the DSH values; data-skin="dsh" wraps it unless the site skin is chosen */
-export default function DshSkinDemo({ values }: DemoProps) {
+/** The DSH map as a table: Agent token, the DSH token it takes, and the DSH values */
+export default function DshSkinDemo(_: DemoProps) {
   return (
-    <div data-skin={values.skin === "dsh" ? "dsh" : undefined} className="h-full w-full overflow-auto bg-background p-4 text-foreground sm:p-6">
+    <div className="h-full w-full overflow-auto bg-background p-4 text-foreground sm:p-6">
       <table className="w-full border-collapse text-left text-[13px]">
         <thead className="sticky top-0 bg-background text-muted-foreground">
           <tr className="border-b">
             <th className="w-8 py-2 font-medium" />
-            <th className="py-2 pr-3 font-medium">HX-UI</th>
+            <th className="py-2 pr-3 font-medium">Agent 令牌</th>
             <th className="py-2 pr-3 font-medium">DSH</th>
             <th className="py-2 pr-3 font-medium">亮</th>
             <th className="py-2 font-medium">暗</th>

@@ -95,7 +95,6 @@ const copies: [string, string][] = [
   ["src/styles/effects.css", "dist/styles/effects.css"],
   ["src/styles/spectrum.css", "dist/styles/spectrum.css"],
   ["src/styles/quiet.css", "dist/styles/quiet.css"],
-  ["src/styles/dsh.css", "dist/styles/dsh.css"],
   ["src/blueprint/ui/blueprint.css", "dist/blueprint/ui/blueprint.css"],
   ["src/agent/agent.css", "dist/agent/agent.css"],
   ["src/agent/flow.css", "dist/agent/flow.css"],

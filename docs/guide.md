@@ -69,7 +69,7 @@ function ThemeToggle() {
 
 皮肤和强调色正交, 有两套: `default` (原样) 和 `quiet` (inspora / Linear / OpenAI 那种安静的材质: 近黑冷灰底, 7-8% 描边, 顶部内高光, 胶囊按钮, 文字按透明度分层, 弹簧滑块). `useTheme().setSkin("quiet")` 整站切换, `<ThemeProvider defaultSkin="quiet">` 设默认值; 只换一块就在容器上写 `data-skin="quiet"`. 颜色, 圆角, 阴影, 字距是 `theme.css` 里的令牌, 令牌够不着的组件材质在 `quiet.css` (随 `styles.css` / `tailwind.css` 一起带上), 组件代码不分叉. quiet 区域里再套一块 default 不会变回默认.
 
-第三套皮肤 `dsh` 取自 DeepSeek Harness 0.3 网页端 (偏蓝中性灰, alpha 描边, 正文 14px, 系统字体栈), 给 Agent 对话界面 1:1 对标用: 写法同上 (`data-skin="dsh"`). 映射表是 `site/src/docs/entries/dsh-skin/tokens.ts`, `src/styles/dsh.css` 的令牌块由 `npm run check:dsh -- write` 从它生成, `npm run check:dsh` 在无头 Chromium 里比对每个令牌的计算值 (需要 playwright-core, 可用 `PLAYWRIGHT_CORE` / `CHROME` 指定). 对话界面专用的 `--hx-agent-*` 令牌在默认皮肤里也有值 (`agent.css`), 组件只读令牌.
+DSH 和 Workbench 都不是皮肤. Agent 组件的观感对齐 DeepSeek Harness 0.3 网页端: 它们读的 `--hx-agent-*` 令牌默认就是 DSH 的值 (亮暗两套, 在 `src/agent/agent.css`), 其他控件和站点皮肤不受影响; 映射表是 `site/src/docs/entries/dsh-skin/tokens.ts`, 令牌块由 `npm run check:dsh -- write` 生成, `npm run check:dsh` 在无头 Chromium 里比对每个令牌的计算值, 并证明 agent.css 不改基础令牌 (需要 playwright-core, 可用 `PLAYWRIGHT_CORE` / `CHROME` 指定). Workbench 是单独一类组件 (`@hx/ui/workbench`): `WorkbenchShell` 在根节点写 `data-workbench`, 实测令牌 (`workbench.css`) 只在里面生效, `npm run check:workbench` 校验.
 
 首屏防闪烁: 把 `themeScript` (一段字符串) 内联进 `<head>`, 在 React 挂载前就给 `<html>` 加上 `.dark`, `data-theme` 和存过的 `data-skin`. Next.js: `<script dangerouslySetInnerHTML={{ __html: themeScript }} />`; Vite: 把它的内容贴进 `index.html` 的 `<script>`. 它读的是默认的 `storageKey` (`hx-theme`), 改了 `storageKey` 就自己写一份.
 
@@ -210,7 +210,7 @@ function Chat() {
 
 自定义围栏渲染器拿到 `{ code, lang, meta, incomplete, theme }`, `incomplete` 为真表示围栏还在生成, 可以自己做流式渲染.
 
-过程行 (思考, 工具调用, 活动分组, 提示) 都是 `Disclosure`: 24px 一行 (默认皮肤 32px, 行高取 `--hx-agent-flow-leading`), 图标位悬停换成箭头, 标题与目标之间是 `FlowSeparator` 小圆点, 运行中整行一道 `TextShimmer` 扫光; 状态点和转圈是 `StateDot`, 开合动效的时长在 `FLOW_MOTION` 与 `--hx-agent-dur-*`. 其余 "工作中" 的文字 (WorkingIndicator, 输入框上方的 "工作中", 计划当前步, 图表渲染中) 都是同一个 `WorkingText`, 默认 `Glow look="ink" trigger="always"` (令牌色扫光, 扫 1600ms 停 600ms, 系统减弱动效时不动). 只换颜色或节奏覆盖 CSS 变量 `--hx-glow-1..3` (默认 info, chart-4, chart-3) 与 `--hx-glow-duration` (默认 2200ms); 整件换掉用根入口的 `HxProvider`:
+过程行 (思考, 工具调用, 活动分组, 提示) 都是 `Disclosure`: 24px 一行 (行高取 `--hx-agent-flow-leading`, DSH 的值), 图标位悬停换成箭头, 标题与目标之间是 `FlowSeparator` 小圆点, 运行中整行一道 `TextShimmer` 扫光; 状态点和转圈是 `StateDot`, 开合动效的时长在 `FLOW_MOTION` 与 `--hx-agent-dur-*`. 其余 "工作中" 的文字 (WorkingIndicator, 输入框上方的 "工作中", 计划当前步, 图表渲染中) 都是同一个 `WorkingText`, 默认 `Glow look="ink" trigger="always"` (令牌色扫光, 扫 1600ms 停 600ms, 系统减弱动效时不动). 只换颜色或节奏覆盖 CSS 变量 `--hx-glow-1..3` (默认 info, chart-4, chart-3) 与 `--hx-glow-duration` (默认 2200ms); 整件换掉用根入口的 `HxProvider`:
 
 ```tsx
 import { HxProvider } from "@hx/ui";
