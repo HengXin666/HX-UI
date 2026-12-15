@@ -4,6 +4,30 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.20.0
+
+DSH 皮肤与流程行原语: Agent 对话按 DeepSeek Harness 0.3 web 1:1 迁移的第一批, 先上令牌和每一行都在用的折叠行; 默认与 quiet 皮肤的令牌不变。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.20.0/hx-ui-2.20.0.tgz
+```
+
+### 新增
+
+- dsh 皮肤: `<html data-skin="dsh">` (或任一子树) 换成 DSH 的偏蓝中性色, 半透明细边线, 14 / 13 / 11-12px 字号与系统字体栈, 亮暗两套; 119 个令牌与 DSH 实测值逐一一致, `npm run check:dsh` 在无头 Chromium 里核对 (#152)
+- 对话令牌 `--hx-agent-*` (标签四档, 深度求索蓝与流光, 气泡, 输出卡, 状态色, 时长与缓动, 圆角), 每个皮肤都有, 组件只读这些 (#152)
+- `FlowSeparator` (2x2 分隔点), `TextShimmer` (标题一次扫光), `StateDot` (状态点与呼吸弧形加载), `FLOW_MOTION` (70 / 50 / 110ms 折叠, 100 / 200ms 行动画) (#153)
+- `Disclosure` 的 `size="group"`: 过程分组标题 (14/24) (#153)
+- 文档站: 头部皮肤选择加 DSH, `#/ui/dsh-skin` 页; `scripts/parity-flow-rows.ts` 与 `site/parity.html` 对 DSH 截图做像素对比 (#152, #153)
+
+### 变更
+
+- `Disclosure` 按 DSH 折叠行重做: 16px 前导框里 14px 图标, 悬停时箭头替换图标, 展开时箭头朝上, 标题 13/24 字重 400, 悬停只加深文字不铺底色; 默认皮肤仍是 32px 行高, props 不变 (#153)
+- 推理, 工具调用, 计划步骤, 提示行, 活动分组都换到新折叠行; 工具调用的转圈与 `StatusPill` 的点改用 `StateDot`; 活动分组正文行距 4px, 滚动条留位 (#153)
+- 折叠正文只做淡入淡出, 盒子高度直接切换 (仓库只允许动 transform / opacity / filter) (#153)
+
 ## 2.19.0
 
 quiet 皮肤 (#147): 与默认外观并存的第二套材质, 对标 inspora / linear / OpenAI 的克制质感; 主要是令牌, 组件不分叉。加载默认换成 quiet 的弧形。
