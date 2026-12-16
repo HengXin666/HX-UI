@@ -29,6 +29,7 @@ import {
   useWorkbench,
 } from "@/workbench";
 import { AutoGlyph, TeamGlyph } from "./glyphs";
+import { WorkbenchCanvasView, type WorkbenchCanvas } from "./views";
 import { loadWorkbenchFonts } from "./fonts";
 import { ACCOUNT, INBOX, INBOX_MORE, INBOX_TOTAL, PINNED, PINNED_MORE, PINNED_PROJECT, PRODUCT, VIEWS, WORKING_AGENTS, WORKSPACE } from "./data";
 
@@ -166,10 +167,12 @@ export interface WorkbenchShowcaseProps {
   tip?: boolean;
   /** Recent chat chips in the dock */
   chips?: boolean;
+  /** What the canvas holds under the header; empty (the parity baseline) by default */
+  canvas?: WorkbenchCanvas;
 }
 
-/** The workbench app shell with the Northwind Labs demo data; the canvas stays empty for the board of the next wave */
-export function WorkbenchShowcase({ panel, drawer, tip, chips }: WorkbenchShowcaseProps) {
+/** The workbench app shell with the Northwind Labs demo data; the canvas holds the list, board or issue detail, or stays empty as in the baseline shots */
+export function WorkbenchShowcase({ panel, drawer, tip, chips, canvas = "empty" }: WorkbenchShowcaseProps) {
   const display = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => void loadWorkbenchFonts(), []);
   React.useEffect(() => {
@@ -201,7 +204,7 @@ export function WorkbenchShowcase({ panel, drawer, tip, chips }: WorkbenchShowca
           <HeaderIconButton label="New issue" icon={<SquarePen size={18} aria-hidden="true" />} />
         </HeaderActions>
       </PageHeader>
-      <div className="min-h-0 flex-1" />
+      <WorkbenchCanvasView canvas={canvas} />
     </WorkbenchShell>
   );
 }
