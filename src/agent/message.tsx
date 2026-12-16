@@ -100,6 +100,8 @@ export interface AssistantMessageProps {
   onRetry?: (message: AgentMessage) => void;
   /** 👍 / 👎; the buttons show when given */
   onFeedback?: (message: AgentMessage, value: MessageFeedback | null) => void;
+  /** Branch into a new conversation from this turn (DSH "在新对话中分支"); the button shows when given */
+  onBranch?: (message: AgentMessage) => void;
   /** Share; the button shows when given */
   onShare?: (message: AgentMessage) => void;
   /** Extra buttons in the actions row */
@@ -128,7 +130,7 @@ function TurnError({ detail }: { detail?: string }) {
   );
 }
 
-export const AssistantMessage = React.memo(function AssistantMessage({ message, mode, onRetry, onFeedback, onShare, actions, showMeta = true, defaultFolded = false, singleTitle = false, showChanges = true, className }: AssistantMessageProps) {
+export const AssistantMessage = React.memo(function AssistantMessage({ message, mode, onRetry, onFeedback, onBranch, onShare, actions, showMeta = true, defaultFolded = false, singleTitle = false, showChanges = true, className }: AssistantMessageProps) {
   const streaming = message.status === "streaming";
   const text = textOfParts(message.parts);
   const chrome = turnChrome(message, singleTitle);
@@ -161,6 +163,7 @@ export const AssistantMessage = React.memo(function AssistantMessage({ message, 
               <ActionButton glyph="dislike-outline" label="不喜欢" pressed={feedback === "dislike"} onClick={() => vote("dislike")} />
             </>
           )}
+          {onBranch && <ActionButton glyph="branch-outline" label="在新对话中分支" onClick={() => onBranch(message)} />}
           {onShare && <ActionButton glyph="share-outline" label="分享" onClick={() => onShare(message)} />}
           {onRetry && <ActionButton glyph="refresh-outline" label="重试" onClick={() => onRetry(message)} />}
           {actions}
@@ -184,6 +187,7 @@ export interface MessageListProps {
   onRetry?: (message: AgentMessage) => void;
   onEdit?: (message: AgentMessage) => void;
   onFeedback?: AssistantMessageProps["onFeedback"];
+  onBranch?: AssistantMessageProps["onBranch"];
   onShare?: AssistantMessageProps["onShare"];
   /** Extra buttons on every user message (after copy and edit); return null for none. Keep it stable with useCallback */
   userActions?: (message: AgentMessage) => React.ReactNode;
@@ -198,7 +202,7 @@ export interface MessageListProps {
  * Renders the whole list; far messages skip layout with content-visibility.
  * With agents in AgentProvider only the main thread renders; closed turns before the latest start folded.
  */
-export function MessageList({ messages: all, mode, onRetry, onEdit, onFeedback, onShare, userActions, singleTitle, empty, className }: MessageListProps) {
+export function MessageList({ messages: all, mode, onRetry, onEdit, onFeedback, onBranch, onShare, userActions, singleTitle, empty, className }: MessageListProps) {
   const { agents } = useAgentSession();
   const { display } = useAgentUI();
   const messages = React.useMemo(() => threadMessages(all, agents), [all, agents]);
@@ -217,7 +221,7 @@ export function MessageList({ messages: all, mode, onRetry, onEdit, onFeedback, 
             ) : m.role === "system" ? (
               <Notice kind="info" text={textOfParts(m.parts)} />
             ) : (
-              <AssistantMessage message={m} mode={mode} onRetry={onRetry} onFeedback={onFeedback} onShare={onShare} singleTitle={singleTitle} defaultFolded={display?.collapseWhenDone !== false && i < lastUser} />
+              <AssistantMessage message={m} mode={mode} onRetry={onRetry} onFeedback={onFeedback} onBranch={onBranch} onShare={onShare} singleTitle={singleTitle} defaultFolded={display?.collapseWhenDone !== false && i < lastUser} />
             )}
           </div>
         );

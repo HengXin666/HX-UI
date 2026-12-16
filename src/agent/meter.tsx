@@ -274,7 +274,7 @@ export function TurnUsage({ message, className, variant = "pill" }: { message: A
       <PopoverTrigger asChild>
         {variant === "dsh" ? (
           <button type="button" data-slot="turn-usage" aria-label="这一轮的用量" className={cn("hx-usage-pill", className)}>
-            <DshIcon glyph="database-outline" size={14} />
+            <DshIcon glyph="database-outline" size={15} />
             <span className="truncate">用量 {formatTokens(total)} tok</span>
           </button>
         ) : (
