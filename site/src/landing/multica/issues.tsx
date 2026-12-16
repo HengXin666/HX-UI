@@ -8,7 +8,7 @@ import { DisplayMenu } from "./display-menu";
 import { FilterMenu } from "./filter-menu";
 import { groupIssues, queryIssues, useDisplay } from "./issues-model";
 import { IssueList } from "./list";
-import { filterCount, writeFilters } from "./meta";
+import { NO_FILTERS, filterCount, writeFilters } from "./filters";
 import { EmptyState, HeaderButton, PageHeader } from "./page-kit";
 import { go, type Loc } from "./route";
 import { useShell } from "./shell";
@@ -68,7 +68,7 @@ export function IssuesScreen({ loc, mine = false, projectId, title }: { loc: Loc
         <FilterMenu loc={loc} filters={filters} />
         {n > 0 && (
           <>
-            <button type="button" onClick={() => go(path, writeFilters(loc.query, { status: [], priority: [], assignee: [], project: [], label: [] }), true)} className="hidden h-7 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground sm:inline-flex sm:items-center">
+            <button type="button" onClick={() => go(path, writeFilters(loc.query, NO_FILTERS), true)} className="hidden h-7 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground sm:inline-flex sm:items-center">
               重置
             </button>
             <SaveView onSave={saveView} />
@@ -76,7 +76,7 @@ export function IssuesScreen({ loc, mine = false, projectId, title }: { loc: Loc
         )}
       </PageHeader>
       {scoped.length === 0 && n > 0 ? (
-        <EmptyState icon={<ListChecks />} title="没有符合筛选条件的任务" action={<button type="button" className="text-[13px] text-(--mz-brand) hover:underline" onClick={() => go(path, writeFilters(loc.query, { status: [], priority: [], assignee: [], project: [], label: [] }), true)}>清除筛选</button>} />
+        <EmptyState icon={<ListChecks />} title="没有符合筛选条件的任务" action={<button type="button" className="text-[13px] text-(--mz-brand) hover:underline" onClick={() => go(path, writeFilters(loc.query, NO_FILTERS), true)}>清除筛选</button>} />
       ) : layout === "board" ? (
         <Board w={w} groups={groups} d={d} />
       ) : (

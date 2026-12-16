@@ -1,6 +1,6 @@
 // The settings section: nav panel and one tab at a time, generic tabs rendered from settings-data
 import * as React from "react";
-import { ChevronRight, Monitor, Moon, Search, Sun, User } from "lucide-react";
+import { ChevronRight, Monitor, Moon, Search, Sun } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/hooks/use-theme";
@@ -30,7 +30,7 @@ export function SettingsPanel({ tab }: { tab: string }) {
         if (!items.length) return null;
         return (
           <PanelSection key={g} title={g} first={n === 0} collapsible={false}>
-            {items.map((t) => <NavRow key={t.id} href={href(`/settings/${t.id}`)} active={tab === t.id}>{t.label}</NavRow>)}
+            {items.map((t) => <NavRow key={t.id} href={href(`/settings/${t.id}`)} icon={<t.icon />} active={tab === t.id}>{t.label}</NavRow>)}
           </PanelSection>
         );
       })}
@@ -164,7 +164,7 @@ export function SettingsScreen({ tab }: { tab: string }) {
   return (
     <>
       <PageHeader>
-        <span className="inline-flex items-center gap-2 px-2 text-sm font-medium"><User className="size-4" />{t.label}</span>
+        <span className="inline-flex items-center gap-2 px-2 text-sm font-medium"><t.icon className="size-4" />{t.label}</span>
         {t.group === "个人" && <span className="ml-1 hidden rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">账号 · 所有设备同步</span>}
       </PageHeader>
       <div className="mz-scroll flex-1 overflow-y-auto">

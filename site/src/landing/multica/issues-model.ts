@@ -2,7 +2,8 @@
 import * as React from "react";
 import type { ActorRef, Issue, PriorityId, StatusId, Workspace } from "./types";
 import { PRIORITIES } from "./types";
-import { BOARD_STATUSES, PRIORITY_LABEL, STATUS_LABEL, actorName, matches, parseFilters, type Filters } from "./meta";
+import { matches, parseFilters, type Filters } from "./filters";
+import { BOARD_STATUSES, PRIORITY_LABEL, STATUS_LABEL, actorName } from "./meta";
 
 export type GroupBy = "status" | "priority" | "assignee";
 export type SortBy = "manual" | "updated" | "created" | "priority";

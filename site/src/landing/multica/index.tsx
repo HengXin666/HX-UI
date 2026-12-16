@@ -11,7 +11,7 @@ import { Palette } from "./palette";
 import { AutomationPanel, AutopilotScreen, AutopilotsScreen, ChatPanel, ChatScreen, DocsPanel, DocsScreen } from "./pages-misc";
 import { AgentScreen, AgentsScreen, MembersScreen, RuntimesScreen, SkillsScreen, SquadsScreen, TeamPanel, UsageScreen } from "./pages-team";
 import { InboxScreen, NotFound, ProjectScreen, ProjectsScreen, ViewsScreen } from "./pages-work";
-import { go, useLoc, type Loc } from "./route";
+import { PREFIX, go, useLoc, type Loc } from "./route";
 import { SettingsPanel, SettingsScreen } from "./settings";
 import { BottomBar, ChatLauncher, Rail, ShellCtx, type CreateDefaults, type Section, type ShellApi } from "./shell";
 import { WorkPanel } from "./work-panel";
@@ -79,7 +79,7 @@ export default function MulticaLanding() {
   }, []);
 
   React.useEffect(() => {
-    if (loc.parts.length === 0) go("/issues", loc.query, true);
+    if (loc.parts.length === 0 && window.location.hash.startsWith(PREFIX)) go("/issues", loc.query, true);
   }, [loc]);
 
   React.useEffect(() => {

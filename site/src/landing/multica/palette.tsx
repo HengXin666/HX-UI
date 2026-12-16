@@ -33,7 +33,7 @@ export function Palette({ open, onOpenChange, onCreate }: { open: boolean; onOpe
   const item = "h-9 gap-2.5 rounded-lg px-2 text-[13px] [&_svg]:size-4 [&_svg]:text-muted-foreground";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} overlayClassName="bg-(--mz-scrim)" className="top-[20%] translate-y-0 gap-0 overflow-hidden rounded-xl border-(--mz-surface-border) bg-(--mz-raised) p-0 shadow-(--mz-floating-shadow) sm:max-w-[640px]">
+      <DialogContent showCloseButton={false} overlayClassName="bg-transparent" className="top-[20%] translate-y-0 gap-0 overflow-hidden rounded-xl border-(--mz-surface-border) bg-(--mz-raised) p-0 shadow-(--mz-floating-shadow) sm:max-w-[640px]">
         <DialogTitle className="sr-only">命令面板</DialogTitle>
         <DialogDescription className="sr-only">搜索任务, 页面和命令</DialogDescription>
         <Command loop className="bg-transparent">
@@ -47,16 +47,20 @@ export function Palette({ open, onOpenChange, onCreate }: { open: boolean; onOpe
               <CommandItem className={item} onSelect={() => run(onCreate)}><SquarePen />新建任务<CommandShortcut>C</CommandShortcut></CommandItem>
               <CommandItem className={item} onSelect={() => run(() => go("/chat"))}><MessageSquare />和智能体对话<CommandShortcut>Ctrl J</CommandShortcut></CommandItem>
             </CommandGroup>
+            {q.trim() && (
             <CommandGroup heading="导航">
               {PAGES.map(({ label, path, Icon }) => (
                 <CommandItem key={path} className={item} value={`前往 ${label}`} onSelect={() => run(() => go(path))}><Icon />前往{label}</CommandItem>
               ))}
             </CommandGroup>
+            )}
+            {q.trim() && (
             <CommandGroup heading="主题">
               <CommandItem className={item} onSelect={() => run(() => setMode("light"))}><Sun />切换到浅色</CommandItem>
               <CommandItem className={item} onSelect={() => run(() => setMode("dark"))}><Moon />切换到深色</CommandItem>
               <CommandItem className={item} onSelect={() => run(() => setMode("system"))}><Monitor />跟随系统</CommandItem>
             </CommandGroup>
+            )}
             {q.trim() && (
               <CommandGroup heading="任务">
                 {w.issues.map((i) => (
@@ -72,7 +76,9 @@ export function Palette({ open, onOpenChange, onCreate }: { open: boolean; onOpe
           <div className="flex items-center gap-3 border-t border-(--mz-surface-border) px-3 py-2 text-[11px] text-muted-foreground">
             <span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span>
             <span><kbd>↵</kbd> 执行</span>
-            <span className="ml-auto"># 任务</span>
+            <span className="ml-auto"><kbd>&gt;</kbd> 命令</span>
+            <span><kbd>#</kbd> 任务</span>
+            <span><kbd>@</kbd> 成员与智能体</span>
           </div>
         </Command>
       </DialogContent>

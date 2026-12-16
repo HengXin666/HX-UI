@@ -41,45 +41,4 @@ export function ago(at: number, suffix = true): string {
   return `${Math.round(h / 24)} 天${s}`;
 }
 
-export interface Filters {
-  status: StatusId[];
-  priority: PriorityId[];
-  assignee: string[];
-  project: string[];
-  label: string[];
-}
-
-const KEYS = ["status", "priority", "assignee", "project", "label"] as const;
-export type FilterKey = (typeof KEYS)[number];
-
-export function parseFilters(q: URLSearchParams): Filters {
-  const list = (k: string) => (q.get(k) ?? "").split(",").filter(Boolean);
-  return { status: list("status") as StatusId[], priority: list("priority") as PriorityId[], assignee: list("assignee"), project: list("project"), label: list("label") };
-}
-
-export function writeFilters(q: URLSearchParams, f: Filters): URLSearchParams {
-  const next = new URLSearchParams(q);
-  for (const k of KEYS) {
-    if (f[k].length) next.set(k, f[k].join(","));
-    else next.delete(k);
-  }
-  return next;
-}
-
-export const filterCount = (f: Filters) => KEYS.reduce((n, k) => n + f[k].length, 0);
-
-/** assignee filter values are "me", "none", "member:<id>" or "agent:<id>" */
-export function matches(w: Workspace, i: Issue, f: Filters): boolean {
-  if (f.status.length && !f.status.includes(i.status)) return false;
-  if (f.priority.length && !f.priority.includes(i.priority)) return false;
-  if (f.project.length && !f.project.includes(i.projectId ?? "none")) return false;
-  if (f.label.length && !f.label.some((l) => i.labelIds.includes(l))) return false;
-  if (f.assignee.length) {
-    const key = i.assignee ? `${i.assignee.kind}:${i.assignee.id}` : "none";
-    const mine = i.assignee?.kind === "member" && i.assignee.id === w.me;
-    if (!f.assignee.some((v) => v === key || (v === "me" && mine))) return false;
-  }
-  return true;
-}
-
 export const byRank = (x: Issue, y: Issue) => x.rank - y.rank;

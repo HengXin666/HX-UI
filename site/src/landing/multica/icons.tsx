@@ -90,7 +90,7 @@ export function PriorityIcon({ priority, className }: { priority: PriorityId; cl
   return (
     <svg viewBox="0 0 14 14" className={c} aria-hidden>
       {[0, 1, 2].map((n) => (
-        <rect key={n} x={2 + n * 3.75} y={10 - n * 3} width="2.5" height={2 + n * 3} rx="0.6" fill="currentColor" opacity={n < FILLED[priority] ? 1 : 0.3} />
+        <rect key={n} x={1.5 + n * 4} y={9 - n * 3} width="3" height={3.5 + n * 3} rx="0.75" fill="currentColor" opacity={n < FILLED[priority] ? 1 : 0.25} />
       ))}
     </svg>
   );

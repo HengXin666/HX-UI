@@ -9,6 +9,7 @@ import { EmptyState, HeaderButton, PageHeader } from "./page-kit";
 import { go, href, type Loc } from "./route";
 import { dispatch, useWorkspace } from "./store";
 import { viewHref } from "./work-panel";
+import type { StatusId } from "./types";
 
 export function InboxScreen({ loc }: { loc: Loc }) {
   const w = useWorkspace();
@@ -92,7 +93,7 @@ export function ProjectsScreen() {
               return (
                 <tr key={p.id} className="h-9 cursor-pointer hover:bg-(--mz-hover)" onClick={() => go(`/projects/${p.id}`)}>
                   <td className="rounded-l-lg pl-3"><a href={href(`/projects/${p.id}`)} className="inline-flex items-center gap-2 font-medium" onClick={(e) => e.stopPropagation()}><span className="text-xs">{p.icon}</span>{p.name}</a></td>
-                  <td><span className="inline-flex items-center gap-1.5"><StatusIcon status={p.status} />{STATUS_LABEL[p.status]}</span></td>
+                  <td><ProjectStatus status={p.status} /></td>
                   <td><span className="inline-flex items-center gap-1.5"><PriorityIcon priority={p.priority} />{PRIORITY_LABEL[p.priority]}</span></td>
                   <td className="text-muted-foreground tabular-nums">{done}/{all.length}</td>
                   <td>{p.lead ? <span className="inline-flex items-center gap-1.5"><ActorAvatar w={w} actor={p.lead} size={18} />{w.agents.find((g) => g.id === p.lead!.id)?.name}</span> : <span className="text-muted-foreground">—</span>}</td>
@@ -106,6 +107,17 @@ export function ProjectsScreen() {
       </div>
     </>
   );
+}
+
+const PROJECT_STATUS: Partial<Record<StatusId, [string, string]>> = {
+  todo: ["计划中", "bg-muted text-muted-foreground"],
+  in_progress: ["进行中", "bg-(--mz-warning)/15 text-[oklch(0.55_0.13_70)] dark:text-(--mz-warning)"],
+  done: ["已完成", "bg-(--mz-info)/12 text-(--mz-info)"],
+};
+
+function ProjectStatus({ status }: { status: StatusId }) {
+  const [label, tone] = PROJECT_STATUS[status] ?? [STATUS_LABEL[status], "bg-muted text-muted-foreground"];
+  return <span className={`inline-flex h-5 items-center rounded-md px-1.5 text-xs font-medium ${tone}`}>{label}</span>;
 }
 
 export function ProjectScreen({ loc, id }: { loc: Loc; id: string }) {
