@@ -35,6 +35,8 @@ export interface MarkdownProps {
   codeCollapse?: number;
   /** 代码块内容区最大高度 (px) */
   codeMaxHeight?: number;
+  /** false 时代码块都不显示行号 (默认 true, 围栏里写 showLineNumbers=false 单独关) */
+  codeLineNumbers?: boolean;
   /** 链接点击 (例如把文件路径交给编辑器打开); 返回 true 阻止默认跳转 */
   onLinkClick?: MarkdownSettings["onLinkClick"];
   /** 覆盖某些元素的渲染 */
@@ -62,13 +64,14 @@ export const Markdown = React.memo(function Markdown({
   codeTheme = "dark",
   codeCollapse = 0,
   codeMaxHeight,
+  codeLineNumbers,
   onLinkClick,
   components,
   remarkPlugins,
   size = "base",
   className,
 }: MarkdownProps) {
-  const settings = React.useMemo<MarkdownSettings>(() => ({ fences: fences ?? {}, codeTheme, codeCollapse, codeMaxHeight, onLinkClick }), [fences, codeTheme, codeCollapse, codeMaxHeight, onLinkClick]);
+  const settings = React.useMemo<MarkdownSettings>(() => ({ fences: fences ?? {}, codeTheme, codeCollapse, codeMaxHeight, codeLineNumbers, onLinkClick }), [fences, codeTheme, codeCollapse, codeMaxHeight, codeLineNumbers, onLinkClick]);
   const comps = React.useMemo(() => (components ? { ...markdownComponents, ...components } : markdownComponents), [components]);
   const remark = React.useMemo(() => (remarkPlugins?.length ? [...REMARK, ...remarkPlugins] : REMARK), [remarkPlugins]);
   const animate = animated ?? streaming;

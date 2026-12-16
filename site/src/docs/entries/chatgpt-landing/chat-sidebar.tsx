@@ -140,7 +140,7 @@ function ProfileMenu({ onDialog, collapsed }: { onDialog: (d: DialogKind) => voi
       <DropdownMenuTrigger asChild>
         <SidebarMenuButton size="lg" aria-label="打开个人资料菜单" className="h-12 gap-2 rounded-[10px] px-2">
           <Avatar className="size-7">
-            <AvatarFallback className="bg-[#c2410c] text-xs text-white">小林</AvatarFallback>
+            <AvatarFallback className="bg-[#c2410c] text-xs text-white">林</AvatarFallback>
           </Avatar>
           <span className="flex min-w-0 flex-1 flex-col leading-tight">
             <span className="truncate text-sm">林小满</span>

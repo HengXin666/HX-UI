@@ -40,7 +40,7 @@ function FenceCode({ node, className, children }: HastProps) {
       code={code}
       language={meta.rawLang}
       title={inGroup ? undefined : meta.title}
-      lineNumbers={meta.lineNumbers}
+      lineNumbers={meta.lineNumbers && settings.codeLineNumbers !== false}
       startLine={meta.startLine}
       highlightLines={meta.highlight}
       collapse={meta.collapse || settings.codeCollapse}

@@ -23,6 +23,8 @@ export interface MarkdownSettings {
   /** 代码块超过多少行折叠 (围栏 meta 的 collapse 优先) */
   codeCollapse: number;
   codeMaxHeight?: number;
+  /** false 时代码块都不显示行号; 默认按围栏 meta (showLineNumbers=false 关) */
+  codeLineNumbers?: boolean;
   /** 文件路径 / 链接点击: 返回 true 表示已处理, 不再走默认跳转 */
   onLinkClick?: (href: string, e: React.MouseEvent) => boolean | void;
 }

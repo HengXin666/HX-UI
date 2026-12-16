@@ -42,7 +42,7 @@ function ModelPicker({ model, onModel, onDialog }: Pick<TopBarProps, "model" | "
       <DropdownMenuContent size="lg" align="start" className="w-80">
         <DropdownMenuLabel className="px-2.5 pt-1 pb-2 text-sm font-normal text-muted-foreground">ChatGPT 5</DropdownMenuLabel>
         {MODELS.map((m) => (
-          <DropdownMenuItem key={m.id} onSelect={() => (m.plus ? onDialog("upgrade") : onModel(m.id))} className="h-auto! py-2">
+          <DropdownMenuItem key={m.id} onSelect={() => (m.plus ? onDialog("upgrade") : onModel(m.id))} className="py-2">
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-center gap-2">
                 {m.name}
@@ -54,7 +54,7 @@ function ModelPicker({ model, onModel, onDialog }: Pick<TopBarProps, "model" | "
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => onDialog("upgrade")} className="h-auto! py-2">
+        <DropdownMenuItem onSelect={() => onDialog("upgrade")} className="py-2">
           <Sparkles />
           <span className="flex flex-col">
             <span>升级到 Plus</span>

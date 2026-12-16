@@ -28,13 +28,13 @@ function DropdownMenuTrigger({
   )
 }
 
-/** lg: 36px 行高, 10px 行圆角, 16px 外圆角, 18px 图标 (ChatGPT 的菜单) */
+/** lg: 36px 行高, 10px 行圆角, 16px 外圆角, 18px 图标跟文字同色 (ChatGPT 的菜单) */
 type MenuSize = "default" | "lg"
 
 /* rows read the size from the nearest menu surface, so one prop on the content sizes every row */
 const ROW_LG =
-  "group-data-[size=lg]/menu:h-9 group-data-[size=lg]/menu:gap-2.5 group-data-[size=lg]/menu:rounded-[10px] group-data-[size=lg]/menu:px-2.5 group-data-[size=lg]/menu:[&_svg:not([class*='size-'])]:size-[18px]"
-const SURFACE_LG = "data-[size=lg]:rounded-2xl data-[size=lg]:p-1.5 data-[size=lg]:shadow-lg"
+  "group-data-[size=lg]/menu:min-h-9 group-data-[size=lg]/menu:gap-1.5 group-data-[size=lg]/menu:rounded-[10px] group-data-[size=lg]/menu:px-2.5 group-data-[size=lg]/menu:[&_svg:not([class*='size-'])]:size-[18px] group-data-[size=lg]/menu:[&_svg:not([class*='text-'])]:text-current"
+const SURFACE_LG = "data-[size=lg]:rounded-2xl data-[size=lg]:p-1.5 data-[size=lg]:shadow-[0_8px_16px_-4px_rgb(0_0_0/0.12)]"
 
 function DropdownMenuContent({
   className,

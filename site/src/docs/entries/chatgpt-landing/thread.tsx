@@ -15,6 +15,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MODELS } from "./data";
 
+const MARKDOWN = { codeTheme: "auto", codeLineNumbers: false } as const;
+
 export interface ThreadProps {
   messages: AgentMessage[];
   busy: boolean;
@@ -131,7 +133,7 @@ export function Thread({ messages, busy, composer, onRegenerate, onEdit, onBranc
   const [speaking, speak] = useSpeak();
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.id ?? null;
   return (
-    <AgentProvider>
+    <AgentProvider markdown={MARKDOWN}>
       <Conversation
         className="min-h-0 flex-1"
         contentClassName="max-w-3xl gap-10 px-5 pt-6 pb-10"
