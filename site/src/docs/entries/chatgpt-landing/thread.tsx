@@ -146,7 +146,6 @@ export function Thread({ messages, busy, composer, onRegenerate, onEdit, onBranc
             <UserMessage
               key={m.id}
               message={m}
-              tail={false}
               tone="brand"
               actionSize="md"
               editing={editing === m.id}
