@@ -69,7 +69,8 @@ export { AGENT_CLIENTS, agentClientOf, type AgentClient, type AgentClientId, typ
 export { AgentContextView, ContextBar, type AgentContextViewProps, type ContextBarProps } from "./context-view";
 export { PlanTree, PlanCard, PlanPanel, PlanProgressBar, TodoCallCard, useSessionPlan, type PlanTreeProps, type PlanCardProps, type PlanPanelProps, type PlanPlacement } from "./plan";
 export { WorkingIndicator, ContextMeter, UsageSummary, TurnDuration } from "./status";
-export { SessionMeter, TurnUsage, MeterRing, ContextLeft, ComposerMeters, useSessionUsage, type SessionMeterProps, type ContextLeftProps, type ComposerMetersProps, type UseSessionUsageOptions } from "./meter";
+export { SessionMeter, TurnUsage, MeterRing, ContextLeft, useSessionUsage, type SessionMeterProps, type ContextLeftProps, type UseSessionUsageOptions } from "./meter";
+export { ComposerMeters, type ComposerMetersProps } from "./composer-meters";
 export { EffortTrack, EffortBadge, EffortGlyph, type EffortTrackProps, type EffortBadgeProps } from "./effort-track";
 export {
   ComposerModelMenu,
