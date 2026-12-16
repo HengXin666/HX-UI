@@ -52,6 +52,7 @@ function DialogContent({
   children,
   showCloseButton = true,
   dismissible = true,
+  overlayClassName,
   onInteractOutside,
   onPointerDownOutside,
   onEscapeKeyDown,
@@ -60,6 +61,8 @@ function DialogContent({
   showCloseButton?: boolean
   /** false 时点遮罩, 按 Esc 都不关, 只能用关闭按钮或受控 open 关 */
   dismissible?: boolean
+  /** 遮罩的类名, 如换遮罩颜色 */
+  overlayClassName?: string
 }) {
   const guard =
     <E extends Event>(handler?: (e: E) => void) =>
@@ -69,7 +72,7 @@ function DialogContent({
     }
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
