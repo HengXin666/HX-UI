@@ -23,7 +23,7 @@ Baseline column: `so` captured signed out (`out/shots/<state>-<scheme>-<width>.p
 
 | Area | ChatGPT element | HX-UI component | Status | Baseline |
 | --- | --- | --- | --- | --- |
-| Shell | Composer and thread gutters 12px: composer 536px at 820, 366px at 390; pill 52px tall from sm up | `PromptInput collapsible="content"` | ext | so `shell-*`, `chat-done-*` |
+| Shell | Composer gutter 12px (536px at 820, 366px at 390), thread gutter 16px (528px code and table at 820), pill 52px tall from sm up | `PromptInput collapsible="content"` | ext | so `shell-*`, `chat-done-*` |
 | Shell | 260px sidebar + main, drawer under 768px | `SidebarProvider` (`--sidebar-width: 260px`), `Sidebar`, `SidebarInset` | lib | so `shell`, `sidebar-drawer` |
 | Shell | Header: model picker, upgrade offer, temporary chat, share, more | `DropdownMenu`, `Button`, `Tooltip` | page | so `shell` (signed-out header has Log in / Sign up instead) |
 | Sidebar | Logo + collapse toggle with tooltip | `SidebarHeader`, `SidebarTrigger`, `Tooltip` | lib | so `tooltip` |

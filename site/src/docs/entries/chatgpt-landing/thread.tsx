@@ -136,7 +136,7 @@ export function Thread({ messages, busy, composer, onRegenerate, onEdit, onBranc
     <AgentProvider markdown={MARKDOWN}>
       <Conversation
         className="min-h-0 flex-1"
-        contentClassName="gap-10 px-3 pt-6 pb-10"
+        contentClassName="gap-10 pt-6 pb-10"
         scrollButton="icon"
         followEnd={lastUser}
         footer={composer}
