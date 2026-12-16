@@ -212,7 +212,7 @@ export function ChatSidebar({ chats, activeId, onOpen, onRename, onDelete, onMov
                 <PanelLeft className="hidden size-5 text-muted-foreground group-hover/logo:block" />
               </button>
             </TooltipTrigger>
-            <TooltipContent side="right">打开边栏</TooltipContent>
+            <TooltipContent variant="bubble" side="right">打开边栏</TooltipContent>
           </Tooltip>
         ) : (
           <>
@@ -223,7 +223,7 @@ export function ChatSidebar({ chats, activeId, onOpen, onRename, onDelete, onMov
               <TooltipTrigger asChild>
                 <SidebarTrigger aria-label="关闭边栏" className="size-9 rounded-[10px] text-muted-foreground cursor-w-resize [&_svg]:size-5" />
               </TooltipTrigger>
-              <TooltipContent side="bottom">关闭边栏</TooltipContent>
+              <TooltipContent variant="bubble" side="bottom">关闭边栏</TooltipContent>
             </Tooltip>
           </>
         )}
@@ -233,7 +233,7 @@ export function ChatSidebar({ chats, activeId, onOpen, onRename, onDelete, onMov
           <SidebarMenu className="gap-0">
             {rows.map((r) => (
               <SidebarMenuItem key={r.label}>
-                <SidebarMenuButton size="md" tooltip={r.label} onClick={r.onClick} className="group/row">
+                <SidebarMenuButton size="md" tooltip={{ children: r.label, variant: "bubble" }} onClick={r.onClick} className="group/row">
                   {r.icon}
                   <span>{r.label}</span>
                   {r.kbd && <span className="ml-auto hidden text-xs text-muted-foreground group-hover/row:inline">{r.kbd}</span>}

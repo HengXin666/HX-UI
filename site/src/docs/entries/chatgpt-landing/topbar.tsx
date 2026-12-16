@@ -70,7 +70,7 @@ function Tip({ label, children }: { label: string; children: React.ReactElement 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent variant="bubble">{label}</TooltipContent>
     </Tooltip>
   );
 }
