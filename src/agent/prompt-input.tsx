@@ -245,6 +245,7 @@ export function PromptInput({
       className={cn(
         "relative rounded-[1.25rem] border bg-card shadow-soft transition-[border-color,box-shadow,border-radius] duration-150 focus-within:border-ring/50 data-[drag]:border-brand data-[drag]:ring-2 data-[drag]:ring-brand/20",
         collapsed && "flex items-center gap-1 rounded-full p-1.5",
+        collapsed && byContent && "sm:p-[7px]",
         /* inside VoiceWave the wave owns the face: it paints the card and clips the dots by its corners */
         voice && "bg-transparent",
         className,
