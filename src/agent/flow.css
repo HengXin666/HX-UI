@@ -73,6 +73,12 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
   color: inherit;
 }
 .hx-flow-summary-text { display: block; overflow: hidden; text-overflow: ellipsis; }
+.hx-flow-summary[data-fit] { flex: 0 1 auto; }
+/* A count stays a word of the title: one step down in tone, tabular so a counting program keeps one width */
+.hx-flow-count { flex: none; margin-left: 5px; font-size: var(--hx-agent-flow-text); line-height: var(--hx-agent-flow-leading); color: var(--hx-agent-label-caption); font-variant-numeric: tabular-nums; }
+.hx-flow-summary-suffix { flex: none; margin-left: 4px; white-space: nowrap; font-size: var(--hx-agent-flow-text); line-height: var(--hx-agent-flow-leading); }
+.hx-flow[data-bare][data-state="open"] { padding-bottom: 0; }
+.hx-flow[data-bare] > .hx-flow-body { padding-top: 0; }
 .hx-flow-suffix {
   display: flex;
   flex: none;

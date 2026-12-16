@@ -13,6 +13,7 @@ import { ContextBar } from "./context-view";
 import { ComposerSheet } from "./composer";
 import { CONTEXT_CATEGORIES, CONTEXT_LABEL, contextBreakdown } from "./model/context";
 import { cn } from "@/lib/utils";
+import { DshIcon } from "./parts/dsh-icons";
 import { isSubAgent, type AgentTree } from "./model/agents";
 import type { AgentMessage } from "./model/types";
 import { agentTokenRates, cacheHitRate, contextRatio, formatCost, formatPercent, formatRate, messageTiming, sessionUsage, usageLabels, type SessionUsage } from "./model/usage";
@@ -248,7 +249,8 @@ export function SessionMeter({ messages, agents, contextWindow, compact = false,
 }
 
 /** 一轮的用量胶囊 (助手消息操作条上): "12K tokens", 点开看这一轮的明细 */
-export function TurnUsage({ message, className }: { message: AgentMessage; className?: string }) {
+/** variant "dsh": the DSH action-row pill "用量 56.5K tok" */
+export function TurnUsage({ message, className, variant = "pill" }: { message: AgentMessage; className?: string; variant?: "pill" | "dsh" }) {
   const u = message.usage;
   const t = messageTiming(message);
   if (!u) return null;
@@ -270,11 +272,18 @@ export function TurnUsage({ message, className }: { message: AgentMessage; class
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" data-slot="turn-usage" aria-label="这一轮的用量" className={cn(PILL, "h-7 px-1.5", className)}>
-          <Database />
-          {formatTokens(total)} tokens
-          {t.tokensPerSecond != null && <span>· {formatRate(t.tokensPerSecond)} tok/s</span>}
-        </button>
+        {variant === "dsh" ? (
+          <button type="button" data-slot="turn-usage" aria-label="这一轮的用量" className={cn("hx-usage-pill", className)}>
+            <DshIcon glyph="database-outline" size={14} />
+            <span className="truncate">用量 {formatTokens(total)} tok</span>
+          </button>
+        ) : (
+          <button type="button" data-slot="turn-usage" aria-label="这一轮的用量" className={cn(PILL, "h-7 px-1.5", className)}>
+            <Database />
+            {formatTokens(total)} tokens
+            {t.tokensPerSecond != null && <span>· {formatRate(t.tokensPerSecond)} tok/s</span>}
+          </button>
+        )}
       </PopoverTrigger>
       <PopoverContent side="top" align="start" aria-label="这一轮的用量" className="w-64 p-3">
         <div className="mb-2 flex items-center justify-between gap-2 text-[13px] font-medium">

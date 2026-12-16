@@ -1,8 +1,8 @@
 "use client";
 /**
- * 一条助手消息的正文 + 过程: 正文走流式 Markdown, 连续的思考 / 工具调用折成活动分组 (ActivityGroup).
- * 分组规则对标 DSH: 正文与需要用户处理的调用断开分组; 运行中的分组标题是正在进行的那一类 ("正在运行命令 · npm test"),
- * 结束后是 "已处理 8 秒 · 运行了 3 条命令, 修改了 2 个文件"; 展开体限高 min(400px, 50vh), 运行中贴底跟随.
+ * 一条助手消息的正文 + 过程 (DSH 0.3): 正文走流式 Markdown; 轮次结束后, 相邻的上下文注入 / 思考 / 工具调用收进一个过程分组,
+ * 标题是做过的事 ("已读取文件，执行了命令，运行了代码等"); 运行中这些行平铺, 不加分组头. 正文与需要用户处理的调用断开分组;
+ * 分组展开体限高 min(400px, 50vh).
  * 多 Agent: AgentProvider 给了 agents 时, 这条消息派出的子 Agent 在派发的位置渲染成一个编排块 (AgentOrchestraBlock),
  * 子 Agent 自己的 part 不在主线程里重复显示 (在编排块与子 Agent 轨迹里看).
  *
@@ -11,22 +11,23 @@
  *   </AgentProvider>
  */
 import * as React from "react";
-import { AlertTriangle, Info, Layers, OctagonX, Paperclip, RefreshCw, Shrink } from "lucide-react";
+import { AlertTriangle, Info, OctagonX, Paperclip, RefreshCw, Shrink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Markdown } from "./markdown/markdown";
 import { dispatchedAgents, isSubAgent, type AgentTree } from "./model/agents";
 import { activitySpan, segmentParts, type Segment } from "./model/group";
-import { ANALYZING, RUNNING_PHRASE, summarizeActivity } from "./model/summary";
-import { TOOL_DONE, type AgentMessage, type AgentPart, type NoticeKind } from "./model/types";
+import type { AgentMessage, AgentPart, NoticeKind, ToolCallData } from "./model/types";
 import type { OrchestraView } from "./orchestra/constants";
 import { AgentOrchestraBlock } from "./orchestra/orchestra-block";
 import { AgentSessionProvider, useAgentSession, usePlanIndex } from "./orchestra/session-context";
 import { isTodoCall } from "./model/todos";
 import { isRepeatPlanCall } from "./model/plan-index";
 import { Disclosure } from "./parts/disclosure";
-import { useElapsed } from "./parts/elapsed";
-import { formatBytes, formatDuration } from "./parts/format";
+import { formatBytes } from "./parts/format";
 import { Reasoning } from "./reasoning";
+import { ContextRow, ProcessGroup } from "./turn";
+import { TodoBaselineContext } from "./tool/dsh-bodies";
+import { todosOf, type TodoItem } from "./tool/views/data";
 import { AgentUIContext, useAgentUI, type ActivityMode, type AgentActions, type AgentDisplay, type AgentMarkdownDefaults, type AgentUIConfig, type PlanCallDisplay, type ToolViews } from "./tool/context";
 import { ToolCall } from "./tool/tool-call";
 import { defaultToolViews, resolveToolView } from "./tool/views";
@@ -51,14 +52,14 @@ export interface AgentProviderProps {
   onOpenAgent?: (id: string | null) => void;
   /** 编排块的默认视图, 默认关系图 */
   orchestraView?: OrchestraView;
-  /** 对话里的待办调用: line (默认, 一行变更摘要, 完整计划看 PlanPanel) / card (没放 PlanPanel 时回退成内联计划卡) */
+  /** 对话里的待办调用: line (默认, 每次更新一行 "更新任务清单", 展开看与上次的差异) / hidden (只留每份计划第一次列出的那次) / card (同 line) */
   planCalls?: PlanCallDisplay;
   /** 过程的展开策略: 生成中是否展开, 完成后是否收起, 思考链是否一直展开 */
   display?: AgentDisplay;
   children: React.ReactNode;
 }
 
-export function AgentProvider({ toolViews, actions, cwd, markdown, mode = "grouped", agents, messages, openAgentId, onOpenAgent, orchestraView, planCalls = "hidden", display, children }: AgentProviderProps) {
+export function AgentProvider({ toolViews, actions, cwd, markdown, mode = "grouped", agents, messages, openAgentId, onOpenAgent, orchestraView, planCalls = "line", display, children }: AgentProviderProps) {
   const views = React.useMemo(() => ({ ...defaultToolViews, ...toolViews }), [toolViews]);
   const value = React.useMemo<AgentUIConfig>(
     () => ({ toolViews: views, actions: actions ?? {}, cwd, markdown, mode, planCalls, display, renderParts: (parts, o) => <AgentParts parts={parts} streaming={o.streaming} nested /> }),
@@ -102,87 +103,27 @@ export function Notice({ kind, text, detail }: { kind: NoticeKind; text: string;
 
 export interface ActivityGroupProps {
   parts: AgentPart[];
-  /** 还在生成: 分组保持展开 */
+  /** Still receiving rows: live title and shimmer */
   streaming?: boolean;
   defaultOpen?: boolean;
-  /** 结束后的标题写 "已处理 8 秒" (默认 true); false 时不写标题只留动作摘要 "运行了 2 条命令", 用于外层已有轮次头时 */
+  /** Kept for callers; titles are the DSH verb lists */
   elapsedTitle?: boolean;
   className?: string;
 }
 
-/** 展开的分组体: 限高, 内容长高时如果停在底部就跟到底 (运行中打开从底部开始, 结束后打开从顶部开始) */
-function FollowBody({ live, children }: { live: boolean; children: React.ReactNode }) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const inner = React.useRef<HTMLDivElement>(null);
-  const stick = React.useRef(live);
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    const content = inner.current;
-    if (!el || !content) return;
-    if (stick.current) el.scrollTop = el.scrollHeight;
-    const onScroll = () => (stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24);
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => stick.current && (el.scrollTop = el.scrollHeight));
-    ro?.observe(content);
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      ro?.disconnect();
-      el.removeEventListener("scroll", onScroll);
-    };
-  }, []);
+/** A run of process rows behind one DSH group header ("已读取文件，执行了命令，运行了代码等") */
+export const ActivityGroup = React.memo(function ActivityGroup({ parts, streaming = false, defaultOpen, className }: ActivityGroupProps) {
+  const { display } = useAgentUI();
+  const live = activitySpan(parts).live || streaming;
+  const open = defaultOpen ?? (live ? display?.openWhileStreaming !== false : display?.collapseWhenDone === false);
   return (
-    <div ref={ref} data-slot="activity-body" className="hx-flow-scroll scrollbar-thin">
-      <div ref={inner} className="flex flex-col gap-1">
-        {children}
-      </div>
+    <div data-slot="activity" className={cn("min-w-0", className)}>
+      <ProcessGroup parts={parts} live={live} defaultOpen={open}>
+        {parts.map((p) => (
+          <PartView key={p.id} part={p} />
+        ))}
+      </ProcessGroup>
     </div>
-  );
-}
-
-/**
- * 一段连续的思考 / 工具调用. 运行中展开并计时, 标题是正在进行的那一类 + 它的参数 ("正在运行命令 · npm test"),
- * 没有在跑的工具时 "正在分析"; 结束收成 "已处理 8 秒 · 运行了 2 条命令, 修改了 3 个文件".
- */
-export const ActivityGroup = React.memo(function ActivityGroup({ parts, streaming = false, defaultOpen, elapsedTitle = true, className }: ActivityGroupProps) {
-  const { toolViews, display } = useAgentUI();
-  const span = activitySpan(parts);
-  const live = span.live || streaming;
-  const ms = useElapsed(span.start, span.end, live);
-  const [touched, setTouched] = React.useState<boolean | null>(null);
-  const open = touched ?? defaultOpen ?? (live ? display?.openWhileStreaming !== false : display?.collapseWhenDone === false);
-  const tools = parts.flatMap((p) => (p.type === "tool" ? [p.call] : []));
-  const kinds = tools.map((c) => resolveToolView(c.name, toolViews).kind ?? "other");
-  const failed = tools.filter((c) => c.status === "error").length;
-  const thoughts = parts.filter((p) => p.type === "reasoning").length;
-  const running = live ? tools.filter((c) => !TOOL_DONE.has(c.status)).at(-1) : undefined;
-  const runningView = running ? resolveToolView(running.name, toolViews) : undefined;
-  const fallback = tools.length ? "工具调用" : "思考过程";
-  const elapsed = span.start != null && span.end != null ? `已处理 ${formatDuration(span.end - span.start)}` : undefined;
-  const brief = running && runningView?.summary ? runningView.summary(running) : summarizeActivity(kinds, { reasoning: thoughts });
-  // 外层已有轮次头 (elapsedTitle=false): 结束后不写标题, 只留动作摘要 (在可截断的摘要位), 不再重复用时
-  const quiet = !live && !elapsedTitle;
-  const title = running ? RUNNING_PHRASE[runningView?.kind ?? "other"] : live ? ANALYZING : quiet ? (brief ? null : fallback) : (elapsed ?? fallback);
-  const summary = brief;
-  return (
-    <Disclosure
-      data-slot="activity"
-      icon={<Layers />}
-      title={title}
-      summary={summary}
-      suffix={
-        <>
-          {failed > 0 && <span className="text-destructive">{failed} 个失败</span>}
-          {live && span.start != null && <span>{formatDuration(ms)}</span>}
-        </>
-      }
-      running={live}
-      size="group"
-      flush
-      open={open}
-      onOpenChange={setTouched}
-      className={className}
-    >
-      <FollowBody live={live}>{parts.map((p) => <PartView key={p.id} part={p} />)}</FollowBody>
-    </Disclosure>
   );
 });
 
@@ -192,7 +133,13 @@ const PartView = React.memo(function PartView({ part }: { part: AgentPart }) {
   const { markdown, display } = useAgentUI();
   switch (part.type) {
     case "text":
-      return <Markdown streaming={part.streaming} {...markdown}>{part.text}</Markdown>;
+      return (
+        <div data-turn-gap="reply" className="min-w-0">
+          <Markdown streaming={part.streaming} {...markdown}>{part.text}</Markdown>
+        </div>
+      );
+    case "context":
+      return <ContextRow label={part.label} text={part.text} />;
     case "reasoning":
       return (
         <Reasoning
@@ -201,7 +148,7 @@ const PartView = React.memo(function PartView({ part }: { part: AgentPart }) {
           startedAt={part.startedAt}
           endedAt={part.endedAt}
           markdown={markdown}
-          openWhileStreaming={!!display?.keepReasoningOpen || !!display?.openWhileStreaming}
+          openWhileStreaming={!!display?.keepReasoningOpen}
           defaultOpen={!!display?.keepReasoningOpen || display?.collapseWhenDone === false}
         />
       );
@@ -236,9 +183,29 @@ export interface AgentPartsProps {
   ownerAgentId?: string;
   /** 整轮折起: 只留正文, 文件, 编排块, 等你处理的调用与错误 (DSH 的完成轮次折叠) */
   folded?: boolean;
-  /** 活动分组结束后的标题写用时 (默认 true, 见 ActivityGroup.elapsedTitle) */
+  /** Kept for callers; group titles are the DSH verb lists */
   groupElapsed?: boolean;
+  /**
+   * Fold process rows into groups (default true). AssistantMessage passes false while the turn runs: DSH shows a running turn's rows flat,
+   * the group headers appear once the turn closes
+   */
+  grouped?: boolean;
   className?: string;
+}
+
+/** Previous to-do list of every to-do call, sub-calls included, in turn order */
+function todoBaselines(parts: readonly AgentPart[]): Map<string, readonly TodoItem[] | null> {
+  const out = new Map<string, readonly TodoItem[] | null>();
+  let last: readonly TodoItem[] | null = null;
+  const visit = (c: ToolCallData) => {
+    if (isTodoCall(c)) {
+      out.set(c.id, last);
+      last = todosOf(c);
+    }
+    c.subCalls?.forEach(visit);
+  };
+  for (const p of parts) if (p.type === "tool") visit(p.call);
+  return out;
 }
 
 function visibleInMode(p: AgentPart, mode: ActivityMode): boolean {
@@ -261,11 +228,12 @@ function useDispatch(parts: readonly AgentPart[], messageId: string | undefined,
   }, [parts, messageId, tree]);
 }
 
-export const AgentParts = React.memo(function AgentParts({ parts, streaming = false, mode: modeProp, nested, messageId, ownerAgentId, folded = false, groupElapsed = true, className }: AgentPartsProps) {
+export const AgentParts = React.memo(function AgentParts({ parts, streaming = false, mode: modeProp, nested, messageId, ownerAgentId, folded = false, grouped = true, className }: AgentPartsProps) {
   const ui = useAgentUI();
   const { agents } = useAgentSession();
   const mode = modeProp ?? ui.mode ?? "grouped";
-  const planMode = ui.planCalls ?? "hidden";
+  const planMode = ui.planCalls ?? "line";
+  const baselines = React.useMemo(() => todoBaselines(parts), [parts]);
   const planIndex = usePlanIndex();
   const dispatch = useDispatch(parts, messageId, agents);
   const views = React.useMemo<View[]>(() => {
@@ -280,7 +248,7 @@ export const AgentParts = React.memo(function AgentParts({ parts, streaming = fa
     const keep = (p: AgentPart) => !planHidden(p) && (folded ? p.type === "text" || p.type === "file" || pinned(p) || (p.type === "notice" && p.kind === "error") : true);
     const segment = (list: AgentPart[]): Segment[] => {
       const shown = (mode === "grouped" || mode === "flat" ? list : list.filter((p) => visibleInMode(p, mode) || pinned(p))).filter(keep);
-      if (mode !== "grouped") return shown.map((part) => ({ type: "part", part }));
+      if (mode !== "grouped" || !grouped) return shown.map((part) => ({ type: "part", part }));
       return segmentParts(shown, pinned);
     };
     if (!dispatch) return segment(own);
@@ -294,16 +262,17 @@ export const AgentParts = React.memo(function AgentParts({ parts, streaming = fa
       at = own.slice(0, at).filter((p) => !dispatch.anchors.has(p.id)).length;
     }
     return [...segment(rest.slice(0, at)), { type: "orchestra", id: `orch:${messageId}`, agentIds: dispatch.ids }, ...segment(rest.slice(at))];
-  }, [parts, mode, ui.toolViews, agents, ownerAgentId, folded, dispatch, messageId, planMode, planIndex]);
+  }, [parts, mode, ui.toolViews, agents, ownerAgentId, folded, dispatch, messageId, planMode, planIndex, grouped]);
   const last = views.length - 1;
   return (
-    <div data-slot="agent-parts" className={cn("flex min-w-0 flex-col", nested ? "gap-0.5" : "gap-1", className)}>
-      {views.map((s, i) => {
-        if (s.type === "orchestra") return <AgentOrchestraBlock key={s.id} agentIds={s.agentIds} rootId={ownerAgentId} />;
-        if (s.type === "part") return <PartView key={s.part.id} part={s.part} />;
-        if (s.parts.length === 1) return <PartView key={s.parts[0].id} part={s.parts[0]} />;
-        return <ActivityGroup key={s.id} parts={s.parts} streaming={streaming && i === last} elapsedTitle={groupElapsed} />;
-      })}
-    </div>
+    <TodoBaselineContext.Provider value={baselines}>
+      <div data-slot="agent-parts" className={cn("hx-parts", nested && "[&>*+*]:!mt-0.5", className)}>
+        {views.map((s, i) => {
+          if (s.type === "orchestra") return <AgentOrchestraBlock key={s.id} agentIds={s.agentIds} rootId={ownerAgentId} />;
+          if (s.type === "part") return <PartView key={s.part.id} part={s.part} />;
+          return <ActivityGroup key={s.id} parts={s.parts} streaming={streaming && i === last} />;
+        })}
+      </div>
+    </TodoBaselineContext.Provider>
   );
 });

@@ -10,6 +10,7 @@ import { basename, COMMAND_KEYS, langOfPath, PATH_KEYS, resultText, shortPath, s
 import { useAgentUI, type ToolViewProps } from "../context";
 import { DiffView } from "../diff-view";
 import { TerminalOutput } from "../terminal-output";
+import { InspectButton, IoCard, outputOf } from "../dsh-bodies";
 import { editFiles, searchHits, stripLineNumbers, terminalOutput, toolImages, urlLabel, webResults, type SearchHit } from "./data";
 
 /** 可点击的路径 (交给 onOpenFile), 没有回调时是普通文字 */
@@ -177,23 +178,13 @@ export function ImageBody({ call }: ToolViewProps) {
   );
 }
 
+/** Generic tool body: the arguments as input and the result as output in one card (DSH IO card) */
 export function GenericBody({ call }: ToolViewProps) {
-  const input = call.args ? JSON.stringify(call.args, null, 2) : (call.argsText ?? "");
-  const out = call.output || resultText(call.result);
+  const input = call.args ? JSON.stringify(call.args, null, 2) : (call.argsText || null);
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-1.5">
-      {input && (
-        <>
-          <span className="pt-1.5 font-mono text-[11px] text-muted-foreground">IN</span>
-          <CodeBlock code={input} language="json" incomplete={call.status === "preparing"} lineNumbers={false} collapse={12} hideLanguage className="my-0" />
-        </>
-      )}
-      {(out || call.error) && (
-        <>
-          <span className="pt-1.5 font-mono text-[11px] text-muted-foreground">OUT</span>
-          {call.error ? <ErrorText text={call.error} /> : <CodeBlock code={out} language={/^\s*[[{]/.test(out) ? "json" : "plaintext"} lineNumbers={false} collapse={14} hideLanguage className="my-0" />}
-        </>
-      )}
+    <div className="hx-tool-body">
+      <IoCard input={input} output={outputOf(call)} error={call.status === "error"} />
+      <InspectButton call={call} />
     </div>
   );
 }

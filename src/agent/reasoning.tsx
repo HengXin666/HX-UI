@@ -1,58 +1,67 @@
 "use client";
 /**
- * 思考过程.
- * - 生成中: "思考中" 微光 + 实时计时; 折叠态显示最新一行, 展开看全文 (流式 Markdown)
- * - 结束: 自动收起成 "已思考 12 秒", 折叠态显示首行
- * - 用户手动开合过, 就不再自动开合
+ * Reasoning row of the DSH 0.3 conversation: "思考 · <first line>"; while streaming the preview is the latest finished paragraph's first line under a right fade.
+ * Opens to the full text under the title; a reader's toggle wins over the automatic state.
+ * Ported from @deepseek-ai/dsh-client-ui-chat ReasoningRow; Copyright (c) DeepSeek, MIT License
  */
 import * as React from "react";
-import { Brain } from "lucide-react";
 import { Markdown, type MarkdownProps } from "./markdown/markdown";
 import { Disclosure } from "./parts/disclosure";
-import { useElapsed } from "./parts/elapsed";
-import { formatDuration } from "./parts/format";
+import { DshIcon } from "./parts/dsh-icons";
 
 export interface ReasoningProps {
   text: string;
   streaming?: boolean;
   startedAt?: number;
   endedAt?: number;
-  /** 生成中是否自动展开 (默认 false: 折叠态显示最新一行) */
+  /** Open while streaming (default false: the collapsed row previews the latest line) */
   openWhileStreaming?: boolean;
   defaultOpen?: boolean;
-  /** 标题; 默认 "思考中" / "已思考 N 秒" / 没有时长时 "思考过程" */
+  /** Title, "思考" by default */
   title?: React.ReactNode;
   markdown?: Omit<MarkdownProps, "children" | "streaming">;
   className?: string;
 }
 
-function lineOf(text: string, last: boolean): string {
-  const lines = text.split("\n").map((l) => l.replace(/^[#>*\-\s]+/, "").replace(/[*_`]/g, "").trim()).filter(Boolean);
-  return (last ? lines[lines.length - 1] : lines[0]) ?? "";
+const clean = (s: string) => s.replaceAll("**", "").trim();
+
+function firstLine(text: string): string {
+  const i = text.indexOf("\n");
+  return clean(i < 0 ? text : text.slice(0, i));
 }
 
-export const Reasoning = React.memo(function Reasoning({ text, streaming = false, startedAt, endedAt, openWhileStreaming = false, defaultOpen = false, title, markdown, className }: ReasoningProps) {
+/** First line of the latest paragraph whose first line has ended */
+function latestLine(text: string): string {
+  let out = "";
+  for (const para of text.split(/\r?\n(?:[\t ]*\r?\n)+/)) {
+    const nl = para.indexOf("\n");
+    const line = nl < 0 ? para : para.slice(0, nl);
+    if (line.trim()) out = line;
+  }
+  return clean(out);
+}
+
+export const Reasoning = React.memo(function Reasoning({ text, streaming = false, openWhileStreaming = false, defaultOpen = false, title, markdown, className }: ReasoningProps) {
   const [touched, setTouched] = React.useState<boolean | null>(null);
   const open = touched ?? (streaming ? openWhileStreaming : defaultOpen);
-  const ms = useElapsed(startedAt, endedAt, streaming);
-  const label = title ?? (streaming ? "思考中" : startedAt != null && endedAt != null ? `已思考 ${formatDuration(endedAt - startedAt)}` : "思考过程");
-  const preview = open ? undefined : lineOf(text, streaming);
+  const preview = open ? undefined : streaming ? latestLine(text) : firstLine(text);
   return (
     <Disclosure
       data-slot="reasoning"
-      icon={<Brain />}
-      title={label}
-      summary={preview}
+      className={className}
+      icon={<DshIcon glyph="think-outline" size={14} />}
+      title={title ?? "思考"}
+      summary={preview ? <span className="hx-reasoning-preview" data-streaming={streaming || undefined}>{preview}</span> : undefined}
       running={streaming}
-      suffix={streaming && startedAt != null ? formatDuration(ms) : undefined}
       open={open}
       onOpenChange={setTouched}
       expandable={text.trim() !== ""}
-      className={className}
     >
-      <Markdown size="sm" streaming={streaming} animated={false} {...markdown} className="text-[var(--hx-agent-process)]">
-        {text}
-      </Markdown>
+      <div className="hx-reasoning-body">
+        <Markdown size="sm" streaming={streaming} animated={false} {...markdown}>
+          {text}
+        </Markdown>
+      </div>
     </Disclosure>
   );
 });

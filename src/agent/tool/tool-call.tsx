@@ -1,21 +1,18 @@
 "use client";
 /**
- * 一次工具调用. 按工具名找视图 (见 views/index.ts), 未注册的走通用 IN / OUT 卡片.
- * - preparing: 参数还在流式生成, 摘要随参数增长
- * - running: 标题微光 + 计时; 终端 / 子 Agent 自动展开, 结束自动收起 (用户动过就不再自动)
- * - awaiting-approval: 卡片展开 + 审批条
- * - error / interrupted / denied: 标题变色 + 状态胶囊, 失败原因在展开体里
+ * One tool call as a DSH 0.3 tool row: "<verb> · <target>" with the expanded body under it; a program call (run_code) as "工具调用 ×N · <description>" over its sub-call tree.
+ * Views come from the tool name (views/index.ts); unknown tools use the generic row.
+ * - running: the header shimmers; failed: the failure line replaces the target in error ink; interrupted: "已停止" in warning ink
+ * - awaiting-approval: opens with the approval bar under it
  */
 import * as React from "react";
 import type { ToolCallData } from "../model/types";
+import { isProgramCall } from "../model/process";
 import { Disclosure, StatusPill } from "../parts/disclosure";
-import { StateDot } from "../parts/state-dot";
-import { useElapsed } from "../parts/elapsed";
-import { formatDuration } from "../parts/format";
 import { useAgentUI, type ToolView } from "./context";
-import { ErrorText } from "./views/basic";
 import { ApprovalBar } from "./views/interactive";
 import { resolveToolView } from "./views";
+import { ProgramCall } from "./program-call";
 
 export interface ToolCallProps {
   call: ToolCallData;
@@ -25,30 +22,27 @@ export interface ToolCallProps {
   className?: string;
 }
 
-const RUNNING = new Set(["preparing", "running"]);
+export const RUNNING = new Set(["preparing", "running"]);
 
-function StatusSuffix({ call }: { call: ToolCallData }) {
-  const live = RUNNING.has(call.status);
-  const ms = useElapsed(call.startedAt, call.endedAt, live);
-  if (call.status === "error") return <StatusPill tone="error">失败</StatusPill>;
-  if (call.status === "interrupted") return <StatusPill tone="warning">已中断</StatusPill>;
-  if (call.status === "denied") return <StatusPill tone="muted">已拒绝</StatusPill>;
-  if (call.status === "awaiting-approval") return <StatusPill tone="warning">等待批准</StatusPill>;
-  if (live && call.startedAt != null && ms >= 1000) return <span>{formatDuration(ms)}</span>;
-  if (live) return <StateDot state="ongoing" />;
-  if (call.startedAt != null && call.endedAt != null && call.endedAt - call.startedAt >= 1000) return <span className="opacity-0 transition-opacity group-hover/row:opacity-100">{formatDuration(call.endedAt - call.startedAt)}</span>;
+/** The failure line of a failed call, the warning of an interrupted one */
+export function failureSummary(call: ToolCallData): React.ReactNode {
+  if (call.status === "error") return <span className="hx-flow-summary-error">{(call.error ?? "失败").split("\n")[0]}</span>;
+  if (call.status === "interrupted") return <span className="hx-flow-summary-stopped">已停止</span>;
+  if (call.status === "denied") return <span className="hx-flow-summary-stopped">已拒绝</span>;
   return null;
 }
 
 export const ToolCall = React.memo(function ToolCall({ call, view: viewProp, defaultOpen, className }: ToolCallProps) {
   const { toolViews } = useAgentUI();
+  const program = !viewProp && isProgramCall(call);
   const view = viewProp ?? resolveToolView(call.name, toolViews);
   const [touched, setTouched] = React.useState<boolean | null>(null);
   const auto = defaultOpen ?? (call.status === "awaiting-approval" || (view.defaultOpen?.(call) ?? false));
   const open = touched ?? auto;
+  if (program) return <ProgramCall call={call} className={className} />;
   const icon = typeof view.icon === "function" ? view.icon(call) : view.icon;
-  const tone = call.status === "error" ? "error" : call.status === "interrupted" ? "warning" : "default";
   const Body = view.Body;
+  const failure = failureSummary(call);
   const extra = view.suffix?.(call);
 
   if (view.pinned?.(call) && Body) {
@@ -62,22 +56,23 @@ export const ToolCall = React.memo(function ToolCall({ call, view: viewProp, def
   return (
     <div data-slot="tool-call" data-tool={call.name} data-status={call.status} className={className} data-chat-call-id={call.id}>
       <Disclosure
+        bare
         icon={icon}
         title={view.title?.(call) ?? call.name}
-        summary={view.summary?.(call)}
+        summary={failure ?? view.summary?.(call)}
+        summarySuffix={failure ? null : view.summarySuffix?.(call)}
         suffix={
           <>
             {extra}
-            <StatusSuffix call={call} />
+            {call.status === "awaiting-approval" && <StatusPill tone="warning">等待批准</StatusPill>}
           </>
         }
         running={RUNNING.has(call.status)}
-        tone={tone}
         open={open}
         onOpenChange={setTouched}
-        expandable={!!Body || !!call.error}
+        expandable={call.status !== "preparing" && !!Body}
       >
-        {Body ? <Body call={call} /> : call.error ? <ErrorText text={call.error} /> : null}
+        {Body ? <Body call={call} /> : null}
       </Disclosure>
       {call.status === "awaiting-approval" && <ApprovalBar call={call} />}
     </div>

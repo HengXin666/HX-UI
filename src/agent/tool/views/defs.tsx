@@ -2,163 +2,142 @@
  * 内置工具视图 (视图对象: 折叠行画什么, 展开体用哪个组件). 不带 "use client": 视图表是可在服务端导入的数据,
  * 里面引用的组件 (PathLink, TerminalBody ...) 各自是客户端组件.
  */
-import { Bot, FilePen, FilePlus2, FileText, Globe, Image as ImageIcon, ListTodo, MessageCircleQuestion, Search, SquareTerminal, Wrench } from "lucide-react";
-import { StatusPill } from "../../parts/disclosure";
+import { DshIcon } from "../../parts/dsh-icons";
 import { countDiff } from "@/lib/code/diff";
-import { formatBytes } from "../../parts/format";
-import { basename, COMMAND_KEYS, DESC_KEYS, firstLine, num, PATH_KEYS, QUERY_KEYS, shortPath, str, URL_KEYS } from "../args";
+import { COMMAND_KEYS, DESC_KEYS, firstLine, QUERY_KEYS, str, URL_KEYS } from "../args";
 import type { ToolView, ToolViews } from "../context";
-import { DiffStat } from "../diff-view";
-import { EditBody, ExternalLink, GenericBody, ImageBody, PathLink, ReadBody, SearchBody, TerminalBody, WebFetchBody, WebSearchBody, WriteBody } from "./basic";
-import { editFiles, exitCodeOf, isRunning, searchHits, todosOf, webResults, answersOf, questionsOf } from "./data";
-import { TodoCallCard } from "../../plan";
+import { contentSize, OutputBody, PathTarget, pathOf, TerminalCard, TodoDiffBody } from "../dsh-bodies";
+import { ExternalLink, GenericBody, ImageBody } from "./basic";
+import { editFiles, answersOf, questionsOf, todosOf } from "./data";
 import { QuestionCard, SubagentBody } from "./interactive";
+
+/* Titles, glyphs and targets follow DSH 0.3 tool rows: "运行命令 · 统计源文件行数", "读取 · src/alpha.ts", "编辑 · src/beta.ts 1KB" */
 
 export const terminalView: ToolView = {
   kind: "command",
-  icon: <SquareTerminal />,
-  title: (c) => (isRunning(c) ? "运行中" : "运行"),
-  summary: (c) => <span className="font-mono text-[12px]">{str(c.args, ...DESC_KEYS) ?? firstLine(str(c.args, ...COMMAND_KEYS))}</span>,
-  suffix: (c) => {
-    const code = exitCodeOf(c);
-    if (c.args?.run_in_background === true || c.args?.background === true) return <StatusPill tone="muted">后台</StatusPill>;
-    if (code != null && code !== 0 && !isRunning(c)) return <StatusPill tone="error">exit {code}</StatusPill>;
-    return null;
-  },
-  defaultOpen: (c) => c.status === "running" && !!c.output,
-  Body: TerminalBody,
+  icon: <DshIcon glyph="api-outline" size={14} />,
+  title: () => "运行命令",
+  summary: (c) => str(c.args, ...DESC_KEYS) ?? firstLine(str(c.args, ...COMMAND_KEYS)),
+  Body: TerminalCard,
 };
 
 export const readView: ToolView = {
   kind: "read",
-  icon: <FileText />,
+  icon: <DshIcon glyph="browse-outline" size={14} />,
   title: () => "读取",
   summary: (c) => {
-    const p = str(c.args, ...PATH_KEYS);
-    return p ? <PathLink path={p} line={num(c.args, "offset", "start_line", "line")} /> : null;
+    const p = pathOf(c);
+    return p ? <PathTarget path={p} /> : null;
   },
-  suffix: (c) => {
-    const lim = num(c.args, "limit", "lines");
-    return lim != null ? <span>{lim} 行</span> : null;
-  },
-  Body: ReadBody,
+  Body: OutputBody,
 };
+
+const fileSize = (c: Parameters<NonNullable<ToolView["summary"]>>[0]) => (c.status === "error" || c.status === "interrupted" ? null : contentSize(c));
 
 export const writeView: ToolView = {
   kind: "edit",
-  icon: <FilePlus2 />,
+  icon: <DshIcon glyph="edit-outline" size={14} />,
   title: () => "写入",
   summary: (c) => {
-    const p = str(c.args, ...PATH_KEYS);
-    return p ? <PathLink path={p} /> : null;
+    const p = pathOf(c);
+    return p ? <PathTarget path={p} /> : null;
   },
-  suffix: (c) => {
-    const content = str(c.args, "content", "contents", "text");
-    return content != null && c.status !== "error" ? <span>{formatBytes(new TextEncoder().encode(content).length)}</span> : null;
-  },
-  Body: WriteBody,
+  summarySuffix: fileSize,
+  Body: OutputBody,
 };
+
+/** Diff totals of an edit whose result carries a patch */
+function diffTotals(c: Parameters<NonNullable<ToolView["summary"]>>[0]) {
+  const files = editFiles(c);
+  if (!files.some((f) => f.rows.length)) return null;
+  return files.reduce((acc, f) => {
+    const d = countDiff(f.rows);
+    return { added: acc.added + d.added, removed: acc.removed + d.removed };
+  }, { added: 0, removed: 0 });
+}
 
 export const editView: ToolView = {
   kind: "edit",
-  icon: <FilePen />,
+  icon: <DshIcon glyph="edit-outline" size={14} />,
   title: () => "编辑",
   summary: (c) => {
     const paths = editFiles(c)
       .map((f) => f.path)
       .filter((p): p is string => !!p);
-    if (!paths.length) return null;
-    return paths.length === 1 ? <PathLink path={paths[0]} /> : <span className="font-mono text-[12px]">{paths.map((p) => basename(p)).join(", ")}</span>;
+    const p = pathOf(c) ?? paths[0];
+    return p ? <PathTarget path={p} /> : null;
   },
-  suffix: (c) => {
-    if (c.status === "error" || c.status === "denied") return null;
-    const t = editFiles(c).reduce(
-      (acc, f) => {
-        const d = countDiff(f.rows);
-        return { added: acc.added + d.added, removed: acc.removed + d.removed };
-      },
-      { added: 0, removed: 0 },
-    );
-    return <DiffStat {...t} />;
+  summarySuffix: (c) => {
+    const size = fileSize(c);
+    if (size || c.status === "error") return size;
+    const t = /patch|diff/i.test(c.name) ? diffTotals(c) : null;
+    return t ? (
+      <span className="hx-diff-stat">
+        <span className="hx-diff-added">+{t.added}</span> <span className="hx-diff-removed">-{t.removed}</span>
+      </span>
+    ) : null;
   },
-  Body: EditBody,
+  Body: OutputBody,
 };
 
 export const searchView: ToolView = {
   kind: "search",
-  icon: <Search />,
-  title: (c) => (/glob|find|list|ls/i.test(c.name) ? "查找文件" : "搜索"),
-  summary: (c) => {
-    const q = str(c.args, ...QUERY_KEYS);
-    const where = str(c.args, "path", "include", "dir", "directory");
-    return q ? (
-      <>
-        <span className="font-mono text-[12px]">{q}</span>
-        {where && <span className="ml-1.5 text-xs">于 {shortPath(where)}</span>}
-      </>
-    ) : null;
-  },
-  suffix: (c) => (c.status === "success" ? <span>{searchHits(c).length} 处</span> : null),
-  Body: SearchBody,
+  icon: <DshIcon glyph="search-outline" size={14} />,
+  title: (c) => (/glob|find|list|ls/i.test(c.name) ? "查找文件" : /grep/i.test(c.name) ? "搜索文件内容" : "搜索"),
+  summary: (c) => str(c.args, ...DESC_KEYS) ?? str(c.args, ...QUERY_KEYS),
+  Body: OutputBody,
 };
 
 export const webFetchView: ToolView = {
   kind: "web",
-  icon: <Globe />,
-  title: () => "抓取",
+  icon: <DshIcon glyph="browse-outline" size={14} />,
+  title: () => "网页获取",
   summary: (c) => {
     const u = str(c.args, ...URL_KEYS);
     return u ? <ExternalLink url={u} /> : null;
   },
-  Body: WebFetchBody,
+  Body: OutputBody,
 };
 
 export const webSearchView: ToolView = {
   kind: "web",
-  icon: <Globe />,
-  title: () => "搜索网页",
-  summary: (c) => <span>{str(c.args, ...QUERY_KEYS)}</span>,
-  suffix: (c) => (c.status === "success" ? <span>{webResults(c).length} 条</span> : null),
-  Body: WebSearchBody,
+  icon: <DshIcon glyph="globe-outline" size={14} />,
+  title: () => "网页搜索",
+  summary: (c) => str(c.args, ...QUERY_KEYS),
+  Body: OutputBody,
 };
 
 export const imageView: ToolView = {
   kind: "image",
-  icon: <ImageIcon />,
-  title: () => "查看图片",
+  icon: <DshIcon glyph="browse-outline" size={14} />,
+  title: () => "读取图片",
   summary: (c) => {
-    const p = str(c.args, ...PATH_KEYS, ...URL_KEYS);
-    return p ? <PathLink path={p} /> : null;
+    const p = str(c.args, "file_path", "path", ...URL_KEYS);
+    return p ? <PathTarget path={p} /> : null;
   },
   Body: ImageBody,
 };
 
-/** 待办 / 计划: 始终露在外面; 所属计划的最新一步是实时卡片, 更早的收成一行 (plan.tsx 的 TodoCallCard) */
+/** "更新任务清单 · 0/3 已完成 · 并行读取 4 个模块 新增 3"; opens to the list against the previous one */
 export const todoView: ToolView = {
   kind: "todo",
-  icon: <ListTodo />,
-  title: () => "更新计划",
+  icon: <DshIcon glyph="checklist-outline" />,
+  title: () => "更新任务清单",
   summary: (c) => {
-    const cur = todosOf(c).find((t) => t.status === "in_progress");
-    return cur ? <span>{cur.activeForm ?? cur.content}</span> : null;
-  },
-  suffix: (c) => {
     const ts = todosOf(c);
-    return ts.length ? (
-      <span>
-        {ts.filter((t) => t.status === "completed").length}/{ts.length}
-      </span>
-    ) : null;
+    if (!ts.length) return null;
+    const active = ts.filter((t) => t.status === "in_progress");
+    const head = `${ts.filter((t) => t.status === "completed").length}/${ts.length} 已完成`;
+    return active[0] ? `${head} · ${active[0].content}` : head;
   },
-  pinned: () => true,
-  Body: TodoCallCard,
+  Body: TodoDiffBody,
 };
 
 export const questionView: ToolView = {
   kind: "question",
-  icon: <MessageCircleQuestion />,
-  title: (c) => (answersOf(c) ? "已回答" : "向你提问"),
-  summary: (c) => <span>{questionsOf(c)[0]?.question}</span>,
+  icon: <DshIcon glyph="question-outline" />,
+  title: () => "提问",
+  summary: (c) => questionsOf(c)[0]?.question ?? str(c.args, ...DESC_KEYS),
   pinned: (c) => !answersOf(c) && (c.status === "running" || c.status === "awaiting-approval"),
   defaultOpen: () => true,
   Body: QuestionCard,
@@ -166,14 +145,9 @@ export const questionView: ToolView = {
 
 export const subagentView: ToolView = {
   kind: "agent",
-  icon: <Bot />,
-  title: (c) => (c.name.toLowerCase().includes("fork") ? "分叉子 Agent" : "子 Agent"),
-  summary: (c) => <span>{str(c.args, ...DESC_KEYS) ?? firstLine(str(c.args, "prompt", "task", "instructions"))}</span>,
-  suffix: (c) => {
-    const n = (c.children ?? []).filter((p) => p.type === "tool").length;
-    return n ? <span>{n} 次调用</span> : null;
-  },
-  defaultOpen: (c) => c.status === "running",
+  icon: <DshIcon glyph="agents-outline" size={14} />,
+  title: (c) => (c.name.toLowerCase().includes("fork") ? "派生子智能体" : "创建子智能体"),
+  summary: (c) => str(c.args, ...DESC_KEYS) ?? firstLine(str(c.args, "prompt", "task", "instructions")),
   Body: SubagentBody,
 };
 
@@ -185,18 +159,14 @@ export function splitToolName(name: string): { server?: string; tool: string } {
   return dotted ? { server: dotted[1], tool: dotted[2] } : { tool: name };
 }
 
+/** Any other tool: "工具调用 · <tool> · <what it does>" */
 export const genericView: ToolView = {
   kind: "other",
-  icon: <Wrench />,
-  title: (c) => {
-    const { server, tool } = splitToolName(c.name);
-    return server ? <span>{tool}<span className="ml-1 font-normal text-muted-foreground">{server}</span></span> : tool;
-  },
+  icon: <DshIcon glyph="sparkle" size={14} />,
+  title: () => "工具调用",
   summary: (c) => {
-    const d = str(c.args, ...DESC_KEYS);
-    if (d) return <span>{d}</span>;
-    const first = c.args && Object.values(c.args).find((v) => typeof v === "string");
-    return typeof first === "string" ? <span className="font-mono text-[12px]">{firstLine(first, 120)}</span> : null;
+    const d = str(c.args, ...DESC_KEYS) ?? (c.args && Object.values(c.args).find((v): v is string => typeof v === "string"));
+    return [splitToolName(c.name).tool, d ? firstLine(d, 120) : ""].filter(Boolean).join(" · ");
   },
   Body: GenericBody,
 };

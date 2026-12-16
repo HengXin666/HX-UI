@@ -3,6 +3,7 @@
  * 只动 transform / opacity / background-position; 减弱动效由 theme.css 统一停掉.
  */
 @import "./flow.css";
+@import "./turn.css";
 
 /* 代码面板: 默认 One Dark Pro (博客同款), 亮暗都是深色面板 */
 :root {
@@ -47,7 +48,16 @@
   --hx-agent-turn-trigger-hover: #2631480f;
   --hx-agent-hover: #2631480f;
   --hx-agent-active: #2631481a;
+  --hx-agent-label-primary: #0f1115;
+  --hx-agent-canvas: #fff;
+  --hx-agent-layer: #fff;
+  --hx-agent-card: #fafafa;
+  --hx-agent-card-hover: #f5f5f5;
+  --hx-agent-card-tile: color-mix(in srgb, #fff 50%, transparent);
+  --hx-agent-hover-solid: #f1f3f5;
   --hx-agent-border-faint: #0000000a;
+  --hx-agent-border: #0000001a;
+  --hx-agent-border-l3: #0000001f;
   --hx-agent-border-strong: #00000029;
   --hx-agent-stroke: 0 0 0 .5px #00000029;
   --hx-agent-stroke-color: #00000029;
@@ -65,6 +75,8 @@
   --hx-agent-state-running: #4176e6;
   --hx-agent-state-done: #7c3aed;
   --hx-agent-state-idle: #d4d4d4;
+  --hx-agent-state-success: #22c55e;
+  --hx-agent-state-warn: #dd8629;
   --hx-agent-state-error: #ec1313;
   --hx-agent-syntax-comment: #868e96;
   --hx-agent-syntax-constant: #1c7ed6;
@@ -75,6 +87,7 @@
   --hx-agent-syntax-punctuation: #495057;
   --hx-agent-syntax-string: #2f9e44;
   --hx-agent-syntax-string-expression: #2b8a3e;
+  --hx-agent-font-code: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei";
   --hx-agent-radius-xs: 4px;
   --hx-agent-radius-sm: 8px;
   --hx-agent-radius-md: 12px;
@@ -130,7 +143,16 @@
   --hx-agent-turn-trigger-hover: #ffffff24;
   --hx-agent-hover: #ffffff14;
   --hx-agent-active: #ffffff24;
+  --hx-agent-label-primary: #f9fafb;
+  --hx-agent-canvas: #151517;
+  --hx-agent-layer: #232324;
+  --hx-agent-card: #212123;
+  --hx-agent-card-hover: #292929;
+  --hx-agent-card-tile: color-mix(in srgb, #fff 5%, transparent);
+  --hx-agent-hover-solid: #353638;
   --hx-agent-border-faint: #ffffff0f;
+  --hx-agent-border: #ffffff1f;
+  --hx-agent-border-l3: #ffffff29;
   --hx-agent-border-strong: #fff3;
   --hx-agent-stroke: 0 0 0 .5px #fff3;
   --hx-agent-stroke-color: #fff3;
@@ -148,6 +170,8 @@
   --hx-agent-state-running: #7aaaff;
   --hx-agent-state-done: #a78bfa;
   --hx-agent-state-idle: #545557;
+  --hx-agent-state-success: #22c55e;
+  --hx-agent-state-warn: #dd8629;
   --hx-agent-state-error: #f25a5a;
   --hx-agent-syntax-comment: #adb5bd;
   --hx-agent-syntax-constant: #4dabf7;
@@ -158,6 +182,7 @@
   --hx-agent-syntax-punctuation: #ced4da;
   --hx-agent-syntax-string: #69db7c;
   --hx-agent-syntax-string-expression: #8ce99a;
+  --hx-agent-font-code: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei";
   --hx-agent-radius-xs: 4px;
   --hx-agent-radius-sm: 8px;
   --hx-agent-radius-md: 12px;
