@@ -1,35 +1,162 @@
-// Derived from Multica v0.16.0 (https://github.com/multica-ai/multica, Multica License, see ./LICENSE)
-// The Multica web app in Simplified Chinese, replayed from its own rendered markup, styles and icons; logo, name and attribution stay as Multica shows them
+// Multica landing page at #/landing/multica: a recreation of the Multica workspace UI over an in-memory store
+import "@fontsource-variable/inter";
+import "./theme.css";
 import * as React from "react";
-import { useTheme } from "@/hooks/use-theme";
-import { mount, type Controller } from "./runtime";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import { CreateDialog } from "./create-dialog";
+import { IssueScreen } from "./issue";
+import { IssuesScreen } from "./issues";
+import { Palette } from "./palette";
+import { AutomationPanel, AutopilotScreen, AutopilotsScreen, ChatPanel, ChatScreen, DocsPanel, DocsScreen } from "./pages-misc";
+import { AgentScreen, AgentsScreen, MembersScreen, RuntimesScreen, SkillsScreen, SquadsScreen, TeamPanel, UsageScreen } from "./pages-team";
+import { InboxScreen, NotFound, ProjectScreen, ProjectsScreen, ViewsScreen } from "./pages-work";
+import { go, useLoc, type Loc } from "./route";
+import { SettingsPanel, SettingsScreen } from "./settings";
+import { BottomBar, ChatLauncher, Rail, ShellCtx, type CreateDefaults, type Section, type ShellApi } from "./shell";
+import { WorkPanel } from "./work-panel";
+
+const SECTION_OF: Record<string, Section> = {
+  issues: "work", "my-issues": "work", inbox: "work", projects: "work", views: "work",
+  docs: "docs",
+  agents: "team", squads: "team", skills: "team", runtimes: "team", members: "team", usage: "team",
+  chat: "chat",
+  autopilots: "automation",
+  settings: "settings",
+};
+
+function panelFor(section: Section, loc: Loc) {
+  switch (section) {
+    case "work": return <WorkPanel loc={loc} />;
+    case "team": return <TeamPanel loc={loc} />;
+    case "chat": return <ChatPanel loc={loc} />;
+    case "automation": return <AutomationPanel loc={loc} />;
+    case "docs": return <DocsPanel loc={loc} />;
+    case "settings": return <SettingsPanel tab={loc.parts[1] ?? "profile"} />;
+  }
+}
+
+function screenFor(loc: Loc): React.ReactNode {
+  const [page, id] = loc.parts;
+  switch (page) {
+    case "issues": return id ? <IssueScreen key={id} id={id} /> : <IssuesScreen loc={loc} />;
+    case "my-issues": return <IssuesScreen loc={loc} mine />;
+    case "inbox": return <InboxScreen loc={loc} />;
+    case "projects": return id ? <ProjectScreen loc={loc} id={id} /> : <ProjectsScreen />;
+    case "views": return <ViewsScreen />;
+    case "agents": return id ? <AgentScreen key={id} id={id} /> : <AgentsScreen loc={loc} />;
+    case "squads": return <SquadsScreen />;
+    case "skills": return <SkillsScreen />;
+    case "runtimes": return <RuntimesScreen />;
+    case "members": return <MembersScreen />;
+    case "usage": return <UsageScreen />;
+    case "chat": return <ChatScreen key={id ?? "new"} id={id} />;
+    case "autopilots": return id ? <AutopilotScreen id={id} /> : <AutopilotsScreen />;
+    case "docs": return <DocsScreen id={id} />;
+    case "settings": return <SettingsScreen tab={id ?? "profile"} />;
+    default: return <NotFound />;
+  }
+}
+
+const wide = () => window.matchMedia("(min-width: 1024px)").matches;
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 export default function MulticaLanding() {
-  const frame = React.useRef<HTMLIFrameElement>(null);
-  const ctl = React.useRef<Controller | null>(null);
-  const { resolved, setMode } = useTheme();
-  const [failed, setFailed] = React.useState(false);
-  const theme = React.useRef(resolved);
-  theme.current = resolved;
-  const setModeRef = React.useRef(setMode);
-  setModeRef.current = setMode;
+  const loc = useLoc();
+  const [docked, setDocked] = React.useState(wide);
+  const [panel, setPanelState] = React.useState(wide);
+  const [create, setCreate] = React.useState<{ open: boolean; defaults?: CreateDefaults }>({ open: false });
+  const [palette, setPalette] = React.useState(false);
 
   React.useEffect(() => {
-    let live = true;
-    let c: Controller | null = null;
-    mount(frame.current!, theme.current, (t) => setModeRef.current(t))
-      .then((m) => { if (live) { c = ctl.current = m; } else m.dispose(); })
-      .catch((e: unknown) => { console.error(e); if (live) setFailed(true); });
-    return () => { live = false; c?.dispose(); ctl.current = null; };
+    document.documentElement.classList.add("mz-page");
+    const prevTitle = document.title;
+    document.title = "Multica";
+    return () => {
+      document.documentElement.classList.remove("mz-page");
+      document.title = prevTitle;
+    };
   }, []);
 
-  React.useEffect(() => { ctl.current?.setTheme(resolved); }, [resolved]);
+  React.useEffect(() => {
+    if (loc.parts.length === 0) go("/issues", loc.query, true);
+  }, [loc]);
+
+  React.useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => {
+      setDocked(mq.matches);
+      setPanelState(mq.matches);
+    };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
+  // an overlay panel closes when the route changes
+  React.useEffect(() => {
+    if (!docked) setPanelState(false);
+  }, [loc, docked]);
+
+  const api = React.useMemo<ShellApi>(
+    () => ({
+      panel,
+      setPanel: setPanelState,
+      openCreate: (defaults) => setCreate({ open: true, defaults }),
+      openPalette: () => setPalette(true),
+    }),
+    [panel],
+  );
+
+  React.useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => !p);
+      } else if (mod && e.key === "\\") {
+        e.preventDefault();
+        setPanelState((p) => !p);
+      } else if (mod && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        go("/chat");
+      } else if (!mod && !e.altKey && e.key.toLowerCase() === "c" && !typing(e.target) && !document.querySelector("[role=dialog],[role=menu]")) {
+        e.preventDefault();
+        setCreate({ open: true });
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+
+  const section = SECTION_OF[loc.parts[0] ?? "issues"] ?? "work";
+  const side = panelFor(section, loc);
 
   return (
-    <main aria-label="Multica" className="fixed inset-0">
-      <a href="#/" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-background focus:px-3 focus:py-1.5 focus:text-sm">返回文档</a>
-      <iframe ref={frame} title="Multica" className="block h-dvh w-full border-0" />
-      {failed && <p role="alert" className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">Multica 页面没有加载出来, 请刷新重试</p>}
-    </main>
+    <ShellCtx.Provider value={api}>
+      <TooltipProvider delayDuration={400}>
+        <div className="flex h-dvh w-full overflow-hidden bg-(--mz-shell) font-sans text-foreground antialiased">
+          <div className="hidden md:flex"><Rail section={section} /></div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <main aria-label="Multica" className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background md:mt-2 md:mr-2 md:rounded-xl md:shadow-(--mz-surface-shadow) md:ring-1 md:ring-(--mz-surface-border)">
+              {docked && panel && side}
+              <section className="flex min-w-0 flex-1 flex-col">{screenFor(loc)}</section>
+            </main>
+            <BottomBar />
+          </div>
+          {!docked && panel && (
+            <div className="fixed inset-0 z-40 flex">
+              <button type="button" aria-label="关闭侧栏" className="absolute inset-0 bg-(--mz-scrim)" onClick={() => setPanelState(false)} />
+              <div className={cn("relative flex h-full bg-(--mz-shell) shadow-(--mz-floating-shadow) animate-in slide-in-from-left-4 fade-in-0 duration-150")}>
+                <div className="md:hidden"><Rail section={section} onNavigate={() => setPanelState(false)} /></div>
+                {side}
+              </div>
+            </div>
+          )}
+          <ChatLauncher />
+        </div>
+        <CreateDialog open={create.open} defaults={create.defaults} onOpenChange={(open) => setCreate((c) => ({ ...c, open }))} />
+        <Palette open={palette} onOpenChange={setPalette} onCreate={() => setCreate({ open: true })} />
+      </TooltipProvider>
+    </ShellCtx.Provider>
   );
 }

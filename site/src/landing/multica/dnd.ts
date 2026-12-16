@@ -1,94 +1,93 @@
-// Derived from Multica v0.16.0 (Multica License, see ./LICENSE): drag cards across the board columns
-// The card follows the pointer as a lifted copy; the original slot moves live between cards and columns, then the column counts update
-const CARD = "[data-board-card]";
-const COLUMN = "[data-mc=board-column]";
-const LIST = "[data-tab-scroll-root^='board:']";
+// Pointer drag of board cards between columns: columns carry data-col, cards carry data-card
+import * as React from "react";
 
-const countOf = (col: Element) => col.querySelector("[data-mz-shadow=number-flow-react]");
+export interface DragState {
+  id: string;
+  col: string;
+  before: string | null;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  width: number;
+  height: number;
+}
 
-export function bindBoard(doc: Document): () => void {
-  const win = doc.defaultView!;
-  let drag: { card: HTMLElement; ghost: HTMLElement; dx: number; dy: number; from: Element | null; moved: boolean; x0: number; y0: number } | null = null;
-  let swallow = false;
+const THRESHOLD = 4;
 
-  const listUnder = (x: number, y: number) => {
-    const col = doc.elementsFromPoint(x, y).map((e) => e.closest(COLUMN)).find(Boolean);
-    const root = col?.querySelector(LIST);
-    return root?.firstElementChild ?? null;
-  };
+function dropTarget(x: number, y: number, id: string): { col: string; before: string | null } | null {
+  const hit = document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && el.dataset.col) as HTMLElement | undefined;
+  if (!hit) return null;
+  const cards = [...hit.querySelectorAll<HTMLElement>("[data-card]")].filter((c) => c.dataset.card !== id);
+  const next = cards.find((c) => {
+    const r = c.getBoundingClientRect();
+    return y < r.top + r.height / 2;
+  });
+  return { col: hit.dataset.col!, before: next?.dataset.card ?? null };
+}
 
-  const place = (x: number, y: number) => {
-    if (!drag) return;
-    const list = listUnder(x, y);
-    if (!list) return;
-    const cards = [...list.querySelectorAll<HTMLElement>(`:scope > ${CARD}, :scope > * > ${CARD}`)].filter((c) => c !== drag!.card);
-    const slot = (c: HTMLElement) => (c.parentElement === list ? c : c.parentElement!);
-    const next = cards.find((c) => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
-    const mine = slot(drag.card);
-    if (next) { if (slot(next).previousElementSibling !== mine) list.insertBefore(mine, slot(next)); }
-    else if (list.lastElementChild !== mine) list.appendChild(mine);
-  };
+/** Drag state plus the pointerdown handler a card spreads; onDrop gets the target column and the card it lands before */
+export function useCardDrag(onDrop: (id: string, col: string, before: string | null) => void, scroller: React.RefObject<HTMLElement | null>) {
+  const [drag, setDrag] = React.useState<DragState | null>(null);
+  const dropRef = React.useRef(onDrop);
+  dropRef.current = onDrop;
+  const suppressClick = React.useRef(false);
 
-  const recount = () => {
-    for (const col of doc.querySelectorAll(COLUMN)) {
-      const n = col.querySelectorAll(CARD).length;
-      const el = countOf(col);
-      if (el) el.textContent = String(n);
+  const onPointerDown = React.useCallback(
+    (e: React.PointerEvent<HTMLElement>, id: string, col: string) => {
+      if (e.button !== 0 || e.pointerType === "touch") return;
+      if ((e.target as HTMLElement).closest("button,input,[data-no-drag]")) return;
+      const el = e.currentTarget;
+      const rect = el.getBoundingClientRect();
+      const sx = e.clientX;
+      const sy = e.clientY;
+      let live: DragState | null = null;
+
+      const move = (ev: PointerEvent) => {
+        if (!live) {
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < THRESHOLD) return;
+          live = { id, col, before: null, x: ev.clientX, y: ev.clientY, dx: sx - rect.left, dy: sy - rect.top, width: rect.width, height: rect.height };
+          document.body.style.cursor = "grabbing";
+        }
+        const t = dropTarget(ev.clientX, ev.clientY, id);
+        live = { ...live, x: ev.clientX, y: ev.clientY, ...(t ?? {}) };
+        const sc = scroller.current;
+        if (sc) {
+          const r = sc.getBoundingClientRect();
+          if (ev.clientX > r.right - 60) sc.scrollLeft += 14;
+          else if (ev.clientX < r.left + 60) sc.scrollLeft -= 14;
+        }
+        setDrag(live);
+      };
+      const end = (commit: boolean) => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("keydown", key);
+        document.body.style.cursor = "";
+        if (live) {
+          suppressClick.current = true;
+          window.setTimeout(() => (suppressClick.current = false), 0);
+          if (commit) dropRef.current(live.id, live.col, live.before);
+        }
+        live = null;
+        setDrag(null);
+      };
+      const up = () => end(true);
+      const key = (ev: KeyboardEvent) => ev.key === "Escape" && end(false);
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("keydown", key);
+    },
+    [scroller],
+  );
+
+  /** Cancels the click that ends a drag so the card link does not open */
+  const onClickCapture = React.useCallback((e: React.MouseEvent) => {
+    if (suppressClick.current) {
+      e.preventDefault();
+      e.stopPropagation();
     }
-  };
+  }, []);
 
-  const onDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    const card = (e.target as Element).closest<HTMLElement>(CARD);
-    if (!card || (e.target as Element).closest("button, input, [role=menuitem]")) return;
-    const r = card.getBoundingClientRect();
-    drag = { card, ghost: card, dx: e.clientX - r.left, dy: e.clientY - r.top, from: card.closest(COLUMN), moved: false, x0: e.clientX, y0: e.clientY };
-  };
-
-  const onMove = (e: PointerEvent) => {
-    if (!drag) return;
-    if (!drag.moved) {
-      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
-      const r = drag.card.getBoundingClientRect();
-      const ghost = drag.card.cloneNode(true) as HTMLElement;
-      Object.assign(ghost.style, { position: "fixed", left: "0px", top: "0px", width: `${r.width}px`, zIndex: "100", pointerEvents: "none", boxShadow: "var(--floating-shadow, 0 20px 50px -12px rgb(0 0 0 / .25))", borderRadius: "var(--radius-lg, 8px)", cursor: "grabbing" });
-      doc.body.appendChild(ghost);
-      drag.ghost = ghost;
-      drag.card.style.opacity = "0.4";
-      drag.moved = true;
-      doc.documentElement.style.cursor = "grabbing";
-    }
-    drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px)`;
-    place(e.clientX, e.clientY);
-    e.preventDefault();
-  };
-
-  const onUp = () => {
-    if (!drag) return;
-    if (drag.moved) {
-      drag.ghost.remove();
-      drag.card.style.opacity = "";
-      doc.documentElement.style.cursor = "";
-      recount();
-      swallow = true;
-      win.setTimeout(() => { swallow = false; }, 0);
-    }
-    drag = null;
-  };
-
-  const onClick = (e: MouseEvent) => { if (swallow) { e.preventDefault(); e.stopPropagation(); swallow = false; } };
-  const onDragStart = (e: DragEvent) => { if ((e.target as Element).closest?.(CARD)) e.preventDefault(); };
-
-  doc.addEventListener("pointerdown", onDown);
-  doc.addEventListener("pointermove", onMove);
-  doc.addEventListener("pointerup", onUp);
-  doc.addEventListener("click", onClick, true);
-  doc.addEventListener("dragstart", onDragStart);
-  return () => {
-    doc.removeEventListener("pointerdown", onDown);
-    doc.removeEventListener("pointermove", onMove);
-    doc.removeEventListener("pointerup", onUp);
-    doc.removeEventListener("click", onClick, true);
-    doc.removeEventListener("dragstart", onDragStart);
-  };
+  return { drag, onPointerDown, onClickCapture };
 }
