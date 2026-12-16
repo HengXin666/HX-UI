@@ -71,7 +71,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         <Tabs defaultValue="general" orientation="vertical" className="h-full min-h-0 flex-col gap-0 sm:flex-row">
           <TabsList variant="line" className="w-full shrink-0 flex-row items-stretch gap-0.5 overflow-x-auto p-2 pt-12 sm:h-full! sm:w-48 sm:flex-col sm:justify-start sm:pt-12">
             {TABS.map((t) => (
-              <TabsTrigger key={t.id} value={t.id} className="h-9 flex-none justify-start gap-2 rounded-[10px] px-2.5 text-sm font-normal text-foreground! after:hidden data-[state=active]:bg-accent! [&_svg]:size-[18px]">
+              <TabsTrigger key={t.id} value={t.id} className="h-9 flex-none justify-start gap-2 rounded-[10px] px-2.5 text-sm font-normal text-foreground! after:hidden data-[state=active]:border-transparent! data-[state=active]:bg-accent! data-[state=active]:shadow-none! [&_svg]:size-[18px]">
                 {t.icon}
                 {t.label}
               </TabsTrigger>

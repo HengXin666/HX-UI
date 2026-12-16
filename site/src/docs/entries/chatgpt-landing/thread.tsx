@@ -147,6 +147,7 @@ export function Thread({ messages, busy, composer, onRegenerate, onEdit, onBranc
               key={m.id}
               message={m}
               tail={false}
+              tone="brand"
               actionSize="md"
               editing={editing === m.id}
               onEdit={busy ? undefined : () => setEditing(m.id)}
