@@ -211,7 +211,6 @@
 .hx-actions-time-start { padding-right: 12px; font-size: var(--hx-agent-flow-text); line-height: var(--hx-agent-leading); color: var(--hx-agent-label-tertiary); white-space: nowrap; }
 .hx-usage-pill { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 28px; padding: 6px 8px; border: 0; border-radius: var(--hx-agent-radius-sm); background: transparent; color: var(--hx-agent-label-tertiary); font: inherit; font-size: calc(var(--hx-agent-flow-text) - 1px); font-variant-numeric: tabular-nums; line-height: var(--hx-agent-leading); white-space: nowrap; cursor: pointer; }
 .hx-usage-pill svg { flex: none; width: 15px; height: 15px; }
-.hx-usage-pill + .hx-actions-time { margin-left: -6px; padding: 6px 8px; }
 @media (hover: hover) { .hx-usage-pill:hover { background: var(--hx-agent-hover); color: var(--hx-agent-label-secondary); } }
 .hx-actions:focus-visible,
 .hx-action:focus-visible,
@@ -361,3 +360,13 @@
 .hx-dsh-code-body { margin: 0; padding: 6px 22px 20px; overflow-x: auto; border-bottom-left-radius: var(--hx-agent-radius-lg); border-bottom-right-radius: var(--hx-agent-radius-lg); background: var(--hx-agent-code-block); font-family: var(--hx-agent-font-code); font-size: var(--hx-agent-code-block-text); line-height: var(--hx-agent-code-block-leading); white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
 .hx-dsh-code[data-code-wrap="false"] .hx-dsh-code-body { white-space: pre; overflow-wrap: normal; }
 .hx-dsh-code-body code { font: inherit; background: none; padding: 0; }
+
+/* DSH rounds every surface along superellipse(1.5) (theme corner-shape.css); full-round shapes keep the circle */
+@supports (corner-shape: superellipse(1.5)) {
+  [data-slot="message-list"],
+  [data-slot="message-list"] *,
+  [data-slot="message-list"] *::before,
+  [data-slot="message-list"] *::after { corner-shape: superellipse(1.5); }
+  [data-slot="message-list"] :is(.hx-inspect, .hx-dot, .hx-dot-arc, .rounded-full),
+  [data-slot="message-list"] .hx-dot::after { corner-shape: round; }
+}
