@@ -275,10 +275,10 @@
 .hx-md [data-sd-animate] { animation: hx-token-in var(--sd-duration, 280ms) var(--sd-easing, ease-out) var(--sd-delay, 0ms) both; }
 
 /* 流式中, 最后一段文字末尾的光标 (代码块自己画) */
-.hx-md[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
-.hx-md[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol)))::after,
-.hx-md[data-streaming] > :is(ul, ol):last-child > li:last-child > p:last-child::after,
-.hx-md[data-streaming] > blockquote:last-child > p:last-child::after {
+.hx-md[data-caret] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+.hx-md[data-caret] > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol)))::after,
+.hx-md[data-caret] > :is(ul, ol):last-child > li:last-child > p:last-child::after,
+.hx-md[data-caret] > blockquote:last-child > p:last-child::after {
   content: "";
   display: inline-block;
   width: 0.5em;

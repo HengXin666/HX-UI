@@ -6,7 +6,7 @@
  *   <Markdown streaming={isGenerating}>{text}</Markdown>
  *   <Markdown fences={{ ...mermaidFences, chart: MyChart }} plugins={{ math }}>{text}</Markdown>
  *
- * - streaming: 只有最后一块随 token 重渲染; 末尾有光标; 新文字淡入 (animated)
+ * - streaming: 只有最后一块随 token 重渲染; 末尾有光标 (caret); 新文字淡入 (animated)
  * - 结束后同一棵树原地停下, 不重挂, 已高亮的代码不重算
  */
 import * as React from "react";
@@ -23,6 +23,8 @@ export interface MarkdownProps {
   streaming?: boolean;
   /** 新文字淡入, 默认跟随 streaming */
   animated?: boolean;
+  /** 流式时末尾的光标, 默认 true */
+  caret?: boolean;
   /** 自定义围栏渲染器, 按语言: { mermaid: MermaidFence, chart: MyChart } */
   fences?: FenceRenderers;
   /** Streamdown 插件 (公式: "@hx/ui/agent/math" 的 math; 中日韩标点: @streamdown/cjk) */
@@ -54,6 +56,7 @@ export const Markdown = React.memo(function Markdown({
   children,
   streaming = false,
   animated,
+  caret = true,
   fences,
   plugins,
   codeTheme = "dark",
@@ -84,11 +87,12 @@ export const Markdown = React.memo(function Markdown({
         controls={false}
         lineNumbers
         data-streaming={streaming || undefined}
+        data-caret={(streaming && caret) || undefined}
         className={cn("hx-md min-w-0 text-foreground [overflow-wrap:anywhere]", size === "sm" ? "text-[13px] [&_p]:leading-6" : "text-[15px]", className)}
       >
         {children}
       </Streamdown>
-      {streaming && children.trim() === "" && <span aria-hidden className="hx-caret text-muted-foreground" />}
+      {streaming && caret && children.trim() === "" && <span aria-hidden className="hx-caret text-muted-foreground" />}
     </MarkdownSettingsContext.Provider>
   );
 });
