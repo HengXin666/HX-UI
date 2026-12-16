@@ -48,7 +48,7 @@ function useShortcuts(s: ChatsState, open: (d: DialogKind) => void) {
 
 function Home({ temporary, composer }: { temporary: boolean; composer: React.ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-7 pb-[12vh] max-sm:justify-end max-sm:gap-4 max-sm:pb-0">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-7 max-sm:justify-end max-sm:gap-4 max-sm:pb-0">
       <div className="flex flex-col items-center gap-3 px-4 max-sm:flex-1 max-sm:justify-center">
         <h1 className="text-center text-[28px] leading-9 font-normal tracking-[-0.01em]">{temporary ? "临时聊天" : "有什么可以帮忙的?"}</h1>
         {temporary && <p className="max-w-md text-center text-sm text-muted-foreground">此聊天不会出现在聊天记录里, 不会用于训练模型, 也不会创建记忆。</p>}
@@ -78,7 +78,7 @@ function Shell() {
   const messages = s.activeId ? (s.threads[s.activeId] ?? []) : [];
   const title = s.chats.find((c) => c.id === s.activeId)?.title ?? "新聊天";
   const composer = (
-    <div className="mx-auto w-full max-w-[calc(48rem+2rem)] px-4 max-sm:px-2">
+    <div className="mx-auto w-full max-w-[calc(48rem+1.5rem)] px-3">
       <ChatComposer busy={s.busy} onSubmit={(t, files) => s.send(t, temporary, files)} onStop={s.stop} onVoice={() => open("voice")} />
     </div>
   );
