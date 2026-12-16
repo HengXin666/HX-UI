@@ -10,6 +10,21 @@ import "./docs/docs.css";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
 
 
+/** Landing pages under #/landing/<name>: each owns the viewport and the rest of the hash */
+const LANDINGS: Record<string, () => Promise<{ default: React.ComponentType }>> = {
+  multica: () => import("./landing/multica"),
+};
+
+function Landing({ slug }: { slug: string }) {
+  const [C, setC] = React.useState<React.ComponentType | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    void LANDINGS[slug]?.().then((m) => { if (live) setC(() => m.default); });
+    return () => { live = false; };
+  }, [slug]);
+  return C ? <C /> : <div aria-busy className="grid h-dvh place-items-center text-sm text-muted-foreground">加载中…</div>;
+}
+
 function FullPage({ load, title, back }: { load: () => Promise<{ default: React.ComponentType }>; title: string; back: string }) {
   const [C, setC] = React.useState<React.ComponentType | null>(null);
   React.useEffect(() => {
@@ -49,6 +64,7 @@ export function App() {
     const e = entryBySlug(route.slug);
     if (e?.fullPage) return <FullPage key={e.slug} load={e.fullPage.load} title={e.fullPage.label} back={href.entry(e)} />;
   }
+  if (route.name === "landing" && Object.hasOwn(LANDINGS, route.slug)) return <Landing key={route.slug} slug={route.slug} />;
   let page: React.ReactNode = <Home />;
   if (route.name === "section") page = <SectionIndex section={route.section} />;
   else if (route.name === "component") {

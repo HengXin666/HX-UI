@@ -69,7 +69,7 @@ function ThemeToggle() {
 
 皮肤和强调色正交, 有两套: `default` (原样) 和 `quiet` (inspora / Linear / OpenAI 那种安静的材质: 近黑冷灰底, 7-8% 描边, 顶部内高光, 胶囊按钮, 文字按透明度分层, 弹簧滑块). `useTheme().setSkin("quiet")` 整站切换, `<ThemeProvider defaultSkin="quiet">` 设默认值; 只换一块就在容器上写 `data-skin="quiet"`. 颜色, 圆角, 阴影, 字距是 `theme.css` 里的令牌, 令牌够不着的组件材质在 `quiet.css` (随 `styles.css` / `tailwind.css` 一起带上), 组件代码不分叉. quiet 区域里再套一块 default 不会变回默认.
 
-DSH 和 Workbench 都不是皮肤. Agent 组件的观感对齐 DeepSeek Harness 0.3 网页端: 它们读的 `--hx-agent-*` 令牌默认就是 DSH 的值 (亮暗两套, 在 `src/agent/agent.css`), 其他控件和站点皮肤不受影响; 映射表是 `site/src/docs/entries/dsh-skin/tokens.ts`, 令牌块由 `npm run check:dsh -- write` 生成, `npm run check:dsh` 在无头 Chromium 里比对每个令牌的计算值, 并证明 agent.css 不改基础令牌 (需要 playwright-core, 可用 `PLAYWRIGHT_CORE` / `CHROME` 指定). Workbench 是单独一类组件 (`@hx/ui/workbench`): `WorkbenchShell` 在根节点写 `data-workbench`, 实测令牌 (`workbench.css`) 只在里面生效, `npm run check:workbench` 校验.
+DSH 不是皮肤. Agent 组件的观感对齐 DeepSeek Harness 0.3 网页端: 它们读的 `--hx-agent-*` 令牌默认就是 DSH 的值 (亮暗两套, 在 `src/agent/agent.css`), 其他控件和站点皮肤不受影响; 映射表是 `site/src/docs/entries/dsh-skin/tokens.ts`, 令牌块由 `npm run check:dsh -- write` 生成, `npm run check:dsh` 在无头 Chromium 里比对每个令牌的计算值, 并证明 agent.css 不改基础令牌 (需要 playwright-core, 可用 `PLAYWRIGHT_CORE` / `CHROME` 指定).
 
 首屏防闪烁: 把 `themeScript` (一段字符串) 内联进 `<head>`, 在 React 挂载前就给 `<html>` 加上 `.dark`, `data-theme` 和存过的 `data-skin`. Next.js: `<script dangerouslySetInnerHTML={{ __html: themeScript }} />`; Vite: 把它的内容贴进 `index.html` 的 `<script>`. 它读的是默认的 `storageKey` (`hx-theme`), 改了 `storageKey` 就自己写一份.
 

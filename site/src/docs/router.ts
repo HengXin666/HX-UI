@@ -5,7 +5,8 @@ export type Route =
   | { name: "home" }
   | { name: "section"; section: SectionId }
   | { name: "component"; section: SectionId; slug: string }
-  | { name: "full"; section: SectionId; slug: string };
+  | { name: "full"; section: SectionId; slug: string }
+  | { name: "landing"; slug: string };
 
 /** 需要换地址的旧链接: legacy 按清单找分区, redirect 直接给出新地址 */
 export type LegacyRoute = { name: "legacy"; slug: string } | { name: "redirect"; to: string };
@@ -30,8 +31,8 @@ export function parse(hash: string): Route | LegacyRoute {
   // 旧的「更多基础件」页已拆完, 地址回到 UI 组件总览
   if (a === "foundation" || (a === "ui" && b === "foundation")) return { name: "section", section: "ui" };
   if (a === "c" && b) return { name: "legacy", slug: decodeURIComponent(b) };
-  // #/showcase/<name>: the full-page demo of the <name>-skin entry
-  if (a === "showcase" && b) return { name: "full", section: "ui", slug: `${decodeURIComponent(b)}-skin` };
+  // #/landing/<name>/<its own path>: a full landing page that routes the rest of the hash itself
+  if (a === "landing" && b) return { name: "landing", slug: decodeURIComponent(b) };
   if (a === MERGED_INTO_UI) return { name: "redirect", to: `#/${["ui", b, c].filter(Boolean).join("/")}` };
   if (a === "ui" && b && Object.hasOwn(MOVED, b)) return { name: "redirect", to: `#/ui/${MOVED[b]}` };
   if (isSection(a) && b && c === "full") return { name: "full", section: a, slug: decodeURIComponent(b) };

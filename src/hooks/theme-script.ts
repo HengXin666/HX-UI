@@ -6,8 +6,7 @@ export type ThemeMode = "light" | "dark" | "system";
 export type ThemeAccent = "indigo" | "emerald" | "rose" | "amber" | "zinc" | "ink";
 /**
  * 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 见 theme.css 与 quiet.css.
- * DSH 不是皮肤: Agent 组件的 --hx-agent-* 令牌默认就是 DSH 的值 (agent.css), 其他控件不受影响;
- * Workbench 也不是皮肤: 它的令牌只在 WorkbenchShell 根节点内生效 (workbench.css), 见 @hx/ui/workbench.
+ * DSH 不是皮肤: Agent 组件的 --hx-agent-* 令牌默认就是 DSH 的值 (agent.css), 其他控件不受影响.
  */
 export type ThemeSkin = "default" | "quiet";
 
