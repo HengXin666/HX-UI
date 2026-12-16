@@ -52,7 +52,7 @@ export function IssuesScreen({ loc, mine = false, projectId, title }: { loc: Loc
             <DropdownMenuTrigger asChild>
               <button type="button" className="inline-flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-medium outline-none hover:bg-(--mz-hover) data-[state=open]:bg-(--mz-selected)">
                 <ClipboardCheck className="size-4 shrink-0" />
-                <span className="truncate">{view?.name ?? "全部任务"}</span>
+                <span className="truncate">{mine ? "我的任务" : (view?.name ?? "全部任务")}</span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
               </button>
             </DropdownMenuTrigger>

@@ -156,24 +156,43 @@ export function SkillsScreen() {
   );
 }
 
+const CLOUD: [string, string, string][] = [["Qoder 云端智能体", "Qoder 提供", "未连接"], ["Cursor 云端智能体", "Cursor 提供", "即将推出"], ["Claude 托管智能体", "Anthropic 提供", "即将推出"]];
+const RT_COLS = "minmax(240px,1fr) 60px 90px 60px 150px";
+
 export function RuntimesScreen() {
   const w = useWorkspace();
+  const head = (label: string, n: number) => <div className="mt-1 flex h-9 items-center gap-2 rounded-lg bg-muted px-3 text-[13px] font-semibold">{label} <span className="font-normal text-muted-foreground">{n}</span></div>;
   return (
     <>
       <PageHeader actions={<HeaderButton label="连接运行时"><Plus /></HeaderButton>}><Title icon={<Server />}>全部运行时</Title></PageHeader>
-      <div className="mz-scroll flex-1 overflow-y-auto px-2 py-2 md:px-4">
-        <div className="flex h-9 items-center gap-2 rounded-lg bg-muted px-3 text-[13px] font-semibold">机器 <span className="font-normal text-muted-foreground">{w.runtimes.length}</span></div>
-        {w.runtimes.map((r) => (
-          <div key={r.id} className="flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)">
-            <Server className="size-4 text-muted-foreground" /><span className="font-medium">{r.name}</span><span className="text-muted-foreground">{r.detail}</span>
-            <span className="ml-auto text-muted-foreground tabular-nums">{r.agents} 个智能体</span>
-            <span className="w-28 text-right text-muted-foreground"><Offline /> · 23 小时前</span>
+      <div className="mz-scroll flex-1 overflow-auto px-2 py-2 md:px-4">
+        <div className="min-w-[640px]">
+          <div className="grid h-8 items-center gap-3 px-3 text-xs text-muted-foreground" style={{ gridTemplateColumns: RT_COLS }}><span>名称</span><span>CLI</span><span>智能体</span><span>负载</span><span>状态</span></div>
+          {head("机器", w.runtimes.length)}
+          {w.runtimes.map((r) => (
+            <div key={r.id} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)" style={{ gridTemplateColumns: RT_COLS }}>
+              <span className="flex min-w-0 items-center gap-2"><Server className="size-4 shrink-0 text-muted-foreground" /><span className="font-medium">{r.name}</span><span className="truncate text-muted-foreground">{r.detail}</span></span>
+              <span className="text-muted-foreground">—</span>
+              <span className="tabular-nums">{r.agents}</span>
+              <span className="text-muted-foreground">—</span>
+              <span className="text-muted-foreground"><Offline /> · 23 小时前</span>
+            </div>
+          ))}
+          {head("云服务", 0)}
+          {CLOUD.map(([name, by, state]) => (
+            <div key={name} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)" style={{ gridTemplateColumns: RT_COLS }}>
+              <span className="flex min-w-0 items-center gap-2"><Cpu className="size-4 shrink-0 text-muted-foreground" /><span className="font-medium">{name}</span><span className="truncate text-muted-foreground">{by}</span></span>
+              <span className="text-muted-foreground">—</span><span className="text-muted-foreground">—</span><span className="text-muted-foreground">—</span>
+              <span><span className={`rounded-md px-1.5 py-0.5 text-xs ${state === "未连接" ? "bg-(--mz-warning)/15 text-[oklch(0.55_0.13_70)] dark:text-(--mz-warning)" : "bg-muted text-muted-foreground"}`}>{state}</span></span>
+            </div>
+          ))}
+          <div className="mt-6 flex items-center gap-4 rounded-xl border border-(--mz-surface-border) bg-card p-4">
+            <div className="flex-1">
+              <p className="text-sm font-semibold">运行时已准备好, 和智能体开始吧</p>
+              <p className="mt-1 text-[13px] text-muted-foreground">让智能体帮你安排任务和协调其他智能体。</p>
+            </div>
+            <a href={href("/chat")} className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-foreground">开始对话</a>
           </div>
-        ))}
-        <div className="mt-6 rounded-xl border border-(--mz-surface-border) bg-card p-4">
-          <p className="text-sm font-semibold">运行时已准备好, 和智能体开始吧</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">让智能体帮你安排任务和协调其他智能体。</p>
-          <a href={href("/chat")} className="mt-3 inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-foreground">开始对话</a>
         </div>
       </div>
     </>

@@ -67,7 +67,6 @@ export function WorkPanel({ loc }: { loc: Loc }) {
         title={
           <a href={href("/inbox")} aria-current={page === "inbox" ? "page" : undefined} className={cn("-ml-1.5 inline-flex h-6 items-center rounded-md px-1.5 text-foreground/80 hover:bg-(--mz-hover)", "bg-muted/80 aria-[current=page]:bg-(--mz-selected) aria-[current=page]:text-foreground")}>
             收件箱
-            {inbox.some((n) => !n.read) && <span className="sr-only">有未读</span>}
           </a>
         }
         actions={

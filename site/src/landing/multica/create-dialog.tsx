@@ -138,15 +138,15 @@ export function CreateDialog({ open, defaults, onOpenChange }: { open: boolean; 
         )}
         <div className="flex items-center gap-2 border-t border-(--mz-surface-border) px-4 py-3">
           <button type="button" aria-label="添加附件" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover)"><Paperclip className="size-4" /></button>
-          <button type="button" onClick={() => setAgentMode(!agentMode)} className={cn("ml-auto inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[13px]", agentMode ? "text-muted-foreground hover:bg-(--mz-hover)" : "border border-(--mz-brand)/40 text-(--mz-brand) hover:bg-(--mz-brand)/8")}>
+          <button type="button" onClick={() => setAgentMode(!agentMode)} className={cn("ml-auto inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[13px] whitespace-nowrap", agentMode ? "text-muted-foreground hover:bg-(--mz-hover)" : "border border-(--mz-brand)/40 text-(--mz-brand) hover:bg-(--mz-brand)/8")}>
             <ArrowLeftRight className="size-3.5" />{agentMode ? "切换到手动" : "切换到智能体"}
           </button>
-          <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
-            <Switch size="sm" checked={more} onCheckedChange={setMore} aria-label="继续创建" />继续创建
+          <label className="flex items-center gap-2 text-[13px] whitespace-nowrap text-muted-foreground">
+            <Switch size="sm" checked={more} onCheckedChange={setMore} aria-label="继续创建" /><span className="hidden sm:inline">继续创建</span>
           </label>
-          <button type="button" onClick={submit} disabled={!ready} className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary pr-1.5 pl-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:bg-primary/90 disabled:opacity-50">
+          <button type="button" onClick={submit} disabled={!ready} className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary pr-1.5 pl-3 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-opacity hover:bg-primary/90 disabled:opacity-50">
             {agentMode ? "创建" : "创建任务"}
-            <kbd className="rounded bg-primary-foreground/15 px-1.5 py-0.5 font-sans text-[11px]">Ctrl ↵</kbd>
+            <kbd className="hidden rounded bg-primary-foreground/15 px-1.5 py-0.5 font-sans text-[11px] sm:inline">Ctrl ↵</kbd>
           </button>
         </div>
       </DialogContent>

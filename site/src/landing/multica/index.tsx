@@ -12,6 +12,7 @@ import { AutomationPanel, AutopilotScreen, AutopilotsScreen, ChatPanel, ChatScre
 import { AgentScreen, AgentsScreen, MembersScreen, RuntimesScreen, SkillsScreen, SquadsScreen, TeamPanel, UsageScreen } from "./pages-team";
 import { InboxScreen, NotFound, ProjectScreen, ProjectsScreen, ViewsScreen } from "./pages-work";
 import { PREFIX, go, useLoc, type Loc } from "./route";
+import { prefsStyle, usePrefs } from "./prefs";
 import { SettingsPanel, SettingsScreen } from "./settings";
 import { BottomBar, ChatLauncher, Rail, ShellCtx, type CreateDefaults, type Section, type ShellApi } from "./shell";
 import { WorkPanel } from "./work-panel";
@@ -67,6 +68,7 @@ export default function MulticaLanding() {
   const [panel, setPanelState] = React.useState(wide);
   const [create, setCreate] = React.useState<{ open: boolean; defaults?: CreateDefaults }>({ open: false });
   const [palette, setPalette] = React.useState(false);
+  const prefs = usePrefs();
 
   React.useEffect(() => {
     document.documentElement.classList.add("mz-page");
@@ -134,7 +136,7 @@ export default function MulticaLanding() {
   return (
     <ShellCtx.Provider value={api}>
       <TooltipProvider delayDuration={400}>
-        <div className="flex h-dvh w-full overflow-hidden bg-(--mz-shell) font-sans text-foreground antialiased">
+        <div className="flex h-dvh w-full overflow-hidden bg-(--mz-shell) text-foreground antialiased" style={prefsStyle(prefs)}>
           <div className="hidden md:flex"><Rail section={section} /></div>
           <div className="flex min-w-0 flex-1 flex-col">
             <main aria-label="Multica" className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background md:mt-2 md:mr-2 md:rounded-xl md:shadow-(--mz-surface-shadow) md:ring-1 md:ring-(--mz-surface-border)">

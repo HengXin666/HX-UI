@@ -2,6 +2,7 @@
 import * as React from "react";
 import { ChevronRight, Monitor, Moon, Search, Sun } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,7 @@ import { STATUS_LABEL } from "./meta";
 import { NavRow, PanelFrame, PanelSection } from "./panel-kit";
 import { PageHeader } from "./page-kit";
 import { NotFound } from "./pages-work";
+import { CJK, DEFAULT_PREFS, LATIN, setPrefs, usePrefs, type Prefs } from "./prefs";
 import { href } from "./route";
 import { dispatch, useWorkspace } from "./store";
 import { TABS, type Control } from "./settings-data";
@@ -49,7 +51,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 
 function Line({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div className="flex flex-col items-stretch gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-medium">{label}</p>
         {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
@@ -70,7 +72,7 @@ function ControlView({ c }: { c: Control }) {
         <SelectContent>{c.options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
       </Select>
     );
-  if (c.kind === "input") return <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={c.placeholder} className="h-8 w-56 rounded-lg border border-input bg-transparent px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />;
+  if (c.kind === "input") return <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={c.placeholder} className="h-8 w-full rounded-lg border sm:w-56 border-input bg-transparent px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />;
   if (c.kind === "text") return <kbd className="rounded-md border border-(--mz-surface-border) bg-muted px-2 py-0.5 font-sans text-xs text-muted-foreground">{c.value}</kbd>;
   return <button type="button" className={cn("h-7 rounded-lg border border-input px-2.5 text-[13px] font-medium hover:bg-(--mz-hover)", c.danger && "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/15")}>{c.label}</button>;
 }
@@ -84,9 +86,9 @@ function Profile() {
     <>
       <Card title="个人信息">
         <Line label="头像" hint="点击上传头像"><MemberFace initials={me.initials} size={40} /></Line>
-        <Line label="姓名"><input aria-label="姓名" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && dispatch({ type: "member", id: me.id, patch: { name: name.trim() } })} className="h-8 w-56 rounded-lg border border-input bg-transparent px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40" /></Line>
+        <Line label="姓名"><input aria-label="姓名" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && dispatch({ type: "member", id: me.id, patch: { name: name.trim() } })} className="h-8 w-full rounded-lg border sm:w-56 border-input bg-transparent px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40" /></Line>
         <Line label="关于你" hint="每次运行时都会提供给你的智能体">
-          <div className="w-56">
+          <div className="w-full sm:w-56">
             <textarea aria-label="关于你" value={about} maxLength={2000} onChange={(e) => setAbout(e.target.value)} placeholder="例如: 后端工程师 (Go + Postgres), 喜欢简短的 PR" className="h-16 w-full resize-none rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
             <p className="text-right text-[11px] text-muted-foreground tabular-nums">{about.length}/2000</p>
           </div>
@@ -103,20 +105,56 @@ function Profile() {
   );
 }
 
+function Segment<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string, React.ComponentType<{ className?: string }>])[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex items-center rounded-lg bg-muted p-0.5">
+      {options.map(([id, text, Icon]) => (
+        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-(--mz-surface-shadow)">
+          <Icon className="size-3.5" />{text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Appearance() {
   const { mode, setMode } = useTheme();
-  const opts = [["light", "浅色", Sun], ["dark", "深色", Moon], ["system", "跟随系统", Monitor]] as const;
+  const p = usePrefs();
+  const [theme, setTheme] = React.useState("默认");
   return (
-    <Card title="主题">
-      <div className="grid gap-3 p-4 sm:grid-cols-3" role="radiogroup" aria-label="主题">
-        {opts.map(([id, label, Icon]) => (
-          <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)} className="rounded-xl border border-(--mz-surface-border) p-2 text-left transition-colors aria-checked:border-(--mz-brand) aria-checked:ring-2 aria-checked:ring-(--mz-brand)/25">
-            <span className={cn("block h-20 rounded-lg border border-(--mz-surface-border)", id === "light" && "bg-[oklch(0.988_0_0)]", id === "dark" && "bg-[oklch(0.175_0.005_285.8)]", id === "system" && "bg-[linear-gradient(90deg,oklch(0.988_0_0)_50%,oklch(0.175_0.005_285.8)_50%)]")} />
-            <span className="mt-2 flex items-center gap-1.5 text-[13px] font-medium"><Icon className="size-3.5" />{label}</span>
-          </button>
-        ))}
-      </div>
-    </Card>
+    <>
+      <Card title="颜色">
+        <Line label="模式"><Segment label="模式" value={mode} onChange={setMode} options={[["light", "浅色", Sun], ["dark", "深色", Moon], ["system", "跟随系统", Monitor]] as const} /></Line>
+        <Line label="主题" hint="全局的颜色, 边框, 阴影和圆角">
+          <Select value={theme} onValueChange={setTheme}>
+            <SelectTrigger size="sm" className="w-36 text-[13px]" aria-label="主题"><SelectValue /></SelectTrigger>
+            <SelectContent>{["默认", "高对比"].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+          </Select>
+        </Line>
+      </Card>
+      <Card title="界面文字">
+        <Line label="西文字体">
+          <Select value={p.latin} onValueChange={(v) => setPrefs({ latin: v as Prefs["latin"] })}>
+            <SelectTrigger size="sm" className="w-36 text-[13px]" aria-label="西文字体"><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.entries(LATIN).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+          </Select>
+        </Line>
+        <Line label="中文字体" hint="汉字字形, 日文, 韩文跟着这里走">
+          <Select value={p.cjk} onValueChange={(v) => setPrefs({ cjk: v as Prefs["cjk"] })}>
+            <SelectTrigger size="sm" className="w-36 text-[13px]" aria-label="中文字体"><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.entries(CJK).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+          </Select>
+        </Line>
+        <Line label="字号" hint="以 14px 为基准放大或缩小整个界面">
+          <div className="flex w-56 items-center gap-2 text-xs text-muted-foreground">
+            <span>A</span>
+            <Slider aria-label="字号" min={12} max={16} step={1} value={[p.size]} onValueChange={([v]) => setPrefs({ size: v })} className="flex-1" />
+            <span className="text-sm">A</span>
+            <span className="w-14 text-right tabular-nums">{p.size} px{p.size === DEFAULT_PREFS.size ? " · 默认" : ""}</span>
+          </div>
+        </Line>
+      </Card>
+    </>
   );
 }
 
@@ -163,9 +201,9 @@ export function SettingsScreen({ tab }: { tab: string }) {
   const Special = SPECIAL[t.id];
   return (
     <>
-      <PageHeader>
+      <PageHeader actions={t.id === "appearance" && <button type="button" onClick={() => setPrefs(DEFAULT_PREFS)} className="h-7 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground">恢复默认</button>}>
         <span className="inline-flex items-center gap-2 px-2 text-sm font-medium"><t.icon className="size-4" />{t.label}</span>
-        {t.group === "个人" && <span className="ml-1 hidden rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">账号 · 所有设备同步</span>}
+        {t.group === "个人" && <span className="ml-1 hidden rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">{t.id === "appearance" ? "仅本设备" : "账号 · 所有设备同步"}</span>}
       </PageHeader>
       <div className="mz-scroll flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[680px] px-6 py-8">
