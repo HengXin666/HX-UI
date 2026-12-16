@@ -31,6 +31,10 @@ export type AgentEvent =
   | { type: "tool-result"; messageId: string; callId: string; result?: unknown; error?: string; exitCode?: number | null; status?: ToolStatus; tokens?: number; at?: number }
   /** 子 Agent 的事件: 嵌进父调用的 children; 嵌的是 agent-* 事件时进 Agent 树, spawn 自动记上这次调用 */
   | { type: "tool-child"; messageId: string; callId: string; event: AgentEvent }
+  /** 程序调用里的一次子调用 (PTC 的 ptc-dispatch): 按 subCallId 新建或合并; 状态, 参数, 输出, 结果随后续事件更新 */
+  | { type: "tool-sub-call"; messageId: string; callId: string; subCallId: string; name?: string; args?: Record<string, unknown>; status?: ToolStatus; output?: string; result?: unknown; error?: string; exitCode?: number | null; at?: number }
+  /** 注入进上下文的一段内容, 画成一行 "上下文注入 · <label>" */
+  | { type: "context-injection"; messageId: string; partId: string; label: string; text?: string; agentId?: string }
   | { type: "notice"; messageId: string; partId: string; kind: NoticeKind; text: string; detail?: string; agentId?: string }
   /** 上下文构成 (合并进 message.context): 系统提示 / 工具定义 / 注入的大小, 窗口与压缩线; 见 model/context.ts */
   | { type: "context"; messageId: string; context: AgentContextInfo; at?: number }
@@ -92,11 +96,44 @@ function updateCall(parts: AgentPart[], callId: string, fn: (c: ToolCallData) =>
   return updatePart(parts, callId, (p) => (p && p.type === "tool" ? { ...p, call: fn(p.call) } : p));
 }
 
+/** 合并一次子调用事件: 没见过的 subCallId 追加在末尾 (派发顺序), 见过的只换给出的字段 */
+function upsertSubCall(list: readonly ToolCallData[], e: Extract<AgentEvent, { type: "tool-sub-call" }>): ToolCallData[] {
+  const at = now(e.at);
+  const i = list.findIndex((c) => c.id === e.subCallId);
+  const prev: ToolCallData = i < 0 ? { id: e.subCallId, name: e.name ?? "tool", status: "running", startedAt: at } : list[i];
+  const status = e.status ?? (e.error ? "error" : e.result !== undefined ? "success" : prev.status);
+  const next: ToolCallData = {
+    ...prev,
+    name: e.name ?? prev.name,
+    status,
+    ...(e.args ? { args: e.args, argsText: JSON.stringify(e.args) } : null),
+    ...(e.output !== undefined ? { output: (prev.output ?? "") + e.output } : null),
+    ...(e.result !== undefined ? { result: e.result } : null),
+    ...(e.error !== undefined ? { error: e.error } : null),
+    ...(e.exitCode !== undefined ? { exitCode: e.exitCode } : null),
+    ...(TOOL_DONE.has(status) && !TOOL_DONE.has(prev.status) ? { endedAt: at } : null),
+  };
+  if (i < 0) return [...list, next];
+  const out = list.slice();
+  out[i] = next;
+  return out;
+}
+
+/** 收尾一次调用: 还在跑的记为成功或中断, 子调用一起收 */
+function settleCall(c: ToolCallData, status: MessageStatus, at: number): ToolCallData {
+  const subCalls = c.subCalls?.some((s) => !TOOL_DONE.has(s.status)) ? c.subCalls.map((s) => settleCall(s, status, at)) : c.subCalls;
+  if (TOOL_DONE.has(c.status)) return subCalls === c.subCalls ? c : { ...c, subCalls };
+  return { ...c, subCalls, status: status === "done" ? "success" : "interrupted", endedAt: c.endedAt ?? at };
+}
+
 /** 消息结束时把还没收尾的 part 收尾: 流式标记去掉, 还在跑的工具记为中断 */
 function settleParts(parts: AgentPart[], status: MessageStatus, at: number): AgentPart[] {
   return parts.map((p) => {
     if ((p.type === "text" || p.type === "reasoning") && p.streaming) return p.type === "reasoning" ? { ...p, streaming: false, endedAt: p.endedAt ?? at } : { ...p, streaming: false };
-    if (p.type === "tool" && !TOOL_DONE.has(p.call.status)) return { ...p, call: { ...p.call, status: status === "done" ? "success" : "interrupted", endedAt: p.call.endedAt ?? at } };
+    if (p.type === "tool") {
+      const call = settleCall(p.call, status, at);
+      return call === p.call ? p : { ...p, call };
+    }
     return p;
   });
 }
@@ -152,6 +189,10 @@ function applyToParts(parts: AgentPart[], e: AgentEvent): AgentPart[] {
     case "tool-child":
       if (isAgentTreeEvent(e.event)) return parts;
       return updateCall(parts, e.callId, (c) => ({ ...c, children: applyToParts(c.children ?? [], e.event) }));
+    case "tool-sub-call":
+      return updateCall(parts, e.callId, (c) => ({ ...c, subCalls: upsertSubCall(c.subCalls ?? [], e) }));
+    case "context-injection":
+      return updatePart(parts, e.partId, () => ({ type: "context", id: e.partId, label: e.label, text: e.text, agentId: e.agentId }));
     case "notice":
       return updatePart(parts, e.partId, () => ({ type: "notice", id: e.partId, kind: e.kind, text: e.text, detail: e.detail, agentId: e.agentId }));
     default:

@@ -13,6 +13,7 @@ import { ContextBar } from "./context-view";
 import { ComposerSheet } from "./composer";
 import { CONTEXT_CATEGORIES, CONTEXT_LABEL, contextBreakdown } from "./model/context";
 import { cn } from "@/lib/utils";
+import { DshIcon } from "./parts/dsh-icons";
 import { isSubAgent, type AgentTree } from "./model/agents";
 import type { AgentMessage } from "./model/types";
 import { agentTokenRates, cacheHitRate, contextRatio, formatCost, formatPercent, formatRate, messageTiming, sessionUsage, usageLabels, type SessionUsage } from "./model/usage";
@@ -24,7 +25,7 @@ const WARN_AT = 0.7;
 const DANGER_AT = 0.9;
 const RING = 14;
 
-const exact = (n: number) => n.toLocaleString("zh-CN");
+export const exact = (n: number) => n.toLocaleString("zh-CN");
 
 export interface UseSessionUsageOptions {
   /** 给了就按树区分主线程 / 子 Agent (上下文只看主线程) */
@@ -248,7 +249,8 @@ export function SessionMeter({ messages, agents, contextWindow, compact = false,
 }
 
 /** 一轮的用量胶囊 (助手消息操作条上): "12K tokens", 点开看这一轮的明细 */
-export function TurnUsage({ message, className }: { message: AgentMessage; className?: string }) {
+/** variant "dsh": the DSH action-row pill "用量 56.5K tok" */
+export function TurnUsage({ message, className, variant = "pill" }: { message: AgentMessage; className?: string; variant?: "pill" | "dsh" }) {
   const u = message.usage;
   const t = messageTiming(message);
   if (!u) return null;
@@ -270,11 +272,18 @@ export function TurnUsage({ message, className }: { message: AgentMessage; class
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" data-slot="turn-usage" aria-label="这一轮的用量" className={cn(PILL, "h-7 px-1.5", className)}>
-          <Database />
-          {formatTokens(total)} tokens
-          {t.tokensPerSecond != null && <span>· {formatRate(t.tokensPerSecond)} tok/s</span>}
-        </button>
+        {variant === "dsh" ? (
+          <button type="button" data-slot="turn-usage" aria-label="这一轮的用量" className={cn("hx-usage-pill", className)}>
+            <DshIcon glyph="database-outline" size={15} />
+            <span className="truncate">用量 {formatTokens(total)} tok</span>
+          </button>
+        ) : (
+          <button type="button" data-slot="turn-usage" aria-label="这一轮的用量" className={cn(PILL, "h-7 px-1.5", className)}>
+            <Database />
+            {formatTokens(total)} tokens
+            {t.tokensPerSecond != null && <span>· {formatRate(t.tokensPerSecond)} tok/s</span>}
+          </button>
+        )}
       </PopoverTrigger>
       <PopoverContent side="top" align="start" aria-label="这一轮的用量" className="w-64 p-3">
         <div className="mb-2 flex items-center justify-between gap-2 text-[13px] font-medium">
@@ -376,14 +385,14 @@ export function ContextLeft({ messages, agents, agentId, contextWindow, onOpenCo
 }
 
 /** 本轮用时 (毫秒); 本轮还没开始为 undefined */
-const turnMsOf = (u: SessionUsage) => (u.turn.startedAt != null ? (u.turn.endedAt ?? Date.now()) - u.turn.startedAt : undefined);
-const pct = (r: number | null | undefined, digits = 0) => (r != null ? `${formatPercent(r, digits)}%` : "—");
+export const turnMsOf = (u: SessionUsage) => (u.turn.startedAt != null ? (u.turn.endedAt ?? Date.now()) - u.turn.startedAt : undefined);
+export const pct = (r: number | null | undefined, digits = 0) => (r != null ? `${formatPercent(r, digits)}%` : "—");
 
 /**
  * 用量明细 (上下文余量 / 底栏指标点开都是它): 上下文构成与 已用 / 窗口 / 剩余; 速率与路数; token 与缓存命中 ("累计" 与 "本次请求" 分开);
  * 本轮用时与费用.
  */
-function UsageDetails({ u, messages, agents, agentId, contextWindow }: { u: SessionUsage; messages: readonly AgentMessage[]; agents?: AgentTree; agentId?: string; contextWindow?: number }) {
+export function UsageDetails({ u, messages, agents, agentId, contextWindow }: { u: SessionUsage; messages: readonly AgentMessage[]; agents?: AgentTree; agentId?: string; contextWindow?: number }) {
   const labels = usageLabels(u);
   const ctx = labels.context;
   const turnMs = turnMsOf(u);
@@ -423,132 +432,11 @@ function UsageDetails({ u, messages, agents, agentId, contextWindow }: { u: Sess
   );
 }
 
-export interface ComposerMetersProps {
-  messages: readonly AgentMessage[];
-  agents?: AgentTree;
-  /** 只看这个 Agent (切到子 Agent 的会话时) */
-  agentId?: string;
-  contextWindow?: number;
-  /** 手机: 只留 tok/s 与缓存命中率, 路数 / token / 用时 / 费用进弹层 */
-  compact?: boolean;
-  /** 显示本轮用时 (默认 true). 生成中输入框上方的状态条已经在走秒时可以关掉, 避免同一个数出现两次 */
-  turnTime?: boolean;
-  /** 手机: 点开是底部弹层 */
-  sheet?: boolean;
-  /** 给了就在明细里出 "查看上下文构成" */
-  onOpenContext?: () => void;
-  className?: string;
-}
-
 /** 数字占位: 等宽数字 + 最小宽度 + 右对齐, 跳动时整行不跟着变宽 */
-function Num({ w, children, strong }: { w: number; children: React.ReactNode; strong?: boolean }) {
+export function Num({ w, children, strong }: { w: number; children: React.ReactNode; strong?: boolean }) {
   return (
     <span className={cn("inline-block text-right tabular", strong && "text-foreground")} style={{ minWidth: `${w}ch` }}>
       {children}
     </span>
-  );
-}
-
-/**
- * 输入框下方那一行里的实时指标 (DSH 的 StatsPills 放进 Codex 的底栏): "82 tok/s · 3 路 · 167K tokens · 命中 95% · 本轮 19 秒 · $0.42".
- * tok/s 按当前 Agent (给 agentId 时只算它), 生成中每 250ms 跳; 命中率是累计值 (不随单次请求跳), 悬停 / 明细里同时给本次请求的.
- * 整行是一个按钮, 点开是用量明细 (宽屏弹层 / 手机底部弹层). 没有任何用量时不画.
- */
-export function ComposerMeters({ messages, agents, agentId, contextWindow, compact = false, turnTime = true, sheet, onOpenContext, className }: ComposerMetersProps) {
-  const u = useSessionUsage(messages, { agents, contextWindow, agentId });
-  const [open, setOpen] = React.useState(false);
-  const labels = usageLabels(u);
-  const total = labels.totalTokens;
-  if (!total && !u.live) return null;
-  const speed = u.live ? u.tokensPerSecond : (u.avgTokensPerSecond ?? 0);
-  const turnMs = turnMsOf(u);
-  const streams = u.live && u.streams > 1 && agentId === undefined ? u.streams : 0;
-  const req = u.lastRequest;
-  const sep = <span aria-hidden className="px-1 opacity-50">·</span>;
-  const title = [
-    `${u.live ? "此刻" : "平均"} ${formatRate(speed)} tok/s${streams ? ` · ${streams} 路并行` : ""}`,
-    `累计 ${exact(total)} tokens (整段会话, 只增不减)`,
-    `缓存命中 累计 ${pct(u.cacheHitRate, 1)}${req ? ` · 本次请求 ${pct(req.cacheHitRate, 1)}` : ""}`,
-    ...(turnMs != null ? [`本轮 ${formatDuration(turnMs)}`] : []),
-    ...(u.cost != null ? [`费用 ${formatCost(u.cost)}`] : []),
-  ].join("\n");
-  const body = (
-    <>
-      <Gauge aria-hidden className={cn("size-3.5 shrink-0", u.live && speed > 0 && "text-brand")} />
-      <span data-meter-part="rate" className="whitespace-nowrap">
-        {!u.live && !compact && <span>均速 </span>}
-        <Num w={3} strong={u.live}>
-          {formatRate(speed)}
-        </Num>{" "}
-        tok/s
-      </span>
-      {!compact && streams > 0 && (
-        <span data-meter-part="streams" className="whitespace-nowrap">
-          {sep}
-          {streams} 路
-        </span>
-      )}
-      {total > 0 && (
-        <span data-meter-part="tokens" className="whitespace-nowrap">
-          {sep}累计 <Num w={4}>{formatTokens(total)}</Num>
-        </span>
-      )}
-      {u.cacheHitRate != null && (
-        <span data-meter-part="hit" className="whitespace-nowrap">
-          {sep}命中 <Num w={2}>{formatPercent(u.cacheHitRate)}</Num>%
-        </span>
-      )}
-      {!compact && turnTime && turnMs != null && (
-        <span data-meter-part="turn" className="whitespace-nowrap">
-          {sep}本轮 <Num w={4}>{formatDuration(turnMs)}</Num>
-        </span>
-      )}
-      {!compact && u.cost != null && (
-        <span data-meter-part="cost" className="whitespace-nowrap">
-          {sep}
-          <Num w={5}>{formatCost(u.cost)}</Num>
-        </span>
-      )}
-    </>
-  );
-  const cls = cn(
-    "inline-flex h-7 min-w-0 shrink items-center gap-1 overflow-hidden rounded-full px-2 text-xs text-muted-foreground tabular transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-accent",
-    className,
-  );
-  const aria = `用量: ${title.replace(/\n/g, ", ")}`;
-  const contextButton = (close: () => void, big?: boolean) =>
-    onOpenContext && (
-      <button type="button" onClick={() => (close(), onOpenContext())} className={cn("flex w-full items-center justify-center gap-1.5 rounded-md border transition-colors duration-150 hover:bg-accent", big ? "mt-1 h-11 rounded-xl text-sm" : "mt-3 h-8 text-xs")}>
-        查看上下文构成
-        <ArrowRight className="size-3.5" />
-      </button>
-    );
-  if (sheet) {
-    return (
-      <>
-        <button type="button" data-slot="composer-meters" data-live={u.live || undefined} aria-label={aria} aria-haspopup="dialog" onClick={() => setOpen(true)} className={cls}>
-          {body}
-        </button>
-        <ComposerSheet open={open} onOpenChange={setOpen} title="用量">
-          <div className="px-4 pb-2">
-            <UsageDetails u={u} messages={messages} agents={agents} agentId={agentId} contextWindow={contextWindow} />
-            {contextButton(() => setOpen(false), true)}
-          </div>
-        </ComposerSheet>
-      </>
-    );
-  }
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button type="button" data-slot="composer-meters" data-live={u.live || undefined} aria-label={aria} title={title} className={cls}>
-          {body}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent side="top" align="center" aria-label="用量" className="w-72 p-3">
-        <UsageDetails u={u} messages={messages} agents={agents} agentId={agentId} contextWindow={contextWindow} />
-        {contextButton(() => setOpen(false))}
-      </PopoverContent>
-    </Popover>
   );
 }

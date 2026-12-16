@@ -48,6 +48,7 @@ export function Answer({ text, generating }: { text: string; generating: boolean
     { name: "children", type: "string", description: "Markdown 文本，流式时每次传累积后的全文。" },
     { name: "streaming", type: "boolean", default: "false", description: "还在生成：末尾光标、未闭合语法补全、新文字淡入。结束后原地停下，不重挂。" },
     { name: "animated", type: "boolean", default: "跟随 streaming", description: "新到的文字淡入（只动 opacity）。" },
+    { name: "caret", type: "boolean", default: "true", description: "流式时最后一段末尾的光标；DSH 皮肤的回复关掉它。" },
     { name: "fences", type: "Record<string, FenceRenderer>", description: "按语言注册的围栏渲染器，拿到 { code, lang, meta, incomplete, theme }；incomplete 表示围栏还没闭合。内置 svg，mermaid / 公式从可选入口引。" },
     { name: "plugins", type: "{ math?, cjk? }", description: "Streamdown 插件：$$ 公式（@hx/ui/agent/math 的 math）、中日韩标点。" },
     { name: "codeTheme", type: '"dark" | "auto"', default: '"dark"', description: "代码配色：dark 不论亮暗都是 One Dark Pro 面板；auto 亮色 One Light。" },

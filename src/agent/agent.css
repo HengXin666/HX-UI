@@ -3,6 +3,8 @@
  * 只动 transform / opacity / background-position; 减弱动效由 theme.css 统一停掉.
  */
 @import "./flow.css";
+@import "./turn.css";
+@import "./voice.css";
 
 /* 代码面板: 默认 One Dark Pro (博客同款), 亮暗都是深色面板 */
 :root {
@@ -35,6 +37,7 @@
   --hx-agent-deep-diving: color-mix(in srgb, #4176e6 70%, #172554);
   --hx-agent-deep-diving-shimmer: color-mix(in srgb, #4176e6 30%, #172554);
   --hx-agent-link: #4176e6;
+  --hx-agent-file-code: #4176e6;
   --hx-agent-bubble: #edf3fe;
   --hx-agent-bubble-highlight: #d3e2ff;
   --hx-agent-output: #f5f6f7;
@@ -47,7 +50,16 @@
   --hx-agent-turn-trigger-hover: #2631480f;
   --hx-agent-hover: #2631480f;
   --hx-agent-active: #2631481a;
+  --hx-agent-label-primary: #0f1115;
+  --hx-agent-canvas: #fff;
+  --hx-agent-layer: #fff;
+  --hx-agent-card: #fafafa;
+  --hx-agent-card-hover: #f5f5f5;
+  --hx-agent-card-tile: color-mix(in srgb, #fff 50%, transparent);
+  --hx-agent-hover-solid: #f1f3f5;
   --hx-agent-border-faint: #0000000a;
+  --hx-agent-border: #0000001a;
+  --hx-agent-border-l3: #0000001f;
   --hx-agent-border-strong: #00000029;
   --hx-agent-stroke: 0 0 0 .5px #00000029;
   --hx-agent-stroke-color: #00000029;
@@ -65,6 +77,8 @@
   --hx-agent-state-running: #4176e6;
   --hx-agent-state-done: #7c3aed;
   --hx-agent-state-idle: #d4d4d4;
+  --hx-agent-state-success: #22c55e;
+  --hx-agent-state-warn: #dd8629;
   --hx-agent-state-error: #ec1313;
   --hx-agent-syntax-comment: #868e96;
   --hx-agent-syntax-constant: #1c7ed6;
@@ -75,6 +89,7 @@
   --hx-agent-syntax-punctuation: #495057;
   --hx-agent-syntax-string: #2f9e44;
   --hx-agent-syntax-string-expression: #2b8a3e;
+  --hx-agent-font-code: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei";
   --hx-agent-radius-xs: 4px;
   --hx-agent-radius-sm: 8px;
   --hx-agent-radius-md: 12px;
@@ -130,7 +145,16 @@
   --hx-agent-turn-trigger-hover: #ffffff24;
   --hx-agent-hover: #ffffff14;
   --hx-agent-active: #ffffff24;
+  --hx-agent-label-primary: #f9fafb;
+  --hx-agent-canvas: #151517;
+  --hx-agent-layer: #232324;
+  --hx-agent-card: #212123;
+  --hx-agent-card-hover: #292929;
+  --hx-agent-card-tile: color-mix(in srgb, #fff 5%, transparent);
+  --hx-agent-hover-solid: #353638;
   --hx-agent-border-faint: #ffffff0f;
+  --hx-agent-border: #ffffff1f;
+  --hx-agent-border-l3: #ffffff29;
   --hx-agent-border-strong: #fff3;
   --hx-agent-stroke: 0 0 0 .5px #fff3;
   --hx-agent-stroke-color: #fff3;
@@ -148,6 +172,8 @@
   --hx-agent-state-running: #7aaaff;
   --hx-agent-state-done: #a78bfa;
   --hx-agent-state-idle: #545557;
+  --hx-agent-state-success: #22c55e;
+  --hx-agent-state-warn: #dd8629;
   --hx-agent-state-error: #f25a5a;
   --hx-agent-syntax-comment: #adb5bd;
   --hx-agent-syntax-constant: #4dabf7;
@@ -158,6 +184,7 @@
   --hx-agent-syntax-punctuation: #ced4da;
   --hx-agent-syntax-string: #69db7c;
   --hx-agent-syntax-string-expression: #8ce99a;
+  --hx-agent-font-code: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, "PingFang SC", "Microsoft YaHei";
   --hx-agent-radius-xs: 4px;
   --hx-agent-radius-sm: 8px;
   --hx-agent-radius-md: 12px;
@@ -248,10 +275,10 @@
 .hx-md [data-sd-animate] { animation: hx-token-in var(--sd-duration, 280ms) var(--sd-easing, ease-out) var(--sd-delay, 0ms) both; }
 
 /* 流式中, 最后一段文字末尾的光标 (代码块自己画) */
-.hx-md[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
-.hx-md[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol)))::after,
-.hx-md[data-streaming] > :is(ul, ol):last-child > li:last-child > p:last-child::after,
-.hx-md[data-streaming] > blockquote:last-child > p:last-child::after {
+.hx-md[data-caret] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+.hx-md[data-caret] > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol)))::after,
+.hx-md[data-caret] > :is(ul, ol):last-child > li:last-child > p:last-child::after,
+.hx-md[data-caret] > blockquote:last-child > p:last-child::after {
   content: "";
   display: inline-block;
   width: 0.5em;
@@ -438,89 +465,4 @@
   .hx-otree-card [data-area="tokens"] { display: none; }
   .hx-otree-card > [data-area="tail1"] { display: block; grid-area: tail; }
   .hx-otree-card > [data-area="rate"] { border-top: 0; padding-top: 0; }
-}
-
-/* 语音: VoiceWave 的点阵色序 (橙, 红, 粉, 紫, 蓝, 青, 薄荷), 取自 --spectrum-* 令牌, 可在任意祖先上覆盖 */
-:root {
-  --hx-voice-1: var(--spectrum-2);
-  --hx-voice-2: var(--spectrum-1);
-  --hx-voice-3: color-mix(in oklch, var(--spectrum-1) 55%, var(--spectrum-7));
-  --hx-voice-4: var(--spectrum-7);
-  --hx-voice-5: var(--spectrum-6);
-  --hx-voice-6: var(--spectrum-5);
-  --hx-voice-7: color-mix(in oklch, var(--spectrum-5) 50%, var(--spectrum-4));
-  --hx-voice-gap: 10px;
-}
-
-/* VoiceButton: 关时只有语音键; 开时麦克风从停止键底下滑出到左边, 图标交叉淡入 */
-.hx-voice-btns {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hx-voice-gap);
-}
-.hx-voice-mic {
-  transition: transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1), opacity 220ms ease-out, background-color 200ms;
-}
-.hx-voice-btns[data-state="off"] .hx-voice-mic {
-  transform: translateX(calc(100% + var(--hx-voice-gap))) scale(0.55);
-  opacity: 0;
-  pointer-events: none;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.6, 1), ease-in, ease;
-  transition-duration: 260ms, 180ms, 200ms;
-}
-.hx-voice-main { position: relative; z-index: 1; }
-/* split like a drop of liquid: the mic slides out of the voice button joined to it by a concave neck that thins and pinches off.
-   The neck spans the two centers; two round bites (radius --hx-voice-bite, tangent to both buttons) leave a waist --hx-voice-waist,
-   both in button radii, cut to the band between the tangent points; the buttons are masked out so the faces never double up */
-@property --hx-voice-waist { syntax: "<number>"; inherits: false; initial-value: 2; }
-@property --hx-voice-bite { syntax: "<number>"; inherits: false; initial-value: 4; }
-.hx-voice-mic { position: relative; isolation: isolate; container-type: size; }
-.hx-voice-mic::after {
-  --r: 50cqh;
-  --R: calc(var(--hx-voice-bite) * var(--r));
-  --dy: calc((var(--hx-voice-bite) + var(--hx-voice-waist) / 2) * var(--r));
-  --yt: calc(var(--dy) / (1 + var(--hx-voice-bite)));
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 50%;
-  width: 0;
-  background: inherit;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  mask:
-    radial-gradient(circle var(--R) at 50% calc(50% - var(--dy)), #0000 calc(var(--R) - 0.5px), #000 var(--R)),
-    radial-gradient(circle var(--R) at 50% calc(50% + var(--dy)), #0000 calc(var(--R) - 0.5px), #000 var(--R)),
-    radial-gradient(circle var(--r) at 0 50%, #0000 calc(var(--r) - 0.5px), #000 var(--r)),
-    radial-gradient(circle var(--r) at 100% 50%, #0000 calc(var(--r) - 0.5px), #000 var(--r)),
-    linear-gradient(#0000 calc(50% - var(--yt)), #000 0 calc(50% + var(--yt)), #0000 0);
-  mask-composite: intersect;
-}
-.hx-voice-btns[data-state="on"] .hx-voice-mic { animation: hx-voice-split 440ms both; }
-.hx-voice-btns[data-state="on"] .hx-voice-mic::after { animation: hx-voice-neck 440ms both; }
-.hx-voice-btns[data-state="on"] .hx-voice-mic > svg { animation: hx-voice-pop 440ms both; }
-@keyframes hx-voice-split {
-  0% { transform: translateX(calc(100% + var(--hx-voice-gap))); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-  55%, 100% { transform: none; }
-}
-@keyframes hx-voice-neck {
-  0% { opacity: 1; width: 0; --hx-voice-waist: 1.7; --hx-voice-bite: 3.9; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-  55% { opacity: 1; width: calc(100% + var(--hx-voice-gap)); --hx-voice-waist: 1.1; --hx-voice-bite: 0.82; animation-timing-function: linear; }
-  68% { --hx-voice-waist: 0.6; --hx-voice-bite: 0.38; }
-  79% { opacity: 1; --hx-voice-waist: 0.12; --hx-voice-bite: 0.24; }
-  80%, 100% { opacity: 0; width: calc(100% + var(--hx-voice-gap)); --hx-voice-waist: 0; --hx-voice-bite: 0.22; }
-}
-@keyframes hx-voice-pop {
-  0%, 35% { opacity: 0; transform: scale(0.6); }
-  100% { opacity: 1; transform: none; }
-}
-.hx-voice-main > .hx-voice-icon {
-  grid-area: 1 / 1;
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
-}
-.hx-voice-btns[data-state="off"] [data-icon="stop"],
-.hx-voice-btns[data-state="on"] [data-icon="voice"] { opacity: 0; transform: scale(0.5) rotate(-45deg); }
-@media (prefers-reduced-motion: reduce) {
-  .hx-voice-mic, .hx-voice-main > .hx-voice-icon { transition-duration: 0ms !important; }
-  .hx-voice-mic, .hx-voice-mic::after, .hx-voice-mic > svg { animation: none !important; }
 }

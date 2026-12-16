@@ -16,7 +16,7 @@ export function segmentParts(parts: readonly AgentPart[], isPinned: (p: AgentPar
     cur = null;
   };
   for (const p of parts) {
-    const foldable = (p.type === "tool" && !isPinned(p)) || p.type === "reasoning" || (p.type === "notice" && (p.kind === "retry" || p.kind === "compaction" || p.kind === "info"));
+    const foldable = (p.type === "tool" && !isPinned(p)) || p.type === "reasoning" || p.type === "context" || (p.type === "notice" && (p.kind === "retry" || p.kind === "compaction" || p.kind === "info"));
     if (foldable) (cur ??= []).push(p);
     else {
       flush();

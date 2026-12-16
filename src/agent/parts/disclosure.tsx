@@ -51,6 +51,10 @@ export interface DisclosureProps {
   title?: React.ReactNode;
   /** Target after the separator dot, truncated with an ellipsis */
   summary?: React.ReactNode;
+  /** A word of the title in caption ink right after it, a program call's "×3" */
+  count?: React.ReactNode;
+  /** Kept whole after the summary: a size, the diff totals */
+  summarySuffix?: React.ReactNode;
   /** Trailing slot at the far right: elapsed time, state */
   suffix?: React.ReactNode;
   /** Shimmer across title and summary */
@@ -69,10 +73,12 @@ export interface DisclosureProps {
   bodyClassName?: string;
   /** Body starts at the row's left edge instead of under the title */
   flush?: boolean;
+  /** Body sits right under the row with no padding of its own; tool rows, whose cards bring their own margins */
+  bare?: boolean;
   "data-slot"?: string;
 }
 
-export function Disclosure({ icon, title, summary, suffix, running = false, tone = "default", size = "row", open: openProp, defaultOpen = false, onOpenChange, expandable = true, children, className, bodyClassName, flush, ...rest }: DisclosureProps) {
+export function Disclosure({ icon, title, summary, count, summarySuffix, suffix, running = false, tone = "default", size = "row", open: openProp, defaultOpen = false, onOpenChange, expandable = true, children, className, bodyClassName, flush, bare, ...rest }: DisclosureProps) {
   const [inner, setInner] = React.useState(defaultOpen);
   const open = openProp ?? inner;
   const setOpen = (v: boolean) => {
@@ -94,14 +100,16 @@ export function Disclosure({ icon, title, summary, suffix, running = false, tone
   const text = (
     <>
       {hasTitle && <TextShimmer className={cn("hx-flow-title", tone !== "default" && `hx-flow-tone-${tone}`)}>{title}</TextShimmer>}
+      {filled(count) && <TextShimmer className="hx-flow-count">{count}</TextShimmer>}
       {hasTitle && hasSummary && <FlowSeparator />}
       {hasSummary && (
-        <span className="hx-flow-summary">
+        <span className="hx-flow-summary" data-fit={filled(summarySuffix) || undefined}>
           <span className="hx-flow-summary-text">
             <TextShimmer>{summary}</TextShimmer>
           </span>
         </span>
       )}
+      {filled(summarySuffix) && <TextShimmer className="hx-flow-summary-suffix">{summarySuffix}</TextShimmer>}
     </>
   );
   const head = (
@@ -112,7 +120,7 @@ export function Disclosure({ icon, title, summary, suffix, running = false, tone
     </>
   );
   return (
-    <div data-slot={rest["data-slot"] ?? "disclosure"} data-state={open ? "open" : "closed"} data-size={size} className={cn("hx-flow", className)}>
+    <div data-slot={rest["data-slot"] ?? "disclosure"} data-state={open ? "open" : "closed"} data-size={size} data-bare={bare || undefined} className={cn("hx-flow", className)}>
       {can ? (
         <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="hx-flow-row group/row">
           {head}
@@ -121,7 +129,7 @@ export function Disclosure({ icon, title, summary, suffix, running = false, tone
         <div className="hx-flow-row group/row">{head}</div>
       )}
       {can && present && (
-        <div id={id} data-flush={flush || undefined} data-closing={!open || undefined} className={cn("hx-flow-body", bodyClassName)}>
+        <div id={id} data-flush={flush || bare || undefined} data-closing={!open || undefined} className={cn("hx-flow-body", bodyClassName)}>
           {children}
         </div>
       )}

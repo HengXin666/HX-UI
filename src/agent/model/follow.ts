@@ -49,9 +49,9 @@ export function shouldPin(following: boolean, m: ScrollMetrics): boolean {
 
 /** 一轮助手消息里各处标题 / 提示要不要画 (singleTitle: 只留外层轮次头) */
 export interface TurnChrome {
-  /** 轮次头 "已处理 1 分 05 秒 · 12 次调用" (结束且有过程时才有) */
+  /** 轮次头 "已完成，用时 1分5秒" (结束且有过程时才有) */
   header: boolean;
-  /** 活动分组结束后的标题写 "已处理 N 秒" (false 时改写成动作摘要) */
+  /** 只在生成中为 true (singleTitle 时); 过程分组标题一律是动词列表 */
   groupElapsed: boolean;
   /** 底部 "已停止" */
   stoppedNotice: boolean;
@@ -61,7 +61,7 @@ export interface TurnChrome {
 
 /**
  * singleTitle 关掉时与原来一样; 打开后:
- * 结束的轮里活动分组不再重复 "已处理 N 秒"; 有轮次头时 (它已写 "已停止") 底部不再出 "已停止";
+ * 有轮次头时 (它已写 "已停止") 底部不再出 "已停止";
  * 正文里已有错误提示 (带原文) 时底部不再出不带原因的 "这一轮出错了".
  */
 export function turnChrome(message: Pick<AgentMessage, "status" | "parts" | "error">, singleTitle = false): TurnChrome {

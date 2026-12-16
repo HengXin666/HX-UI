@@ -51,7 +51,15 @@ export { FLOW_MOTION } from "./parts/flow-motion";
 // 会话: 消息列表 (含对话内的编排块), 输入框, 实时上下文 / 用量条, 轨迹视图, 子 Agent 只读轨迹
 export { Conversation, useStickToBottom, type ConversationProps, type StickToBottom, type StickToBottomOptions } from "./conversation";
 export { STICK_THRESHOLD, normalizeBand, endGap, atEnd, followAfterScroll, shouldPin, turnChrome, type ScrollMetrics, type TurnChrome } from "./model/follow";
-export { MessageList, UserMessage, AssistantMessage, type MessageListProps, type AssistantMessageProps, type UserMessageProps } from "./message";
+export { MessageList, UserMessage, AssistantMessage, ActionButton, type MessageListProps, type AssistantMessageProps, type UserMessageProps, type MessageFeedback } from "./message";
+export { TurnHeader, ProcessGroup, ContextRow, RunningStatus, type TurnHeaderProps, type ProcessGroupProps } from "./turn";
+export { ChangedFiles, type ChangedFilesProps } from "./changed-files";
+export { ProgramCall, type ProgramCallProps } from "./tool/program-call";
+export { IoCard, TerminalCard, TodoDiffBody, InspectButton, PathTarget } from "./tool/dsh-bodies";
+export { messageClock, runDuration } from "./model/clock";
+export { todoDiff, type TodoDiff } from "./model/todo-diff";
+export { DshIcon, type DshGlyph, type DshIconProps } from "./parts/dsh-icons";
+export { summarizeProcess, processTitle, liveProcessTitle, processActivity, sharedSubCallActivity, changedFiles, isProgramCall, type ProcessActivity, type ProcessSummary, type SubCallActivity, type ChangedFile } from "./model/process";
 export { PromptInput, type PromptInputProps, type PromptSuggestion, type PromptVoice } from "./prompt-input";
 export { VoiceWave, VoiceButton, useMicLevel, useAudioLevel, type VoiceWaveProps, type VoiceButtonProps, type VoiceState, type MicLevel } from "./voice";
 export { AgentModelPicker, type AgentModelPickerProps } from "./model-picker";
@@ -61,7 +69,8 @@ export { AGENT_CLIENTS, agentClientOf, type AgentClient, type AgentClientId, typ
 export { AgentContextView, ContextBar, type AgentContextViewProps, type ContextBarProps } from "./context-view";
 export { PlanTree, PlanCard, PlanPanel, PlanProgressBar, TodoCallCard, useSessionPlan, type PlanTreeProps, type PlanCardProps, type PlanPanelProps, type PlanPlacement } from "./plan";
 export { WorkingIndicator, ContextMeter, UsageSummary, TurnDuration } from "./status";
-export { SessionMeter, TurnUsage, MeterRing, ContextLeft, ComposerMeters, useSessionUsage, type SessionMeterProps, type ContextLeftProps, type ComposerMetersProps, type UseSessionUsageOptions } from "./meter";
+export { SessionMeter, TurnUsage, MeterRing, ContextLeft, useSessionUsage, type SessionMeterProps, type ContextLeftProps, type UseSessionUsageOptions } from "./meter";
+export { ComposerMeters, type ComposerMetersProps } from "./composer-meters";
 export { EffortTrack, EffortBadge, EffortGlyph, type EffortTrackProps, type EffortBadgeProps } from "./effort-track";
 export {
   ComposerModelMenu,

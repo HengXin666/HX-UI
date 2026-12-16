@@ -27,6 +27,8 @@ export interface ToolView {
   title?: (call: ToolCallData) => React.ReactNode;
   /** 参数摘要: 命令, 路径, 查询 */
   summary?: (call: ToolCallData) => React.ReactNode;
+  /** 紧跟摘要, 不随摘要截断: 写入大小 "1KB", 增删数 */
+  summarySuffix?: (call: ToolCallData) => React.ReactNode;
   /** 行尾: 增删数, 命中数, 退出码 */
   suffix?: (call: ToolCallData) => React.ReactNode;
   Body?: React.ComponentType<ToolViewProps>;

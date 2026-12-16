@@ -140,7 +140,6 @@ const checkTwEntry = (name: string) => {
   const text = noComments(css(name));
   if (!sourcesOf(text).length) fail(`${name} 没有 @source`);
   if (/@import\s+["']tailwindcss["']/.test(text)) fail(`${name} 不应自己引 tailwindcss (由使用方引)`);
-  for (const m of text.matchAll(/@import\s+["'](\.[^"']+)["']/g)) if (!has.has(join(dirname(name), strip(m[1])).replace(/\\/g, "/"))) fail(`${name} 引了不存在的 ${m[1]}`);
   return text;
 };
 const tw = checkTwEntry("dist/tailwind.css");
@@ -160,6 +159,9 @@ if (/\bagent\//.test(tw)) fail("tailwind.css 不应引 Agent 样式或扫描 age
 const agentTw = checkTwEntry("dist/agent.css");
 if (!sourcesOf(agentTw).every((s) => s.startsWith("./agent/"))) fail("agent.css 的 @source 只应指向 ./agent/");
 if (/\bagent\//.test(css("dist/index.js"))) fail("根入口 index.js 不应引 Agent 拓展包 (从 @hx/ui/agent 引)");
+// 包里每个 CSS 的相对 @import 都要在包里 (Tailwind 使用方按 @import 链解析)
+for (const f of files.filter((p) => p.endsWith(".css")))
+  for (const m of noComments(css(f)).matchAll(/@import\s+["'](\.[^"']+)["']/g)) if (!has.has(join(dirname(f), m[1]).replace(/\\/g, "/"))) fail(`${f} 引了不存在的 ${m[1]}`);
 
 // ---- 7. "use client"
 const DIRECTIVE = /^["']use client["'];?\s*$/;

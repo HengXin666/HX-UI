@@ -95,9 +95,12 @@ const copies: [string, string][] = [
   ["src/styles/effects.css", "dist/styles/effects.css"],
   ["src/styles/spectrum.css", "dist/styles/spectrum.css"],
   ["src/styles/quiet.css", "dist/styles/quiet.css"],
+  ["src/styles/workbench.css", "dist/styles/workbench.css"],
   ["src/blueprint/ui/blueprint.css", "dist/blueprint/ui/blueprint.css"],
   ["src/agent/agent.css", "dist/agent/agent.css"],
   ["src/agent/flow.css", "dist/agent/flow.css"],
+  ["src/agent/turn.css", "dist/agent/turn.css"],
+  ["src/agent/voice.css", "dist/agent/voice.css"],
   ["src/components/ui/spin.css", "dist/components/ui/spin.css"],
 ];
 for (const [from, to] of copies) {

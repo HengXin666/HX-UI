@@ -40,6 +40,8 @@ export interface ToolCallData {
   endedAt?: number;
   /** 子 Agent: 嵌套的一段时间线 */
   children?: AgentPart[];
+  /** 程序调用 (PTC run_code) 里派出的子调用, 按派发顺序; 有它时这次调用画成一行 "工具调用 ×N" 和下面的子调用树 */
+  subCalls?: ToolCallData[];
   /** 结果进上下文的 token 数 (后端报, tool-result 的 tokens); 不给时上下文检视器按文字估算 */
   resultTokens?: number;
   /** 子 Agent 的时间线嵌在这次调用里 (tool-child) 时, 它的流式计量记在这里, 速率按它归给派出的那个 Agent */
@@ -59,7 +61,9 @@ export type AgentPart =
   | { type: "reasoning"; id: string; text: string; streaming?: boolean; startedAt?: number; endedAt?: number; agentId?: string }
   | { type: "tool"; id: string; call: ToolCallData; agentId?: string }
   | { type: "notice"; id: string; kind: NoticeKind; text: string; detail?: string; agentId?: string; compaction?: CompactionInfo }
-  | { type: "file"; id: string; name: string; mediaType?: string; url?: string; size?: number; agentId?: string };
+  | { type: "file"; id: string; name: string; mediaType?: string; url?: string; size?: number; agentId?: string }
+  /** 注入进这一轮上下文的一段内容 (运行时上下文, 技能目录, 时间 ...): 一行 "上下文注入 · runtime-context" */
+  | { type: "context"; id: string; label: string; text?: string; agentId?: string };
 
 /** 一次上下文压缩: 前后 token 数; 压缩前的对话在之后的请求里只剩摘要 */
 export interface CompactionInfo {
