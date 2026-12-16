@@ -34,7 +34,7 @@ const DICTATED = "帮我把今天会议的要点整理成三条待办";
 
 export interface ChatComposerProps {
   busy: boolean;
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string, files: File[]) => void;
   onStop: () => void;
   onVoice: () => void;
   placeholder?: string;
@@ -53,7 +53,6 @@ export function ChatComposer({ busy, onSubmit, onStop, onVoice, placeholder = "�
   const [value, setValue] = React.useState("");
   const [tool, setTool] = React.useState<Tool | null>(null);
   const [dictating, setDictating] = React.useState(false);
-  const fileInput = React.useRef<HTMLInputElement>(null);
 
   // dictation: the transcript lands a moment after the mic is turned off
   const toggleDictation = () => {
@@ -62,7 +61,7 @@ export function ChatComposer({ busy, onSubmit, onStop, onVoice, placeholder = "�
     setValue((v) => (v ? `${v} ${DICTATED}` : DICTATED));
   };
 
-  const add = (
+  const add = (pickFiles: () => void) => (
     <DropdownMenu>
       <Tip label="添加文件等">
         <DropdownMenuTrigger asChild>
@@ -72,7 +71,7 @@ export function ChatComposer({ busy, onSubmit, onStop, onVoice, placeholder = "�
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent size="lg" align="start" className="w-56">
-        <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
+        <DropdownMenuItem onSelect={pickFiles}>
           <Paperclip />
           添加照片和文件
         </DropdownMenuItem>
@@ -98,7 +97,6 @@ export function ChatComposer({ busy, onSubmit, onStop, onVoice, placeholder = "�
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       </DropdownMenuContent>
-      <input ref={fileInput} type="file" multiple hidden onChange={(e) => (e.target.value = "")} />
     </DropdownMenu>
   );
 
@@ -106,8 +104,8 @@ export function ChatComposer({ busy, onSubmit, onStop, onVoice, placeholder = "�
     <PromptInput
       value={value}
       onValueChange={setValue}
-      onSubmit={(text) => {
-        onSubmit(text);
+      onSubmit={(text, files) => {
+        onSubmit(text, files);
         setTool(null);
       }}
       busy={busy}

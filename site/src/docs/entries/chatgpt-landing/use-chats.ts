@@ -61,16 +61,19 @@ export function useChats() {
     }, THINK_MS);
   };
 
-  const send = (text: string, temporary: boolean) => {
+  const send = (text: string, temporary: boolean, files: File[] = []) => {
     let chat = activeId;
     if (!chat) {
       chat = nextId("c");
-      const title = text.length > 14 ? `${text.slice(0, 14)}…` : text;
+      const name = text || files[0]?.name || "新聊天";
+      const title = name.length > 14 ? `${name.slice(0, 14)}…` : name;
       if (!temporary) setChats((c) => [{ id: chat!, title, group: "今天" }, ...c]);
       setActiveId(chat);
     }
-    setThreads((t) => ({ ...t, [chat!]: [...(t[chat!] ?? []), textMessage("user", text)] }));
-    respond(chat, text);
+    const msg = textMessage("user", text);
+    if (files.length) msg.parts = [...files.map((f) => ({ type: "file" as const, id: nextId("f"), name: f.name, mediaType: f.type, size: f.size, url: URL.createObjectURL(f) })), ...msg.parts.filter((p) => p.type !== "text" || p.text)];
+    setThreads((t) => ({ ...t, [chat!]: [...(t[chat!] ?? []), msg] }));
+    respond(chat, text || files.map((f) => f.name).join(", "));
   };
 
   /** Regenerate: drop the assistant reply and stream a new one for the same prompt */

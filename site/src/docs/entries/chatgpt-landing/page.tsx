@@ -79,7 +79,7 @@ function Shell() {
   const title = s.chats.find((c) => c.id === s.activeId)?.title ?? "新聊天";
   const composer = (
     <div className="mx-auto w-full max-w-[calc(48rem+2rem)] px-4 max-sm:px-2">
-      <ChatComposer busy={s.busy} onSubmit={(t) => s.send(t, temporary)} onStop={s.stop} onVoice={() => open("voice")} />
+      <ChatComposer busy={s.busy} onSubmit={(t, files) => s.send(t, temporary, files)} onStop={s.stop} onVoice={() => open("voice")} />
     </div>
   );
   const dlg = (d: DialogKind) => ({ open: dialog === d, onOpenChange: (o: boolean) => setDialog(o ? d : null) });
