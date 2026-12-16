@@ -48,10 +48,10 @@ export function outputOf(call: ToolCallData): string | null {
 }
 
 /** Input / output card: a caption column ("输入", "输出") beside monospace text */
-export function IoCard({ input, output, error, capped = true }: { input?: string | null; output?: string | null; error?: boolean; capped?: boolean }) {
+export function IoCard({ input, output, error }: { input?: string | null; output?: string | null; error?: boolean }) {
   if (input == null && output == null) return null;
   return (
-    <div className="hx-io" data-capped={capped || undefined}>
+    <div className="hx-io">
       {input != null && (
         <div className="hx-io-section">
           <span className="hx-io-label">输入</span>
@@ -76,16 +76,6 @@ export function OutputBody({ call }: { call: ToolCallData }) {
   return (
     <div className="hx-tool-body">
       <IoCard output={outputOf(call)} error={call.status === "error"} />
-      <InspectButton call={call} />
-    </div>
-  );
-}
-
-/** A read's window of the file: the whole output, not capped */
-export function ReadOutputBody({ call }: { call: ToolCallData }) {
-  return (
-    <div className="hx-tool-body">
-      <IoCard output={outputOf(call)} error={call.status === "error"} capped={false} />
       <InspectButton call={call} />
     </div>
   );

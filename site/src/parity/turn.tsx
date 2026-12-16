@@ -45,7 +45,7 @@ const actions = { onOpenFile: noop, onInspect: noop };
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <div data-parity-subject style={{ position: "absolute", left, top: 92, width }}>
+    <div data-parity-subject style={{ position: "absolute", left, top: 92, width, paddingBottom: 320 }}>
       <AgentProvider cwd={DEMO_CWD} actions={actions}>
         <MessageList messages={DEMO_MESSAGES} onFeedback={noop} onShare={noop} />
       </AgentProvider>

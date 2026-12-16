@@ -6,7 +6,7 @@ import { DshIcon } from "../../parts/dsh-icons";
 import { countDiff } from "@/lib/code/diff";
 import { COMMAND_KEYS, DESC_KEYS, firstLine, QUERY_KEYS, str, URL_KEYS } from "../args";
 import type { ToolView, ToolViews } from "../context";
-import { contentSize, OutputBody, PathTarget, pathOf, ReadOutputBody, TerminalCard, TodoDiffBody, TodoDiffSummary } from "../dsh-bodies";
+import { contentSize, OutputBody, PathTarget, pathOf, TerminalCard, TodoDiffBody, TodoDiffSummary } from "../dsh-bodies";
 import { ExternalLink, GenericBody, ImageBody } from "./basic";
 import { editFiles, answersOf, questionsOf, todosOf } from "./data";
 import { QuestionCard, SubagentBody } from "./interactive";
@@ -29,7 +29,7 @@ export const readView: ToolView = {
     const p = pathOf(c);
     return p ? <PathTarget path={p} /> : null;
   },
-  Body: ReadOutputBody,
+  Body: OutputBody,
 };
 
 const fileSize = (c: Parameters<NonNullable<ToolView["summary"]>>[0]) => (c.status === "error" || c.status === "interrupted" ? null : contentSize(c));

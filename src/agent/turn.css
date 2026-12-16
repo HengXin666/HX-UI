@@ -96,8 +96,7 @@
   font-size: 11px;
   line-height: 16px;
 }
-.hx-io-section { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 12px 16px; overflow-y: auto; }
-.hx-io[data-capped] .hx-io-section { max-height: 150px; }
+.hx-io-section { box-sizing: content-box; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 12px 16px; max-height: 150px; overflow-y: auto; }
 .hx-io-label { position: sticky; top: 0; align-self: start; color: var(--hx-agent-label-caption); }
 .hx-io-divider { grid-column: 1 / -1; height: 0.5px; background: var(--hx-agent-border); }
 .hx-io-text { min-width: 0; white-space: pre-wrap; word-break: break-word; color: var(--hx-agent-label-secondary); }
@@ -258,6 +257,9 @@
 .hx-reasoning-body > .hx-md { color: inherit; font-size: inherit; }
 .hx-reasoning-body :where(p, li) { margin-block: 0; font-size: inherit; line-height: inherit; }
 
+/* DSH text uses the font's default figures (the site body turns on cv11 / ss01) */
+[data-slot="message-list"] { font-feature-settings: normal; }
+
 /* Rows of one message: 4px apart, 12px after a reply */
 .hx-parts { display: flex; flex-direction: column; min-width: 0; }
 .hx-parts > * + * { margin-top: 4px; }
@@ -312,11 +314,50 @@
 .hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] table) { width: 100%; border-collapse: collapse; font-size: var(--hx-agent-text-secondary); line-height: 22px; }
 .hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] thead) { background: none; }
 .hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] tr) { border: 0; }
-.hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] th) { min-width: 100px; padding: 10px 16px; border-bottom: 0.5px solid var(--hx-agent-border-l3); font-weight: 500; text-align: start; white-space: normal; }
-.hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] td) { min-width: 100px; padding: 10px 16px; border-bottom: 0.5px solid var(--hx-agent-border); font-variant-numeric: normal; }
+.hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] th) { box-sizing: content-box; max-width: min(30vw, 320px); min-width: 100px; padding: 10px 16px; border-bottom: 0.5px solid var(--hx-agent-border-l3); font-weight: 500; text-align: start; white-space: normal; }
+.hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] td) { box-sizing: content-box; max-width: min(30vw, 320px); min-width: 100px; padding: 10px 16px; border-bottom: 0.5px solid var(--hx-agent-border); font-variant-numeric: normal; }
 .hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] :is(th, td):first-child) { padding-left: 0; }
 .hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="md-table"] td:last-child) { padding-right: 0; }
-.hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="code-block"]) { margin: 16px 0 11px; border: 0; border-radius: var(--hx-agent-radius-lg); background: var(--hx-agent-code-block); font-size: var(--hx-agent-code-block-text); }
-.hx-turn [data-turn-gap="reply"] > .hx-md :where([data-slot="code-block"] pre) { padding: 6px 22px 20px; font-family: var(--hx-agent-font-code); font-size: var(--hx-agent-code-block-text); line-height: var(--hx-agent-code-block-leading); }
 .hx-turn [data-turn-gap="reply"] > .hx-md > :first-child { margin-top: 0; }
 .hx-turn [data-turn-gap="reply"] > .hx-md > :last-child { margin-bottom: 0; }
+
+/* Code card of the reply (DSH CodeBlock + CodeToolbar): language at the top left, wrap and copy at the top right, 11/19 source */
+.hx-dsh-code {
+  --hx-shiki-foreground: var(--hx-agent-label-primary);
+  --hx-shiki-background: var(--hx-agent-code-block);
+  --hx-shiki-token-constant: #1c7ed6;
+  --hx-shiki-token-string: #2f9e44;
+  --hx-shiki-token-comment: #868e96;
+  --hx-shiki-token-keyword: #d6336c;
+  --hx-shiki-token-parameter: #e8590c;
+  --hx-shiki-token-function: #6741d9;
+  --hx-shiki-token-string-expression: #2b8a3e;
+  --hx-shiki-token-punctuation: #495057;
+  --hx-shiki-token-link: #1971c2;
+  position: relative;
+  margin: 16px 0;
+  border-radius: var(--hx-agent-radius-lg);
+  background: var(--hx-agent-code-block);
+  color: var(--hx-agent-label-primary);
+}
+.dark .hx-dsh-code {
+  --hx-shiki-token-constant: #4dabf7;
+  --hx-shiki-token-string: #69db7c;
+  --hx-shiki-token-comment: #adb5bd;
+  --hx-shiki-token-keyword: #faa2c1;
+  --hx-shiki-token-parameter: #ffa94d;
+  --hx-shiki-token-function: #b197fc;
+  --hx-shiki-token-string-expression: #8ce99a;
+  --hx-shiki-token-punctuation: #ced4da;
+  --hx-shiki-token-link: #74c0fc;
+}
+.hx-dsh-code:not(:last-child) { margin-bottom: 11px; }
+.hx-dsh-code-head { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px 8px 22px; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: var(--hx-agent-code-block); color: var(--hx-agent-label-secondary); font-size: 11px; line-height: 18px; }
+.hx-dsh-code-lang { flex: none; color: var(--hx-agent-label-tertiary); font-family: var(--hx-agent-font-code); }
+.hx-dsh-code-actions { display: flex; flex: none; align-items: center; gap: 4px; }
+.hx-dsh-code-action { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--hx-agent-radius-sm); background: transparent; color: var(--hx-agent-label-secondary); cursor: pointer; }
+@media (hover: hover) { .hx-dsh-code-action:hover { background: var(--hx-agent-hover); } }
+.hx-dsh-code-action:focus-visible { outline: 1px solid var(--ring); outline-offset: 2px; }
+.hx-dsh-code-body { margin: 0; padding: 6px 22px 20px; overflow-x: auto; border-bottom-left-radius: var(--hx-agent-radius-lg); border-bottom-right-radius: var(--hx-agent-radius-lg); background: var(--hx-agent-code-block); font-family: var(--hx-agent-font-code); font-size: var(--hx-agent-code-block-text); line-height: var(--hx-agent-code-block-leading); white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
+.hx-dsh-code[data-code-wrap="false"] .hx-dsh-code-body { white-space: pre; overflow-wrap: normal; }
+.hx-dsh-code-body code { font: inherit; background: none; padding: 0; }

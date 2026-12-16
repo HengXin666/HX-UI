@@ -9,13 +9,14 @@ import * as React from "react";
 import { ChevronsUpDown, Download, WrapText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CopyIconButton, IconButton } from "../parts/copy";
-import { ONE_AUTO, ONE_DARK } from "@/lib/code/highlight";
+import { DSH_CODE, ONE_AUTO, ONE_DARK } from "@/lib/code/highlight";
 import { useHighlight } from "@/lib/code/use-highlight";
 import { CodeLines, lineVars } from "@/components/ui/code-lines";
 import { normalizeLang } from "../markdown/fence";
 import "../agent.css";
 
-export type CodeTheme = "dark" | "auto";
+/** "dsh": DSH 0.3 token palette on the page's own code surface (a fence in an agent reply renders as DshCodeCard) */
+export type CodeTheme = "dark" | "auto" | "dsh";
 
 export interface CodeBlockProps {
   code: string;
@@ -70,7 +71,7 @@ export const CodeBlock = React.memo(function CodeBlock({
   className,
 }: CodeBlockProps) {
   const lang = normalizeLang(language || "plaintext");
-  const themes = theme === "auto" ? ONE_AUTO : ONE_DARK;
+  const themes = theme === "dsh" ? DSH_CODE : theme === "auto" ? ONE_AUTO : ONE_DARK;
   const { lines } = useHighlight(code, lang, themes, incomplete);
   const [wrap, setWrap] = React.useState(wrapDefault);
   const [open, setOpen] = React.useState(false);

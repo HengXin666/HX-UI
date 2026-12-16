@@ -7,6 +7,7 @@ import * as React from "react";
 import { useIsCodeFenceIncomplete, type Components, type ExtraProps } from "streamdown";
 import { cn } from "@/lib/utils";
 import { CodeBlock } from "../code/code-block";
+import { DshCodeCard } from "../code/dsh-code-card";
 import { SvgFence } from "../fences/svg";
 import { InCodeGroupContext, useMarkdownSettings, type FenceRenderer } from "./context";
 import { parseFence, trimCode } from "./fence";
@@ -33,6 +34,7 @@ function FenceCode({ node, className, children }: HastProps) {
   const code = trimCode(textOf(children));
   const Renderer = settings.fences[meta.lang] ?? settings.fences[rawLang.toLowerCase()] ?? BUILTIN_FENCES[meta.lang];
   if (Renderer && !inGroup) return <Renderer code={code} lang={meta.lang} meta={meta} incomplete={incomplete} theme={settings.codeTheme} />;
+  if (settings.codeTheme === "dsh" && !inGroup) return <DshCodeCard code={code} language={meta.rawLang} incomplete={incomplete} />;
   return (
     <CodeBlock
       code={code}

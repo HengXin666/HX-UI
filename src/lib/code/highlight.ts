@@ -12,6 +12,9 @@ export type CodeThemePair = { light: string; dark: string };
 export const ONE_DARK: CodeThemePair = { light: "one-dark-pro", dark: "one-dark-pro" };
 /** 跟随亮暗: 亮色 One Light, 暗色 One Dark Pro */
 export const ONE_AUTO: CodeThemePair = { light: "one-light", dark: "one-dark-pro" };
+/** DSH 0.3 token palette: shiki's css-variables theme, each token color is a --hx-shiki-* custom property set in agent CSS */
+export const DSH_VARS = "hx-css-variables";
+export const DSH_CODE: CodeThemePair = { light: DSH_VARS, dark: DSH_VARS };
 
 export interface HighlightToken {
   content: string;
@@ -45,6 +48,11 @@ async function ensureTheme(h: HighlighterCore, id: string): Promise<boolean> {
   let p = loadedThemes.get(id);
   if (!p) {
     p = (async () => {
+      if (id === DSH_VARS) {
+        const { createCssVariablesTheme } = await import("shiki/core");
+        await h.loadTheme(createCssVariablesTheme({ name: DSH_VARS, variablePrefix: "--hx-shiki-", fontStyle: true }));
+        return true;
+      }
       const { bundledThemes } = await import("shiki/themes");
       const load = (bundledThemes as Record<string, () => Promise<{ default: unknown }>>)[id];
       if (!load) return false;
