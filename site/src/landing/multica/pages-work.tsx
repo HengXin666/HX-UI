@@ -110,9 +110,9 @@ export function ProjectsScreen() {
 }
 
 const PROJECT_STATUS: Partial<Record<StatusId, [string, string]>> = {
-  todo: ["计划中", "bg-muted text-muted-foreground"],
-  in_progress: ["进行中", "bg-(--mz-warning)/15 text-[oklch(0.55_0.13_70)] dark:text-(--mz-warning)"],
-  done: ["已完成", "bg-(--mz-info)/12 text-(--mz-info)"],
+  todo: ["计划中", "border border-(--mz-surface-border) text-muted-foreground"],
+  in_progress: ["进行中", "bg-(--mz-warning) text-white"],
+  done: ["已完成", "bg-(--mz-info) text-white"],
 };
 
 function ProjectStatus({ status }: { status: StatusId }) {
