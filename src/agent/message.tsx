@@ -11,6 +11,7 @@ import { AgentParts, Notice } from "./agent-parts";
 import { ChangedFiles } from "./changed-files";
 import { TurnUsage } from "./meter";
 import { threadMessages } from "./model/agents";
+import { messageClock } from "./model/clock";
 import { changedFiles } from "./model/process";
 import type { AgentMessage, AgentPart } from "./model/types";
 import { textOfParts } from "./model/text";
@@ -19,18 +20,6 @@ import { useAgentSession } from "./orchestra/session-context";
 import { DshIcon, type DshGlyph } from "./parts/dsh-icons";
 import { RunningStatus, TurnHeader } from "./turn";
 import { useAgentUI, type ActivityMode } from "./tool/context";
-
-const pad2 = (n: number) => String(n).padStart(2, "0");
-
-/** "HH:mm" today, "M月D日 HH:mm" this year, "Y年M月D日 HH:mm" before */
-export function messageClock(at: number, now = Date.now()): string {
-  const d = new Date(at);
-  const n = new Date(now);
-  const clock = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  if (d.toDateString() === n.toDateString()) return clock;
-  const md = `${d.getMonth() + 1}月${d.getDate()}日`;
-  return `${d.getFullYear() === n.getFullYear() ? md : `${d.getFullYear()}年${md}`} ${clock}`;
-}
 
 /** One 28px icon action of the message actions row */
 export function ActionButton({ glyph, label, onClick, pressed }: { glyph: DshGlyph; label: string; onClick?: () => void; pressed?: boolean }) {

@@ -4,6 +4,7 @@
  * Ported from @deepseek-ai/dsh-client-ui-tool (ToolRow, ToolDetails, todo-diff-model) and dsh-client-ui-primitives (TerminalBlock, InspectButton); Copyright (c) DeepSeek, MIT License
  */
 import * as React from "react";
+import { TODO_STATUS_LABEL, todoDiff, type TodoDiff } from "../model/todo-diff";
 import type { ToolCallData } from "../model/types";
 import { StateDot } from "../parts/state-dot";
 import { DshIcon } from "../parts/dsh-icons";
@@ -139,40 +140,8 @@ export function TerminalCard({ call }: { call: ToolCallData }) {
   );
 }
 
-const STATUS_LABEL: Record<string, string> = { completed: "已完成", in_progress: "进行中", pending: "待处理", cancelled: "已取消" };
-
 /** Previous to-do list of each to-do call in a turn, keyed by call id; null for the first list */
 export const TodoBaselineContext = React.createContext<ReadonlyMap<string, readonly TodoItem[] | null>>(new Map());
-
-export interface TodoDiff {
-  caption: string;
-  summary: string;
-  items: { item: TodoItem; change?: "added" | "removed" | "updated"; previous?: string }[];
-  unchanged: TodoItem[];
-}
-
-/** The to-do list against the previous one: added, status changes and removals; the rest folds under "N 项未变化" */
-export function todoDiff(current: readonly TodoItem[], previous: readonly TodoItem[] | null): TodoDiff {
-  const before = new Map((previous ?? []).map((t) => [t.content, t]));
-  const items: TodoDiff["items"] = [];
-  const unchanged: TodoItem[] = [];
-  let added = 0;
-  let updated = 0;
-  for (const item of current) {
-    const prev = before.get(item.content);
-    before.delete(item.content);
-    if (!prev) {
-      added++;
-      items.push({ item, change: "added" });
-    } else if (prev.status !== item.status) {
-      updated++;
-      items.push({ item, change: "updated", previous: STATUS_LABEL[prev.status] });
-    } else unchanged.push(item);
-  }
-  for (const item of before.values()) items.push({ item, change: "removed" });
-  const summary = [added ? `新增 ${added}` : "", updated ? `更新 ${updated}` : "", before.size ? `移除 ${before.size}` : ""].filter(Boolean).join(" · ");
-  return { caption: previous === null ? "首次记录" : "与上次清单相比", summary: summary || "清单没有变化", items, unchanged };
-}
 
 function StatusMark({ status, change }: { status: string; change?: string }) {
   if (change === "added") return <>+</>;
@@ -197,7 +166,7 @@ function DiffItem({ item, change, previous }: TodoDiff["items"][number]) {
               <span> → </span>
             </>
           )}
-          <span>{STATUS_LABEL[item.status] ?? item.status}</span>
+          <span>{TODO_STATUS_LABEL[item.status] ?? item.status}</span>
         </span>
       </div>
     </li>
