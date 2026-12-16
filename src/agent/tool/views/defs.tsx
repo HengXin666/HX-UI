@@ -6,7 +6,7 @@ import { DshIcon } from "../../parts/dsh-icons";
 import { countDiff } from "@/lib/code/diff";
 import { COMMAND_KEYS, DESC_KEYS, firstLine, QUERY_KEYS, str, URL_KEYS } from "../args";
 import type { ToolView, ToolViews } from "../context";
-import { contentSize, OutputBody, PathTarget, pathOf, TerminalCard, TodoDiffBody } from "../dsh-bodies";
+import { contentSize, OutputBody, PathTarget, pathOf, ReadOutputBody, TerminalCard, TodoDiffBody, TodoDiffSummary } from "../dsh-bodies";
 import { ExternalLink, GenericBody, ImageBody } from "./basic";
 import { editFiles, answersOf, questionsOf, todosOf } from "./data";
 import { QuestionCard, SubagentBody } from "./interactive";
@@ -29,7 +29,7 @@ export const readView: ToolView = {
     const p = pathOf(c);
     return p ? <PathTarget path={p} /> : null;
   },
-  Body: OutputBody,
+  Body: ReadOutputBody,
 };
 
 const fileSize = (c: Parameters<NonNullable<ToolView["summary"]>>[0]) => (c.status === "error" || c.status === "interrupted" ? null : contentSize(c));
@@ -130,6 +130,7 @@ export const todoView: ToolView = {
     const head = `${ts.filter((t) => t.status === "completed").length}/${ts.length} 已完成`;
     return active[0] ? `${head} · ${active[0].content}` : head;
   },
+  summarySuffix: (c) => <TodoDiffSummary call={c} />,
   Body: TodoDiffBody,
 };
 

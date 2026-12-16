@@ -34,7 +34,7 @@ export function InspectButton({ call }: { call: ToolCallData }) {
   if (!actions.onInspect) return null;
   return (
     <button type="button" className="hx-inspect" onClick={() => actions.onInspect!(call)}>
-      <DshIcon glyph="code-outline" size={12} />
+      <DshIcon glyph="inspect-outline" size={12} />
       查看
     </button>
   );
@@ -48,10 +48,10 @@ export function outputOf(call: ToolCallData): string | null {
 }
 
 /** Input / output card: a caption column ("输入", "输出") beside monospace text */
-export function IoCard({ input, output, error }: { input?: string | null; output?: string | null; error?: boolean }) {
+export function IoCard({ input, output, error, capped = true }: { input?: string | null; output?: string | null; error?: boolean; capped?: boolean }) {
   if (input == null && output == null) return null;
   return (
-    <div className="hx-io">
+    <div className="hx-io" data-capped={capped || undefined}>
       {input != null && (
         <div className="hx-io-section">
           <span className="hx-io-label">输入</span>
@@ -76,6 +76,16 @@ export function OutputBody({ call }: { call: ToolCallData }) {
   return (
     <div className="hx-tool-body">
       <IoCard output={outputOf(call)} error={call.status === "error"} />
+      <InspectButton call={call} />
+    </div>
+  );
+}
+
+/** A read's window of the file: the whole output, not capped */
+export function ReadOutputBody({ call }: { call: ToolCallData }) {
+  return (
+    <div className="hx-tool-body">
+      <IoCard output={outputOf(call)} error={call.status === "error"} capped={false} />
       <InspectButton call={call} />
     </div>
   );
@@ -234,6 +244,13 @@ export function TodoDiffBody({ call }: { call: ToolCallData }) {
       <InspectButton call={call} />
     </div>
   );
+}
+
+/** "新增 3", "更新 2": what a to-do call changed against the previous list */
+export function TodoDiffSummary({ call }: { call: ToolCallData }) {
+  const baselines = React.useContext(TodoBaselineContext);
+  const todos = todosOf(call);
+  return todos.length ? <>{todoDiff(todos, baselines.get(call.id) ?? null).summary}</> : null;
 }
 
 /** Sizes the content a file call writes: "1KB" */
