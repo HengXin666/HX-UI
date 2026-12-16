@@ -65,8 +65,8 @@ export interface PromptInputProps {
    * 默认 false: 始终两行 (Codex 桌面).
    */
   collapsible?: boolean | "content";
-  /** 换掉左下的 "+" 附件键 (例如做成弹出菜单的触发器); 给了它就不再渲染内置的文件选择 */
-  addButton?: React.ReactNode;
+  /** 换掉左下的 "+" 附件键 (例如做成弹出菜单的触发器); 传函数时拿到 pickFiles, 菜单项调用它打开内置的文件选择 */
+  addButton?: React.ReactNode | ((pickFiles: () => void) => React.ReactNode);
   /** 没有可发送内容时占发送键的位置 (ChatGPT 的语音模式键); 不给时显示禁用的发送键 */
   idleAction?: React.ReactNode;
   /** 发送 / 停止键的颜色: foreground (默认) 或 brand */
@@ -335,15 +335,13 @@ export function PromptInput({
       />
       <div className={cn("flex min-w-0 items-center gap-0.5 px-2 pb-2 transition-[padding] duration-300 ease-out motion-reduce:transition-none", vState !== "idle" && "pb-7", collapsed && "contents")}>
         {addButton ? (
-          <span className={cn("flex shrink-0", collapsed && "order-1")}>{addButton}</span>
+          <span className={cn("flex shrink-0", collapsed && "order-1")}>{typeof addButton === "function" ? addButton(() => fileInput.current?.click()) : addButton}</span>
         ) : attachments && (
-          <>
-            <IconButton label="添加文件等" className={cn("size-8 shrink-0 rounded-full text-muted-foreground [&_svg]:size-[18px]", collapsed && "order-1 size-9 bg-muted/70")} onClick={() => fileInput.current?.click()} disabled={disabled}>
-              <Plus />
-            </IconButton>
-            <input ref={fileInput} type="file" multiple accept={accept} hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
-          </>
+          <IconButton label="添加文件等" className={cn("size-8 shrink-0 rounded-full text-muted-foreground [&_svg]:size-[18px]", collapsed && "order-1 size-9 bg-muted/70")} onClick={() => fileInput.current?.click()} disabled={disabled}>
+            <Plus />
+          </IconButton>
         )}
+        {attachments && <input ref={fileInput} type="file" multiple accept={accept} hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />}
         {!collapsed && toolbar}
         <div className={cn("ml-auto flex shrink-0 items-center gap-1", collapsed && "order-3 ml-0")}>
           {(!collapsed || byContent) && status}
