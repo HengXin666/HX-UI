@@ -55,8 +55,15 @@ function FenceCode({ node, className, children }: HastProps) {
 
 function Code(props: HastProps & React.ComponentProps<"code">) {
   if ("data-block" in props) return <FenceCode {...props} />;
-  const { node: _node, className, ...rest } = props;
-  return <code data-slot="inline-code" className={cn("rounded-[0.3em] border bg-muted/60 px-[0.35em] py-[0.1em] font-mono text-[0.86em] [overflow-wrap:anywhere]", className)} {...rest} />;
+  const { node: _node, className, children, ...rest } = props;
+  // Streamdown's fade-in splits text into word spans with whitespace between; a flex or grid chip drops that whitespace, so the text fades as one span
+  const fade = React.Children.toArray(children).find(React.isValidElement);
+  const text = textOf(children);
+  return (
+    <code data-slot="inline-code" className={cn("rounded-[0.3em] border bg-muted/60 px-[0.35em] py-[0.1em] font-mono text-[0.86em] [overflow-wrap:anywhere]", className)} {...rest}>
+      {fade ? React.cloneElement(fade, undefined, text) : text}
+    </code>
+  );
 }
 
 function Anchor({ node: _node, href = "", className, children, onClick, ...rest }: HastProps & React.ComponentProps<"a">) {
