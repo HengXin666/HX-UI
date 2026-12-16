@@ -36,6 +36,7 @@
   --hx-agent-deep-diving: color-mix(in srgb, #4176e6 70%, #172554);
   --hx-agent-deep-diving-shimmer: color-mix(in srgb, #4176e6 30%, #172554);
   --hx-agent-link: #4176e6;
+  --hx-agent-file-code: #4176e6;
   --hx-agent-bubble: #edf3fe;
   --hx-agent-bubble-highlight: #d3e2ff;
   --hx-agent-output: #f5f6f7;

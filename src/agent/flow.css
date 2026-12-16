@@ -89,6 +89,7 @@ button.hx-flow-row:focus-visible .hx-flow-chevron[data-preview] { opacity: 1; }
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.hx-flow-suffix:empty { display: none; }
 .hx-flow-sep {
   flex: none;
   width: 2px;

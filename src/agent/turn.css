@@ -183,7 +183,7 @@
 .hx-changes { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 0.5px solid var(--hx-agent-border); border-radius: var(--hx-agent-radius-lg); background: var(--hx-agent-layer); color: var(--hx-agent-label-primary); }
 .hx-changes-head { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: 60px; margin: 0; padding: 8px 10px; border: 0; background: var(--hx-agent-card); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease; }
 @media (hover: hover) { .hx-changes-head:hover { background: var(--hx-agent-card-hover); } }
-.hx-changes-tile { box-sizing: border-box; display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0.5px solid var(--hx-agent-border-faint); border-radius: 10px; background: var(--hx-agent-card-tile); color: var(--hx-agent-link); }
+.hx-changes-tile { box-sizing: border-box; display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0.5px solid var(--hx-agent-border-faint); border-radius: 10px; background: var(--hx-agent-card-tile); color: var(--hx-agent-file-code); }
 .hx-changes-titles { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .hx-changes-title { overflow: hidden; font-size: 13px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .hx-changes-stat { display: inline-flex; gap: 6px; font-family: var(--hx-agent-font-code); font-size: 10px; line-height: 16px; color: var(--hx-agent-label-tertiary); }
@@ -212,6 +212,10 @@
 .hx-usage-pill { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 28px; padding: 6px 8px; border: 0; border-radius: var(--hx-agent-radius-sm); background: transparent; color: var(--hx-agent-label-tertiary); font: inherit; font-size: calc(var(--hx-agent-flow-text) - 1px); font-variant-numeric: tabular-nums; line-height: var(--hx-agent-leading); white-space: nowrap; cursor: pointer; }
 .hx-usage-pill svg { flex: none; width: 15px; height: 15px; }
 @media (hover: hover) { .hx-usage-pill:hover { background: var(--hx-agent-hover); color: var(--hx-agent-label-secondary); } }
+@media (max-width: 480px) {
+  .hx-usage-pill { justify-content: center; width: 28px; padding: 6px; }
+  .hx-usage-pill > span { display: none; }
+}
 .hx-actions:focus-visible,
 .hx-action:focus-visible,
 .hx-usage-pill:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
