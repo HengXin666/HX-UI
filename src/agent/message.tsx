@@ -47,15 +47,68 @@ export interface UserMessageProps {
   onEdit?: (message: AgentMessage) => void;
   /** Extra buttons after copy and edit (ActionButton fits); or (message) => node, kept stable while streaming */
   actions?: React.ReactNode | ((message: AgentMessage) => React.ReactNode);
+  /** Bubble color: neutral (default) or brand (ChatGPT's blue tint) */
+  tone?: "neutral" | "brand";
+  /** Actions row size: sm (default, 28px) or md (32px buttons, 18px icons) */
+  actionSize?: "sm" | "md";
+  /** Edit in place: the bubble becomes an editor with cancel / send */
+  editing?: boolean;
+  onEditSubmit?: (text: string) => void;
+  onEditCancel?: () => void;
   className?: string;
 }
 
-export const UserMessage = React.memo(function UserMessage({ message, onEdit, actions, className }: UserMessageProps) {
+/** In-place editor of a user message: grows with the text, Enter sends, Shift+Enter breaks the line, Esc cancels */
+function UserMessageEditor({ initial, onSubmit, onCancel }: { initial: string; onSubmit?: (text: string) => void; onCancel?: () => void }) {
+  const [text, setText] = React.useState(initial);
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
+  }, [text]);
+  React.useEffect(() => {
+    const el = ref.current;
+    el?.focus();
+    el?.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  const send = () => text.trim() && onSubmit?.(text.trim());
+  return (
+    <div data-slot="user-message-editor" className="w-full rounded-3xl bg-secondary px-3 py-3 text-secondary-foreground">
+      <textarea
+        ref={ref}
+        value={text}
+        rows={1}
+        aria-label="编辑消息"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+          if (e.key === "Escape") return (e.preventDefault(), onCancel?.());
+          if (e.key === "Enter" && !e.shiftKey) return (e.preventDefault(), send());
+        }}
+        className="block w-full resize-none bg-transparent px-2 text-[15px] leading-7 outline-none scrollbar-thin"
+      />
+      <div className="mt-2 flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className="h-9 rounded-full bg-background px-3.5 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-background/70">
+          取消
+        </button>
+        <button type="button" onClick={send} disabled={!text.trim()} className="h-9 rounded-full bg-foreground px-3.5 text-sm font-medium text-background transition-opacity duration-150 hover:opacity-80 disabled:opacity-40">
+          发送
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const ACTIONS_MD = "[&_.hx-action]:size-8 [&_.hx-action]:rounded-lg [&_.hx-action_svg]:size-[18px]";
+
+export const UserMessage = React.memo(function UserMessage({ message, onEdit, actions, tone = "neutral", actionSize = "sm", editing, onEditSubmit, onEditCancel, className }: UserMessageProps) {
   const text = textOfParts(message.parts);
   const files = message.parts.filter((p): p is Extract<AgentPart, { type: "file" }> => p.type === "file");
   return (
-    <div data-slot="user-message" className={cn("hx-user", className)}>
-      <div className="hx-user-stack">
+    <div data-slot="user-message" data-tone={tone} className={cn("hx-user", className)}>
+      <div className={cn("hx-user-stack", editing && "w-full max-w-full")}>
         {files.length > 0 && (
           <div className="flex flex-wrap justify-end gap-1.5">
             {files.map((f) =>
@@ -67,14 +120,18 @@ export const UserMessage = React.memo(function UserMessage({ message, onEdit, ac
             )}
           </div>
         )}
-        {text && <div className="hx-bubble">{text}</div>}
+        {editing ? (
+          <UserMessageEditor initial={text} onSubmit={onEditSubmit} onCancel={onEditCancel} />
+        ) : (
+          text && <div className={cn("hx-bubble", tone === "brand" && "bg-brand-soft text-brand")}>{text}</div>
+        )}
       </div>
-      <div className="hx-actions" data-clock="start">
+      {!editing && <div className={cn("hx-actions", actionSize === "md" && ACTIONS_MD)} data-clock="start">
         {message.createdAt != null && <span className="hx-actions-time-start">{messageClock(message.createdAt)}</span>}
         <CopyAction text={text} />
         {onEdit && <ActionButton glyph="edit-outline" label="编辑" onClick={() => onEdit(message)} />}
         {typeof actions === "function" ? actions(message) : actions}
-      </div>
+      </div>}
     </div>
   );
 });
@@ -103,6 +160,8 @@ export interface AssistantMessageProps {
   singleTitle?: boolean;
   /** Changed files card at the end of a closed turn (default true) */
   showChanges?: boolean;
+  /** Actions row size: sm (default, 28px) or md (32px buttons, 18px icons) */
+  actionSize?: "sm" | "md";
   className?: string;
 }
 
@@ -119,7 +178,7 @@ function TurnError({ detail }: { detail?: string }) {
   );
 }
 
-export const AssistantMessage = React.memo(function AssistantMessage({ message, mode, onRetry, onFeedback, onBranch, onShare, actions, showMeta = true, defaultFolded = false, singleTitle = false, showChanges = true, className }: AssistantMessageProps) {
+export const AssistantMessage = React.memo(function AssistantMessage({ message, mode, onRetry, onFeedback, onBranch, onShare, actions, showMeta = true, defaultFolded = false, singleTitle = false, showChanges = true, actionSize = "sm", className }: AssistantMessageProps) {
   const streaming = message.status === "streaming";
   const text = textOfParts(message.parts);
   const chrome = turnChrome(message, singleTitle);
@@ -144,7 +203,7 @@ export const AssistantMessage = React.memo(function AssistantMessage({ message, 
       {chrome.stoppedNotice && !header && <Notice kind="stopped" text="已停止" />}
       {files.length > 0 && <ChangedFiles files={files} />}
       {!streaming && (
-        <div data-slot="turn-actions" className="hx-actions" data-clock="end">
+        <div data-slot="turn-actions" className={cn("hx-actions", actionSize === "md" && ACTIONS_MD)} data-clock="end">
           {text && <CopyAction text={text} />}
           {onFeedback && (
             <>
