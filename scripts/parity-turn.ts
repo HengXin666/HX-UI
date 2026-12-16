@@ -84,17 +84,32 @@ function diffInPage([baseUrl, hxUrl]: [string, string]): Promise<DiffResult> {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-/** Names a fixture element and returns its border box and its row's center */
-function locate(page: { evaluate: (fn: (n: string) => unknown, arg: string) => Promise<unknown> }, name: string): Promise<{ box: Box; row: Box } | null> {
-  return page.evaluate((n: string) => {
+/**
+ * Names a fixture element and returns its border box and its row in viewport coordinates.
+ * scroll "center" centers the element like the DSH capture's scrollIntoView before a shot; "row" scrolls a row out of a clipping scroller like a Playwright click does
+ */
+function locate(page: { evaluate: (fn: (a: [string, string]) => unknown, arg: [string, string]) => Promise<unknown> }, name: string, scroll: "center" | "row" | "none" = "none"): Promise<{ box: Box; row: Box } | null> {
+  return page.evaluate(([n, how]: [string, string]) => {
     const r = (window as unknown as { hxParity: { resolve: (n: string) => { box: HTMLElement; row: HTMLElement } | null } }).hxParity.resolve(n);
     if (!r) return null;
+    if (how === "center") r.box.scrollIntoView({ block: "center" });
+    if (how === "row") {
+      const b = r.row.getBoundingClientRect();
+      let clipped = b.top < 0 || b.bottom > window.innerHeight;
+      for (let e = r.row.parentElement; e && !clipped; e = e.parentElement) {
+        const s = getComputedStyle(e).overflowY;
+        if (s !== "auto" && s !== "scroll") continue;
+        const c = e.getBoundingClientRect();
+        clipped = b.top < c.top || b.bottom > c.bottom;
+      }
+      if (clipped) r.row.scrollIntoView({ block: "center" });
+    }
     const rect = (e: HTMLElement) => {
       const b = e.getBoundingClientRect();
-      return { x: b.x + window.scrollX, y: b.y + window.scrollY, width: b.width, height: b.height };
+      return { x: b.x, y: b.y, width: b.width, height: b.height };
     };
     return { box: rect(r.box), row: rect(r.row) };
-  }, name) as Promise<{ box: Box; row: Box } | null>;
+  }, [name, scroll]) as Promise<{ box: Box; row: Box } | null>;
 }
 
 const server = await createServer({ root: ROOT, logLevel: "error", server: { host: "127.0.0.1", port: 0, watch: null } });
@@ -127,7 +142,8 @@ async function cropPng(png: Buffer, clip: { width: number; height: number }): Pr
 async function run(c: TurnCase, theme: "light" | "dark", size: (typeof TURN_SIZES)[number], baseline: Buffer) {
   const bw = baseline.readUInt32BE(16);
   const bh = baseline.readUInt32BE(20);
-  const ctx = await browser.newContext({ viewport: { width: size.viewport, height: 3200 }, deviceScaleFactor: 1, colorScheme: theme, locale: "zh-CN", timezoneId: "Asia/Shanghai", reducedMotion: "no-preference" });
+  const tall = /^(program|read-sub|edit-sub)/.test(c.id);
+  const ctx = await browser.newContext({ viewport: { width: size.viewport, height: tall ? 2600 : size.viewport < 600 ? 844 : 900 }, deviceScaleFactor: 1, colorScheme: theme, locale: "zh-CN", timezoneId: "Asia/Shanghai", reducedMotion: "no-preference" });
   const page = await ctx.newPage();
   await page.goto(`${base}site/parity-turn.html?theme=${theme}&width=${size.width}&left=${336 + size.left}`, { waitUntil: "networkidle", timeout: 90_000 });
   await page.waitForSelector("[data-slot='assistant-message']");
@@ -136,25 +152,26 @@ async function run(c: TurnCase, theme: "light" | "dark", size: (typeof TURN_SIZE
   for (const name of c.clicks) {
     if (name === "groups") {
       for (let g = 0; ; g++) {
-        const at = await locate(page, `g${g}`);
+        const at = await locate(page, `g${g}`, "row");
         if (!at) break;
         await page.mouse.click(at.row.x + at.row.width / 2, at.row.y + at.row.height / 2);
         await page.waitForTimeout(250);
       }
       continue;
     }
-    const at = await locate(page, name);
+    const at = await locate(page, name, "row");
     if (!at) throw new Error(`${c.id}: no element ${name}`);
     last = at.row;
     await page.mouse.click(at.row.x + at.row.width / 2, at.row.y + at.row.height / 2);
     await page.waitForTimeout(250);
   }
-  if (c.pointer === "last" && last) await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
-  else await page.mouse.move(Math.round(size.viewport / 2), 4);
-  await page.waitForTimeout(500);
-  const at = await locate(page, c.target);
+  if (c.pointer !== "last" || !last) await page.mouse.move(Math.round(size.viewport / 2), 4);
+  await page.waitForTimeout(300);
+  const at = await locate(page, c.target, "center");
+  await page.waitForTimeout(350);
   if (!at) throw new Error(`${c.id}: no target ${c.target}`);
   const clip = { x: Math.round(at.box.x) - 6, y: Math.round(at.box.y) - 6, width: bw, height: bh };
+  if (clip.y + bh > page.viewportSize().height || clip.y < 0) throw new Error(`${c.id}: element outside the viewport`);
   const hx = await page.screenshot({ clip });
   const note = Math.round(at.box.width) + 12 !== bw || Math.round(at.box.height) + 12 !== bh ? `box ${at.box.width.toFixed(1)}x${at.box.height.toFixed(1)} vs DSH ${bw - 12}x${bh - 12}` : undefined;
   await ctx.close();

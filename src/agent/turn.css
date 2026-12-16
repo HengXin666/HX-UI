@@ -8,8 +8,8 @@
 .hx-turn > * + * { margin-top: 4px; }
 .hx-turn > [data-turn-gap="reply"] + * { margin-top: 12px; }
 .hx-turn > [data-slot="turn-header"] + * { margin-top: 16px; }
-.hx-turn > [data-slot="turn-actions"] { margin-top: 16px; }
-.hx-turn > [data-slot="changed-files"] { margin-top: 12px; }
+.hx-turn > [data-slot="turn-actions"] { margin-top: 20px; margin-left: -6px; }
+.hx-turn > [data-slot="changed-files"] { margin-top: 16px; }
 
 /* Turn process header: one line above the whole turn's process, 0.5px rule below */
 .hx-turn-header {
@@ -254,6 +254,7 @@
 [data-slot="reasoning"] > .hx-flow-row .hx-flow-summary:has([data-streaming]) { mask-image: linear-gradient(to right, black calc(100% - 48px), transparent); }
 [data-slot="reasoning"] > .hx-flow-row .hx-flow-summary:has([data-streaming]) .hx-flow-summary-text { overflow: visible; text-overflow: clip; }
 .hx-reasoning-body { min-width: 0; color: var(--hx-agent-label-tertiary); font-size: var(--hx-agent-flow-text); line-height: 20px; }
+.hx-reasoning-body :where(p, li) { margin-block: 0; font-size: inherit; line-height: inherit; }
 
 /* Rows of one message: 4px apart, 12px after a reply */
 .hx-parts { display: flex; flex-direction: column; min-width: 0; }

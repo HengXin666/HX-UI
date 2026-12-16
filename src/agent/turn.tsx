@@ -115,7 +115,7 @@ export function ProcessGroup({ parts, live = false, open, defaultOpen, onOpenCha
   };
   return (
     <Disclosure data-slot="process-group" size="group" flush icon={<DshIcon glyph={glyph} size={size} />} title={title} running={live} open={isOpen} onOpenChange={toggle}>
-      <div ref={body} className="hx-flow-scroll scrollbar-thin">
+      <div ref={body} className="hx-flow-scroll">
         <div className="flex flex-col gap-1">{children}</div>
       </div>
     </Disclosure>
