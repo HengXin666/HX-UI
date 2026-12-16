@@ -135,7 +135,7 @@ const PartView = React.memo(function PartView({ part }: { part: AgentPart }) {
     case "text":
       return (
         <div data-turn-gap="reply" className="min-w-0">
-          <Markdown streaming={part.streaming} codeTheme="dsh" {...markdown}>{part.text}</Markdown>
+          <Markdown streaming={part.streaming} animated={false} codeTheme="dsh" {...markdown}>{part.text}</Markdown>
         </div>
       );
     case "context":
