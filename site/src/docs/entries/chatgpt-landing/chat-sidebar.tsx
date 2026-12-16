@@ -138,7 +138,7 @@ function ProfileMenu({ onDialog, collapsed }: { onDialog: (d: DialogKind) => voi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <SidebarMenuButton size="lg" aria-label="打开个人资料菜单" className="h-12 gap-2 rounded-[10px] px-2">
+        <SidebarMenuButton size="lg" aria-label="打开个人资料菜单" className="h-12 gap-2 rounded-[10px] px-2 group-data-[collapsible=icon]:size-9!">
           <Avatar className="size-7">
             <AvatarFallback className="bg-[#c2410c] text-xs text-white">林</AvatarFallback>
           </Avatar>
@@ -146,18 +146,13 @@ function ProfileMenu({ onDialog, collapsed }: { onDialog: (d: DialogKind) => voi
             <span className="truncate text-sm">林小满</span>
             <span className="truncate text-xs text-muted-foreground">免费版</span>
           </span>
-          {!collapsed && (
-            <span
-              role="button"
-              tabIndex={-1}
-              onClick={(e) => (e.stopPropagation(), onDialog("upgrade"))}
-              className="rounded-full border px-2.5 py-1 text-xs font-medium hover:bg-sidebar-accent"
-            >
-              升级
-            </span>
-          )}
         </SidebarMenuButton>
       </DropdownMenuTrigger>
+      {!collapsed && (
+        <button type="button" onClick={() => onDialog("upgrade")} className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full border bg-sidebar px-2.5 py-1 text-xs font-medium hover:bg-sidebar-accent">
+          升级
+        </button>
+      )}
       <DropdownMenuContent size="lg" side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-60">
         <DropdownMenuLabel className="flex items-center gap-2 px-2.5 py-2 font-normal text-muted-foreground">
           <UserRound className="size-[18px]" />
