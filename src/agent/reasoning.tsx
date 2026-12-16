@@ -30,15 +30,19 @@ function firstLine(text: string): string {
   return clean(i < 0 ? text : text.slice(0, i));
 }
 
-/** First line of the latest paragraph whose first line has ended */
+/** First line of the latest paragraph whose first line has ended; empty until one has */
 function latestLine(text: string): string {
   let out = "";
-  for (const para of text.split(/\r?\n(?:[\t ]*\r?\n)+/)) {
-    const nl = para.indexOf("\n");
-    const line = nl < 0 ? para : para.slice(0, nl);
-    if (line.trim()) out = line;
+  let start = 0;
+  const separator = /\r?\n(?:[\t ]*\r?\n)+/g;
+  for (;;) {
+    const next = separator.exec(text);
+    const end = next === null ? text.length : next.index + next[0].indexOf("\n");
+    const nl = text.indexOf("\n", start);
+    if (nl !== -1 && nl <= end && text.slice(start, nl).trim()) out = text.slice(start, nl).trim();
+    if (next === null) return clean(out);
+    start = next.index + next[0].length;
   }
-  return clean(out);
 }
 
 export const Reasoning = React.memo(function Reasoning({ text, streaming = false, openWhileStreaming = false, defaultOpen = false, title, markdown, className }: ReasoningProps) {
