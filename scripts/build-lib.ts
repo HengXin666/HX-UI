@@ -100,6 +100,7 @@ const copies: [string, string][] = [
   ["src/agent/agent.css", "dist/agent/agent.css"],
   ["src/agent/flow.css", "dist/agent/flow.css"],
   ["src/agent/turn.css", "dist/agent/turn.css"],
+  ["src/agent/voice.css", "dist/agent/voice.css"],
   ["src/components/ui/spin.css", "dist/components/ui/spin.css"],
 ];
 for (const [from, to] of copies) {
