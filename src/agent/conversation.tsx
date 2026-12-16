@@ -107,7 +107,7 @@ export function useStickToBottom({ endBand: bandProp, followEnd }: StickToBottom
 }
 
 export interface ConversationProps extends React.ComponentProps<"div"> {
-  /** 内容区的类名 (默认居中, 最大宽 48rem) */
+  /** 内容区的类名 (默认居中, 正文列宽 48rem, 内边距加在列外) */
   contentClassName?: string;
   /** 底部固定区 (输入框) */
   footer?: React.ReactNode;
@@ -130,7 +130,7 @@ export function Conversation({ children, className, contentClassName, footer, ov
   return (
     <div data-slot="conversation" className={cn("@container/conv relative flex min-h-0 flex-col", className)} {...rest}>
       <div ref={scrollRef} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin [overflow-anchor:none]">
-        <div ref={contentRef} className={cn("mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6", contentClassName)}>
+        <div ref={contentRef} className={cn("mx-auto box-content flex max-w-3xl flex-col gap-6 px-4 py-6", contentClassName)}>
           {children}
         </div>
       </div>

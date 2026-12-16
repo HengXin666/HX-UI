@@ -556,7 +556,7 @@ function MainChat({ narrow, wide, busy, messages, agents, model, onModel, onSend
     <div className="flex min-h-0 flex-1">
       <Conversation
         className="min-h-0 min-w-0 flex-1"
-        contentClassName={cn(room)}
+        contentClassName={cn(roomForDock && "lg:pr-[28rem]")}
         followEnd={lastAsk}
         endBand={96}
         overlay={<OrchestraDock position={narrow ? "corner" : dockAt} onPositionChange={setDockAt} className={cn(roomForDock && "lg:bottom-3")} />}
