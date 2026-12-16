@@ -3,10 +3,10 @@
  * Serves site/parity-turn.html through Vite, clicks each case's rows open, crops the case's element with the DSH capture's 6px pad, diffs it against the baseline,
  * and writes <case>.hx.png, <case>.montage.png (DSH | HX-UI | diff) and results.json. Cases: site/src/parity/turn-cases.ts.
  *
- *   node scripts/parity-turn.ts [case-id-substring] [light|dark] [1440|390]
+ *   node scripts/parity-turn.ts [case-id-substring] [light|dark] [1440|820|390]
  *   HX_DSH_SHOTS   baseline folder holding <theme>-<width>/<name>.png (default .tmp-check/parity/dsh/shots)
  *   HX_PARITY_OUT  output folder (default .tmp-check/parity/turn)
- *   HX_PARITY_LEFT override the column's x inside the shot frame (default from TURN_SIZES), to probe a sub-pixel offset
+ *   HX_PARITY_LEFT added to the column's x from TURN_SIZES, to probe a sub-pixel offset
  *   HX_PLAYWRIGHT  node_modules folder that holds playwright-core; CHROME  Chromium binary
  * Exits 1 when any case differs by a single pixel; a missing baseline is reported and skipped.
  */
@@ -146,7 +146,7 @@ async function run(c: TurnCase, theme: "light" | "dark", size: (typeof TURN_SIZE
   const tall = /^(program|read-sub|edit-sub)/.test(c.id);
   const ctx = await browser.newContext({ viewport: { width: size.viewport, height: tall ? 2600 : size.viewport < 600 ? 844 : 900 }, deviceScaleFactor: 1, colorScheme: theme, locale: "zh-CN", timezoneId: "Asia/Shanghai", reducedMotion: "no-preference" });
   const page = await ctx.newPage();
-  await page.goto(`${base}site/parity-turn.html?theme=${theme}&width=${size.width}&left=${336 + Number(process.env.HX_PARITY_LEFT ?? size.left)}`, { waitUntil: "networkidle", timeout: 90_000 });
+  await page.goto(`${base}site/parity-turn.html?theme=${theme}&width=${size.width}&left=${size.x + Number(process.env.HX_PARITY_LEFT ?? 0)}`, { waitUntil: "networkidle", timeout: 90_000 });
   await page.waitForSelector("[data-slot='assistant-message']");
   await page.evaluate(() => document.fonts.ready);
   let last: Box | null = null;

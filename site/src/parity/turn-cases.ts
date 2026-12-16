@@ -40,8 +40,12 @@ export const TURN_CASES: TurnCase[] = [
   { id: "message-actions", shot: "message-actions", clicks: OPEN_ALL, target: "actions" },
 ];
 
-/** DSH column at each viewport: its width and the x where it starts in the shot frame (the 6px pad plus the sub-pixel offset of the flow-rows probe) */
+/**
+ * DSH column at each viewport: its width (element shot width less the 12px pad) and its x in the viewport.
+ * Only the fraction of x reaches the pixels, since the runner crops at the element; 820 and 390 probe best at a whole pixel (HX_PARITY_LEFT 0, 0.25, 0.5)
+ */
 export const TURN_SIZES = [
-  { viewport: 1440, width: 742.390625, left: 5.609375 },
-  { viewport: 390, width: 319, left: 6 },
+  { viewport: 1440, width: 742.390625, x: 341.609375 },
+  { viewport: 820, width: 469, x: 343 },
+  { viewport: 390, width: 319, x: 35 },
 ] as const;
