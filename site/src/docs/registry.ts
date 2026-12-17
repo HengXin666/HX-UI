@@ -62,6 +62,7 @@ import { empty } from "./entries/empty";
 import { copyField } from "./entries/copy-field";
 import { virtualList } from "./entries/virtual-list";
 import { resizable } from "./entries/resizable";
+import { columnResize } from "./entries/column-resize";
 import { dropzone } from "./entries/dropzone";
 import { imageCropper } from "./entries/image-cropper";
 import { mentionInput } from "./entries/mention-input";
@@ -114,7 +115,7 @@ import { SECTIONS } from "./sections";
  * 文档站清单. 只收值得单独一页的东西:
  * 一个参数就能表达的效果 (流光, 状态点, 光斑) 做成所属组件的参数, 不单列.
  */
-const ALL: DocEntry[] = [button, holdButton, logoCopyButton, aiButton, chipGroup, dropdownMenu, contextMenu, toggleGroup, command, tabs, breadcrumb, steps, pagination, tree, sidebar, card, quietSkin, dshSkin, item, resizable, badge, avatar, tooltip, popover, accordion, unfold, kbd, marquee, dialog, sheet, toastEntry, alert, progress, skeleton, empty, spin, glow, input, textarea, mentionInput, copyField, dropzone, imageCropper, select, treeSelect, checkbox, switchEntry, radioGroup, slider, effortSlider, datePicker, virtualList, dataTable, storageScan, charts, comboChart, mixChart, statTile, radarCompare, gauge, scatterBubble, conversionFunnel, shareTreemap, sankeyFlow, heatCalendar, candlestick, intraday, depthChart, volumeProfile, forceGraph, waterfall, bullet, distribution, sunburst, rose, gantt, chinaMap, bar3d, surface3d, globeArcs, scatter3d, map3d, stage, blueprint, codeEditor, terminal, splitText, decryptedText, numberRoll, scrollReveal, particles, pixelField, ditherTransition, clickSpark, themeToggle, spectrum, distortionTransition, signaturePad, scrollStack, tiltCard, agentMarkdown, agentCodeBlock, agentReasoning, agentToolCall, agentConversation, agentComposerControls, agentVoice, agentClientIcon, agentModelPicker, quietLanding];
+const ALL: DocEntry[] = [button, holdButton, logoCopyButton, aiButton, chipGroup, dropdownMenu, contextMenu, toggleGroup, command, tabs, breadcrumb, steps, pagination, tree, sidebar, card, quietSkin, dshSkin, item, resizable, columnResize, badge, avatar, tooltip, popover, accordion, unfold, kbd, marquee, dialog, sheet, toastEntry, alert, progress, skeleton, empty, spin, glow, input, textarea, mentionInput, copyField, dropzone, imageCropper, select, treeSelect, checkbox, switchEntry, radioGroup, slider, effortSlider, datePicker, virtualList, dataTable, storageScan, charts, comboChart, mixChart, statTile, radarCompare, gauge, scatterBubble, conversionFunnel, shareTreemap, sankeyFlow, heatCalendar, candlestick, intraday, depthChart, volumeProfile, forceGraph, waterfall, bullet, distribution, sunburst, rose, gantt, chinaMap, bar3d, surface3d, globeArcs, scatter3d, map3d, stage, blueprint, codeEditor, terminal, splitText, decryptedText, numberRoll, scrollReveal, particles, pixelField, ditherTransition, clickSpark, themeToggle, spectrum, distortionTransition, signaturePad, scrollStack, tiltCard, agentMarkdown, agentCodeBlock, agentReasoning, agentToolCall, agentConversation, agentComposerControls, agentVoice, agentClientIcon, agentModelPicker, quietLanding];
 
 /** 带 biz 元数据的条目放进「业务特化」, 按第一个消费方分组; 原来的 section / group 留在 home, 晋升时删掉 biz 即可 */
 const place = (e: DocEntry): DocEntry =>
