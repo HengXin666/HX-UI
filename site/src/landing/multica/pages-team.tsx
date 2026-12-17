@@ -25,7 +25,7 @@ export function TeamPanel({ loc }: { loc: Loc }) {
       </PanelSection>
       <PanelSection title="资源">
         <NavRow href={href("/skills")} icon={<BookOpen />} meta={w.skills.length} active={page === "skills"}>Skills</NavRow>
-        <NavRow href={href("/runtimes")} icon={<Server />} meta={<span className="text-(--mz-warning)">{w.runtimes.filter((r) => r.online).length} 个在线</span>} active={page === "runtimes"}>运行时</NavRow>
+        <NavRow href={href("/runtimes")} icon={<Server />} meta={<span className="text-(--warning)">{w.runtimes.filter((r) => r.online).length} 个在线</span>} active={page === "runtimes"}>运行时</NavRow>
         <NavRow href={href("/usage")} icon={<BarChart3 />} active={page === "usage"}>统计</NavRow>
       </PanelSection>
     </PanelFrame>
@@ -33,7 +33,7 @@ export function TeamPanel({ loc }: { loc: Loc }) {
 }
 
 function Offline() {
-  return <span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className="size-1.5 rounded-full bg-(--mz-faint)" />离线</span>;
+  return <span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className="size-1.5 rounded-full bg-(--multica-faint)" />离线</span>;
 }
 
 function Title({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -47,9 +47,9 @@ export function AgentsScreen({ loc }: { loc: Loc }) {
   const rows = w.agents.filter((g) => (!mine || g.owner === w.me) && g.name.includes(q.trim()));
   return (
     <>
-      <PageHeader actions={<a href={href("/agents/new")} aria-label="新建智能体" className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-(--mz-hover)"><Plus className="size-[18px]" /></a>}>
+      <PageHeader actions={<a href={href("/agents/new")} aria-label="新建智能体" className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-(--multica-hover)"><Plus className="size-[18px]" /></a>}>
         <Title icon={<Bot />}>{mine ? "我的智能体" : "全部智能体"}</Title>
-        <label className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-muted-foreground focus-within:bg-(--mz-hover)">
+        <label className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-muted-foreground focus-within:bg-(--multica-hover)">
           <Search className="size-4" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索" aria-label="搜索智能体" className="w-24 bg-transparent text-[13px] text-foreground outline-none" />
         </label>
@@ -102,10 +102,10 @@ export function AgentScreen({ id }: { id: string }) {
           <label className="mt-5 block text-xs text-muted-foreground" htmlFor="mz-agent-inst">指令</label>
           <textarea id="mz-agent-inst" value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} onBlur={save} rows={4} className="mt-1.5 w-full resize-none rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
           <h2 className="mt-8 text-sm font-semibold">负责的任务 <span className="font-normal text-muted-foreground">{issues.length}</span></h2>
-          <div className="mt-2 overflow-hidden rounded-xl border border-(--mz-surface-border)">
+          <div className="mt-2 overflow-hidden rounded-xl border border-(--multica-edge)">
             {issues.length === 0 && <p className="p-4 text-[13px] text-muted-foreground">还没有任务</p>}
             {issues.map((i) => (
-              <a key={i.id} href={href(`/issues/${i.id}`)} className="flex h-9 items-center gap-3 border-b border-(--mz-surface-border) px-3 text-[13px] last:border-b-0 hover:bg-(--mz-hover)">
+              <a key={i.id} href={href(`/issues/${i.id}`)} className="flex h-9 items-center gap-3 border-b border-(--multica-edge) px-3 text-[13px] last:border-b-0 hover:bg-(--multica-hover)">
                 <StatusIcon status={i.status} /><span className="text-xs text-muted-foreground">{i.id}</span><span className="truncate">{i.title}</span>
               </a>
             ))}
@@ -170,7 +170,7 @@ export function RuntimesScreen() {
           <div className="grid h-8 items-center gap-3 px-3 text-xs text-muted-foreground" style={{ gridTemplateColumns: RT_COLS }}><span>名称</span><span>CLI</span><span>智能体</span><span>负载</span><span>状态</span></div>
           {head("机器", w.runtimes.length)}
           {w.runtimes.map((r) => (
-            <div key={r.id} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)" style={{ gridTemplateColumns: RT_COLS }}>
+            <div key={r.id} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--multica-hover)" style={{ gridTemplateColumns: RT_COLS }}>
               <span className="flex min-w-0 items-center gap-2"><Server className="size-4 shrink-0 text-muted-foreground" /><span className="font-medium">{r.name}</span><span className="truncate text-muted-foreground">{r.detail}</span></span>
               <span className="text-muted-foreground">—</span>
               <span className="tabular-nums">{r.agents}</span>
@@ -180,13 +180,13 @@ export function RuntimesScreen() {
           ))}
           {head("云服务", 0)}
           {CLOUD.map(([name, by, state]) => (
-            <div key={name} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)" style={{ gridTemplateColumns: RT_COLS }}>
+            <div key={name} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--multica-hover)" style={{ gridTemplateColumns: RT_COLS }}>
               <span className="flex min-w-0 items-center gap-2"><Cpu className="size-4 shrink-0 text-muted-foreground" /><span className="font-medium">{name}</span><span className="truncate text-muted-foreground">{by}</span></span>
               <span className="text-muted-foreground">—</span><span className="text-muted-foreground">—</span><span className="text-muted-foreground">—</span>
-              <span><span className={`rounded-md px-1.5 py-0.5 text-xs ${state === "未连接" ? "bg-(--mz-warning)/15 text-(--mz-warning-text) dark:text-(--mz-warning)" : "bg-muted text-muted-foreground"}`}>{state}</span></span>
+              <span><span className={`rounded-md px-1.5 py-0.5 text-xs ${state === "未连接" ? "bg-(--warning)/15 text-(--mz-warning-text) dark:text-(--warning)" : "bg-muted text-muted-foreground"}`}>{state}</span></span>
             </div>
           ))}
-          <div className="mt-6 flex items-center gap-4 rounded-xl border border-(--mz-surface-border) bg-card p-4">
+          <div className="mt-6 flex items-center gap-4 rounded-xl border border-(--multica-edge) bg-card p-4">
             <div className="flex-1">
               <p className="text-sm font-semibold">运行时已准备好, 和智能体开始吧</p>
               <p className="mt-1 text-[13px] text-muted-foreground">让智能体帮你安排任务和协调其他智能体。</p>
@@ -206,7 +206,7 @@ export function MembersScreen() {
       <PageHeader actions={<HeaderButton label="邀请成员"><UserPlus /></HeaderButton>}><Title icon={<Users />}>成员</Title></PageHeader>
       <div className="mz-scroll flex-1 overflow-y-auto px-2 py-2 md:px-4">
         {w.members.map((m) => (
-          <div key={m.id} className="flex h-11 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)">
+          <div key={m.id} className="flex h-11 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--multica-hover)">
             <MemberFace initials={m.initials} size={24} /><span className="font-medium">{m.name}</span><span className="text-muted-foreground">{m.email}</span>
             <span className="ml-auto rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{m.role}</span>
           </div>
@@ -225,7 +225,7 @@ export function UsageScreen() {
       <div className="mz-scroll flex-1 overflow-y-auto p-4 md:p-6">
         <div className="grid gap-3 sm:grid-cols-3">
           {[["运行次数", w.agents.reduce((n, g) => n + g.runs, 0)], ["进行中的任务", w.issues.filter((i) => i.status === "in_progress").length], ["本周完成", w.issues.filter((i) => i.status === "done").length]].map(([k, v]) => (
-            <div key={k} className="rounded-xl border border-(--mz-surface-border) bg-card p-4">
+            <div key={k} className="rounded-xl border border-(--multica-edge) bg-card p-4">
               <p className="text-xs text-muted-foreground">{k}</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{v}</p>
             </div>

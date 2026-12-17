@@ -26,7 +26,7 @@ interface Draft {
 
 const blank = (d?: CreateDefaults): Draft => ({ title: "", description: "", status: d?.status ?? "todo", priority: "none", assignee: { kind: "agent", id: "fixture" }, projectId: d?.projectId ?? null, labelIds: [], parentId: d?.parentId ?? null });
 
-const chip = "inline-flex h-7 items-center gap-1.5 rounded-lg border border-(--mz-surface-border) bg-background px-2 text-[13px] outline-none hover:bg-(--mz-hover) focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-(--mz-hover)";
+const chip = "inline-flex h-7 items-center gap-1.5 rounded-lg border border-(--multica-edge) bg-background px-2 text-[13px] outline-none hover:bg-(--multica-hover) focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-(--multica-hover)";
 
 export function CreateDialog({ open, defaults, onOpenChange }: { open: boolean; defaults?: CreateDefaults; onOpenChange: (o: boolean) => void }) {
   const w = useWorkspace();
@@ -63,8 +63,8 @@ export function CreateDialog({ open, defaults, onOpenChange }: { open: boolean; 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        overlayClassName="bg-(--mz-scrim)"
-        className={cn("top-[29%] translate-y-0 gap-0 rounded-xl border-(--mz-surface-border) bg-(--mz-raised) p-0 shadow-(--mz-floating-shadow) sm:max-w-[672px]", wide && "top-[5%] sm:max-w-[900px]")}
+        overlayClassName="bg-(--multica-scrim)"
+        className={cn("top-[29%] translate-y-0 gap-0 rounded-xl border-(--multica-edge) bg-(--popover) p-0 shadow-(--shadow-float) sm:max-w-[672px]", wide && "top-[5%] sm:max-w-[900px]")}
         onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.preventDefault(), submit())}
       >
         <div className="flex items-center gap-1 px-5 pt-4">
@@ -73,8 +73,8 @@ export function CreateDialog({ open, defaults, onOpenChange }: { open: boolean; 
             <ChevronRight className="size-3" />
             {parent ? <span className="truncate">{parent.id} 的子任务</span> : <span className="text-foreground">{agentMode ? "通过智能体创建" : "手动创建"}</span>}
           </nav>
-          <button type="button" aria-label={wide ? "还原" : "展开"} onClick={() => setWide(!wide)} className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover)"><Maximize2 className="size-3.5" /></button>
-          <button type="button" aria-label="关闭" onClick={() => onOpenChange(false)} className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover)"><X className="size-4" /></button>
+          <button type="button" aria-label={wide ? "还原" : "展开"} onClick={() => setWide(!wide)} className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover)"><Maximize2 className="size-3.5" /></button>
+          <button type="button" aria-label="关闭" onClick={() => onOpenChange(false)} className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover)"><X className="size-4" /></button>
         </div>
         <DialogTitle className="sr-only">新建任务</DialogTitle>
         <DialogDescription className="sr-only">填写标题和属性后创建任务</DialogDescription>
@@ -91,7 +91,7 @@ export function CreateDialog({ open, defaults, onOpenChange }: { open: boolean; 
                 );
               })}
               <Picker options={actors.filter((o) => o.value?.kind === "agent")} placeholder="选择智能体..." selected={(v) => sameActor(v, draft.assignee)} onPick={(v) => set({ assignee: v })}>
-                <button type="button" aria-label="更多智能体" className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-(--mz-hover)"><ChevronDown className="size-4" /></button>
+                <button type="button" aria-label="更多智能体" className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-(--multica-hover)"><ChevronDown className="size-4" /></button>
               </Picker>
             </div>
             <textarea autoFocus aria-label="告诉智能体要做什么" value={draft.description} onChange={(e) => set({ description: e.target.value })} placeholder="告诉智能体要做什么, 例如: 「修复网页项目中收件箱加载慢的问题」" className={cn("mt-3 w-full resize-none bg-transparent text-[15px] outline-none placeholder:text-muted-foreground", wide ? "h-80" : "h-[120px]")} />
@@ -136,9 +136,9 @@ export function CreateDialog({ open, defaults, onOpenChange }: { open: boolean; 
           </div>
           </>
         )}
-        <div className="flex items-center gap-2 border-t border-(--mz-surface-border) px-4 py-3">
-          <button type="button" aria-label="添加附件" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover)"><Paperclip className="size-4" /></button>
-          <button type="button" onClick={() => setAgentMode(!agentMode)} className={cn("ml-auto inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[13px] whitespace-nowrap", agentMode ? "text-muted-foreground hover:bg-(--mz-hover)" : "border border-(--mz-brand)/40 text-(--mz-brand) hover:bg-(--mz-brand)/8")}>
+        <div className="flex items-center gap-2 border-t border-(--multica-edge) px-4 py-3">
+          <button type="button" aria-label="添加附件" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover)"><Paperclip className="size-4" /></button>
+          <button type="button" onClick={() => setAgentMode(!agentMode)} className={cn("ml-auto inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[13px] whitespace-nowrap", agentMode ? "text-muted-foreground hover:bg-(--multica-hover)" : "border border-(--mz-brand)/40 text-(--mz-brand) hover:bg-(--mz-brand)/8")}>
             <ArrowLeftRight className="size-3.5" />{agentMode ? "切换到手动" : "切换到智能体"}
           </button>
           <label className="flex items-center gap-2 text-[13px] whitespace-nowrap text-muted-foreground">

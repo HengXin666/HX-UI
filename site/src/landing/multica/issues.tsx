@@ -50,7 +50,7 @@ export function IssuesScreen({ loc, mine = false, projectId, title }: { loc: Loc
         {title ?? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" className="inline-flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-medium outline-none hover:bg-(--mz-hover) data-[state=open]:bg-(--mz-selected)">
+              <button type="button" className="inline-flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-medium outline-none hover:bg-(--multica-hover) data-[state=open]:bg-(--multica-selected)">
                 <ClipboardCheck className="size-4 shrink-0" />
                 <span className="truncate">{mine ? "我的任务" : (view?.name ?? "全部任务")}</span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -68,7 +68,7 @@ export function IssuesScreen({ loc, mine = false, projectId, title }: { loc: Loc
         <FilterMenu loc={loc} filters={filters} />
         {n > 0 && (
           <>
-            <button type="button" onClick={() => go(path, writeFilters(loc.query, NO_FILTERS), true)} className="hidden h-7 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground sm:inline-flex sm:items-center">
+            <button type="button" onClick={() => go(path, writeFilters(loc.query, NO_FILTERS), true)} className="hidden h-7 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--multica-hover) hover:text-foreground sm:inline-flex sm:items-center">
               重置
             </button>
             <SaveView onSave={saveView} />
@@ -101,7 +101,7 @@ function SaveView({ onSave }: { onSave: (name: string) => void }) {
       <PopoverTrigger asChild>
         <button type="button" className="hidden h-7 rounded-md bg-primary px-2.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 sm:inline-flex sm:items-center">保存为视图</button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 rounded-xl border-(--mz-surface-border) p-3 shadow-(--mz-menu-shadow)">
+      <PopoverContent align="start" className="w-64 rounded-xl border-(--multica-edge) p-3 shadow-(--multica-menu-shadow)">
         <form onSubmit={submit} className="flex flex-col gap-2">
           <label className="text-xs text-muted-foreground" htmlFor="mz-view-name">视图名称</label>
           <input id="mz-view-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="例如: 本周要发布的" className="h-8 rounded-md border border-input bg-transparent px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />

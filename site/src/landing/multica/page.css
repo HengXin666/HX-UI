@@ -1,4 +1,4 @@
-/* Page rules of the Multica replica; colours come from tokens.css */
+/* Page rules of the Multica replica; colours come from the multica skin and tokens.css */
 [data-landing="multica"] {
   color-scheme: light;
 }
@@ -9,9 +9,7 @@
 }
 
 [data-landing="multica"] body {
-  background: var(--mz-shell);
-  font-family: var(--font-sans);
-  font-feature-settings: normal;
+  background: var(--sidebar);
 }
 
 [data-landing="multica"] .mz-scroll {

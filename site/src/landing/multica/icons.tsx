@@ -6,10 +6,10 @@ import type { ActorRef, PriorityId, StatusId, Workspace } from "./types";
 const STATUS_COLOR: Record<StatusId, string> = {
   backlog: "text-muted-foreground",
   todo: "text-muted-foreground",
-  in_progress: "text-(--mz-warning)",
-  in_review: "text-(--mz-success)",
+  in_progress: "text-(--warning)",
+  in_review: "text-(--success)",
   blocked: "text-destructive",
-  done: "text-(--mz-info)",
+  done: "text-(--info)",
   cancelled: "text-muted-foreground",
 };
 
@@ -66,8 +66,8 @@ export function StatusIcon({ status, className }: { status: StatusId; className?
 const BAR_COLOR: Record<PriorityId, string> = {
   urgent: "text-destructive",
   high: "text-(--mz-priority-high)",
-  medium: "text-(--mz-warning)",
-  low: "text-(--mz-info)",
+  medium: "text-(--warning)",
+  low: "text-(--info)",
   none: "text-muted-foreground",
 };
 const FILLED: Record<PriorityId, number> = { urgent: 3, high: 3, medium: 2, low: 1, none: 0 };
@@ -124,7 +124,7 @@ export function MemberFace({ initials, size = 20 }: { initials: string; size?: n
 
 export function ActorAvatar({ w, actor, size = 20 }: { w: Workspace; actor: ActorRef | null; size?: number }) {
   if (!actor)
-    return <span className="inline-block shrink-0 rounded-full border border-dashed border-(--mz-faint)" style={{ width: size - 2, height: size - 2 }} aria-hidden />;
+    return <span className="inline-block shrink-0 rounded-full border border-dashed border-(--multica-faint)" style={{ width: size - 2, height: size - 2 }} aria-hidden />;
   if (actor.kind === "agent") {
     const g = w.agents.find((x) => x.id === actor.id);
     return <AgentFace hue={g?.hue ?? 250} size={size} />;

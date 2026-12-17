@@ -4,6 +4,7 @@ import "./tokens.css";
 import "./page.css";
 import * as React from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
 import { CreateDialog } from "./create-dialog";
 import { IssueScreen } from "./issue";
@@ -71,12 +72,28 @@ export default function MulticaLanding() {
   const [palette, setPalette] = React.useState(false);
   const prefs = usePrefs();
 
+  const { skin } = useTheme();
+  const siteSkin = React.useRef(skin);
   React.useEffect(() => {
-    document.documentElement.dataset.landing = "multica";
+    siteSkin.current = skin;
+  }, [skin]);
+
+  // Portals read the skin from <html>, and the docs ThemeProvider rewrites data-skin on every theme change, so keep it pinned while mounted
+  React.useEffect(() => {
+    const el = document.documentElement;
+    const pin = () => {
+      if (el.dataset.skin !== "multica") el.dataset.skin = "multica";
+    };
+    el.dataset.landing = "multica";
+    pin();
+    const watch = new MutationObserver(pin);
+    watch.observe(el, { attributes: true, attributeFilter: ["data-skin"] });
     const prevTitle = document.title;
     document.title = "Multica";
     return () => {
-      delete document.documentElement.dataset.landing;
+      watch.disconnect();
+      delete el.dataset.landing;
+      el.dataset.skin = siteSkin.current;
       document.title = prevTitle;
     };
   }, []);
@@ -137,10 +154,10 @@ export default function MulticaLanding() {
   return (
     <ShellCtx.Provider value={api}>
       <TooltipProvider delayDuration={400}>
-        <div data-landing="multica" className="flex h-dvh w-full overflow-hidden bg-(--mz-shell) text-foreground antialiased" style={prefsStyle(prefs)}>
+        <div data-landing="multica" data-skin="multica" className="flex h-dvh w-full overflow-hidden bg-(--sidebar) text-foreground antialiased" style={prefsStyle(prefs)}>
           <div className="hidden md:flex"><Rail section={section} /></div>
           <div className="flex min-w-0 flex-1 flex-col">
-            <main aria-label="Multica" className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background md:mt-2 md:mr-2 md:rounded-xl md:shadow-(--mz-surface-shadow) md:ring-1 md:ring-(--mz-surface-border)">
+            <main aria-label="Multica" className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background md:mt-2 md:mr-2 md:rounded-xl md:shadow-(--shadow-soft) md:ring-1 md:ring-(--multica-edge)">
               {docked && panel && side}
               <section className="flex min-w-0 flex-1 flex-col">{screenFor(loc)}</section>
             </main>
@@ -148,8 +165,8 @@ export default function MulticaLanding() {
           </div>
           {!docked && panel && (
             <div className="fixed inset-0 z-40 flex">
-              <button type="button" aria-label="关闭侧栏" className="absolute inset-0 bg-(--mz-scrim)" onClick={() => setPanelState(false)} />
-              <div className={cn("relative flex h-full bg-(--mz-shell) shadow-(--mz-floating-shadow) animate-in slide-in-from-left-4 fade-in-0 duration-150")}>
+              <button type="button" aria-label="关闭侧栏" className="absolute inset-0 bg-(--multica-scrim)" onClick={() => setPanelState(false)} />
+              <div className={cn("relative flex h-full bg-(--sidebar) shadow-(--shadow-float) animate-in slide-in-from-left-4 fade-in-0 duration-150")}>
                 <div className="md:hidden"><Rail section={section} onNavigate={() => setPanelState(false)} /></div>
                 {side}
               </div>

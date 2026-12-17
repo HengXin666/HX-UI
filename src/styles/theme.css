@@ -7,12 +7,13 @@
 @import "./effects.css";
 @import "./spectrum.css";
 @import "./quiet.css";
+@import "./multica.css";
 
 /*
  * HX-UI 2 设计令牌
  * - 变量名与 shadcn/ui 主题格式完全一致: 任何 shadcn 主题 (tweakcn 等) 的 :root / .dark 块可以直接粘贴覆盖.
  * - 颜色用 OKLCH, 亮暗两套; 强调色可用 data-theme 切换 (zinc 默认 / indigo / emerald / rose / amber); ink 是连中性色一起换的强调色预设.
- * - 皮肤用 data-skin 切换, 和强调色正交: 不写或 default 是原样, quiet 换成安静的材质 (见文件后部).
+ * - 皮肤用 data-skin 切换, 和强调色正交: 不写或 default 是原样, quiet 换成安静的材质, multica 换成 Multica 的锌灰 (见文件后部).
  * - Agent 组件的 --hx-agent-* 令牌默认取 DSH 的值 (src/agent/agent.css), 不改这里的任何令牌
  * - 动效时长与缓动也是令牌, 组件与 motion 预设都从这里读.
  */
@@ -75,6 +76,8 @@
 
   --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.04), 0 4px 16px -4px oklch(0 0 0 / 0.08);
   --shadow-float: 0 2px 6px oklch(0 0 0 / 0.05), 0 24px 48px -12px oklch(0 0 0 / 0.18);
+  /* 对话框, 抽屉, 侧滑面板的遮罩 */
+  --hx-overlay-bg: oklch(0 0 0 / 0.5);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -252,6 +255,98 @@
   --quiet-faint: #6b6b70;
   --quiet-ghost: #46464b;
   --quiet-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(0 0 0 / 0.1);
+}
+
+/*
+ * Multica 皮肤 (data-skin="multica"): 取自 Multica (multica.ai v0.16.0) 的 shadcn 中性锌灰, 与文档站复刻页 #/landing/multica 同源.
+ * 亮色浅灰外壳 (侧栏) 上放近白画布和白卡片, 近黑主按钮, 0.5rem 圆角, Inter 字体; 暗色是三级锌灰外壳 / 画布 / 卡片, 浮层再亮一级.
+ * 这里只有令牌; 令牌够不着的材质 (菜单与对话框的描边和投影, 分段, 字体) 在 multica.css. 强调色仍听 data-theme.
+ */
+[data-skin="multica"] {
+  --radius: 0.5rem;
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  --background: oklch(0.988087 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.21 0.006 285.885);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.505 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --destructive: oklch(0.577 0.245 27.325);
+  --success: oklch(0.55 0.16 145);
+  --warning: oklch(0.75 0.16 85);
+  --info: oklch(0.55 0.18 250);
+  --border: oklch(0.945 0.003 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.705 0.015 286.067);
+  --sidebar: oklch(0.964435 0.001327 286.375);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: oklch(0.935 0.003 286.375);
+  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-border: oklch(0.92 0.004 286.32);
+
+  /* 卡片贴边的浅影, 对话框和浮动面板的大投影 */
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-float: 0 20px 50px -12px rgb(15 23 42 / 0.14), 0 4px 14px -2px rgb(15 23 42 / 0.06);
+
+  /* multica 专用: 悬停与选中底, 表面描边, 菜单投影, 遮罩, 提示底, 第三级文字 */
+  --multica-hover: oklch(0.967 0.001 286.375);
+  --multica-selected: oklch(0.95 0.002 286.375);
+  --multica-edge: oklch(0.92 0.004 286.32);
+  --multica-menu-shadow: 0 8px 24px rgb(15 23 42 / 0.08), 0 2px 6px rgb(15 23 42 / 0.05);
+  --multica-scrim: oklch(0 0 0 / 18%);
+  --multica-tooltip: oklch(0.21 0.006 285.885);
+  --multica-faint: oklch(0.606 0.016 285.938);
+
+  --hx-menu-shadow: var(--multica-menu-shadow);
+  --hx-overlay-bg: var(--multica-scrim);
+  --hx-tooltip-bg: var(--multica-tooltip);
+  --hx-tooltip-fg: oklch(0.985 0 0);
+  --hx-tooltip-padding: 0.25rem 0.5rem;
+}
+.dark[data-skin="multica"], .dark [data-skin="multica"], [data-skin="multica"] .dark {
+  --background: oklch(0.175 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0.006 285.885);
+  --popover: oklch(0.248 0.007 285.885);
+  --primary: oklch(0.92 0.004 286.32);
+  --primary-foreground: oklch(0.21 0.006 285.885);
+  --secondary: oklch(0.286 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.286 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.286 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.65 0.15 145);
+  --warning: oklch(0.7 0.16 85);
+  --info: oklch(0.65 0.18 250);
+  --border: oklch(1 0 0 / 6%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.552 0.016 285.938);
+  --sidebar: oklch(0.148 0.005 285.823);
+  --sidebar-accent: oklch(0.286 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.26);
+  --shadow-float: inset 0 1px 0 0 oklch(1 0 0 / 8%), 0 28px 64px -10px rgb(0 0 0 / 0.72), 0 8px 22px -4px rgb(0 0 0 / 0.44);
+
+  --multica-hover: oklch(0.286 0.006 286.033);
+  --multica-selected: oklch(0.308 0.006 286.033);
+  --multica-edge: oklch(1 0 0 / 9%);
+  --multica-menu-shadow: 0 12px 32px -4px rgb(0 0 0 / 0.54), 0 4px 10px -2px rgb(0 0 0 / 0.32);
+  --multica-scrim: oklch(0 0 0 / 55%);
+  --multica-tooltip: oklch(0.3 0.006 286.033);
+  --multica-faint: oklch(0.6 0.015 286.067);
 }
 
 @theme inline {

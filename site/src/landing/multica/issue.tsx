@@ -89,14 +89,14 @@ function Subtasks({ w, issue }: { w: Workspace; issue: Issue }) {
             <StatusIcon status="todo" className="size-3" />{done}/{subs.length}
           </span>
         )}
-        <button type="button" aria-label="添加子任务" onClick={() => shell.openCreate({ parentId: issue.id, projectId: issue.projectId })} className="ml-auto inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground">
+        <button type="button" aria-label="添加子任务" onClick={() => shell.openCreate({ parentId: issue.id, projectId: issue.projectId })} className="ml-auto inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover) hover:text-foreground">
           <Plus className="size-4" />
         </button>
       </div>
       {open && subs.length > 0 && (
-        <div className="mt-2 overflow-hidden rounded-xl border border-(--mz-surface-border)">
+        <div className="mt-2 overflow-hidden rounded-xl border border-(--multica-edge)">
           {subs.map((s) => (
-            <a key={s.id} href={href(`/issues/${s.id}`)} className="flex h-9 items-center gap-3 border-b border-(--mz-surface-border) px-3 text-sm last:border-b-0 hover:bg-(--mz-hover)">
+            <a key={s.id} href={href(`/issues/${s.id}`)} className="flex h-9 items-center gap-3 border-b border-(--multica-edge) px-3 text-sm last:border-b-0 hover:bg-(--multica-hover)">
               <PriorityIcon priority={s.priority} />
               <StatusIcon status={s.status} />
               <span className="text-xs text-muted-foreground tabular-nums">{s.id}</span>
@@ -131,7 +131,7 @@ function ActivityFeed({ w, issue }: { w: Workspace; issue: Issue }) {
         <h2 className="text-[15px] font-semibold">动态</h2>
         <div className="flex items-center rounded-lg bg-muted p-0.5" role="tablist">
           {tabs.map(([id, label, n]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("h-6 rounded-md px-2 text-xs text-muted-foreground", tab === id && "bg-background text-foreground shadow-(--mz-surface-shadow)")}>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("h-6 rounded-md px-2 text-xs text-muted-foreground", tab === id && "bg-background text-foreground shadow-(--shadow-soft)")}>
               {label}{n !== undefined && <span className="ml-1 tabular-nums">{n}</span>}
             </button>
           ))}
@@ -141,7 +141,7 @@ function ActivityFeed({ w, issue }: { w: Workspace; issue: Issue }) {
       <ul className="mt-4 space-y-2">
         {shown.map((a) =>
           a.kind === "comment" ? (
-            <li key={a.id} className="rounded-xl border border-(--mz-surface-border) bg-card p-4">
+            <li key={a.id} className="rounded-xl border border-(--multica-edge) bg-card p-4">
               <div className="flex items-center gap-2 text-sm">
                 <ActorAvatar w={w} actor={a.actor} size={20} />
                 <span className="font-medium">{actorName(w, a.actor)}</span>
@@ -159,7 +159,7 @@ function ActivityFeed({ w, issue }: { w: Workspace; issue: Issue }) {
           ),
         )}
       </ul>
-      <div className="mt-3 rounded-xl border border-(--mz-surface-border) bg-card focus-within:border-ring">
+      <div className="mt-3 rounded-xl border border-(--multica-edge) bg-card focus-within:border-ring">
         <textarea
           aria-label="留下评论"
           value={text}
@@ -169,7 +169,7 @@ function ActivityFeed({ w, issue }: { w: Workspace; issue: Issue }) {
           className="field-sizing-content min-h-12 w-full resize-none bg-transparent px-3 pt-3 text-[15px] outline-none placeholder:text-muted-foreground"
         />
         <div className="flex items-center justify-end gap-1 px-2 pb-2">
-          <button type="button" aria-label="附件" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover)"><Paperclip className="size-4" /></button>
+          <button type="button" aria-label="附件" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover)"><Paperclip className="size-4" /></button>
           <button type="button" aria-label="发送评论" onClick={send} disabled={!text.trim()} className="inline-flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground enabled:bg-primary enabled:text-primary-foreground disabled:opacity-60">
             <ArrowUp className="size-4" />
           </button>
@@ -224,9 +224,9 @@ export function IssueBody({ issue, header }: { issue: Issue; header?: React.Reac
             <Description key={issue.id} issue={issue} />
             <Checklist issue={issue} />
             <div className="mt-4 flex items-center gap-1">
-              <button type="button" aria-pressed={eyes > 1} onClick={() => setEyes(eyes > 1 ? 1 : 2)} className="inline-flex h-6 items-center gap-1 rounded-md border border-(--mz-info)/40 bg-(--mz-info)/10 px-2 text-xs text-(--mz-info)">👀 {eyes}</button>
-              <button type="button" aria-label="添加表情" className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover)"><SmilePlus className="size-3.5" /></button>
-              <button type="button" aria-label="添加附件" className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover)"><Paperclip className="size-3.5" /></button>
+              <button type="button" aria-pressed={eyes > 1} onClick={() => setEyes(eyes > 1 ? 1 : 2)} className="inline-flex h-6 items-center gap-1 rounded-md border border-(--info)/40 bg-(--info)/10 px-2 text-xs text-(--info)">👀 {eyes}</button>
+              <button type="button" aria-label="添加表情" className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover)"><SmilePlus className="size-3.5" /></button>
+              <button type="button" aria-label="添加附件" className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover)"><Paperclip className="size-3.5" /></button>
             </div>
             <Subtasks w={w} issue={issue} />
             <ActivityFeed w={w} issue={issue} />

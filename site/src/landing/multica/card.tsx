@@ -13,7 +13,7 @@ function Progress({ done, total }: { done: number; total: number }) {
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
       <svg viewBox="0 0 14 14" className="size-3.5" aria-hidden>
         <circle cx="7" cy="7" r={r} fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
-        <circle cx="7" cy="7" r={r} fill="none" stroke="var(--mz-success)" strokeWidth="1.5" strokeDasharray={`${(done / total) * c} ${c}`} transform="rotate(-90 7 7)" />
+        <circle cx="7" cy="7" r={r} fill="none" stroke="var(--success)" strokeWidth="1.5" strokeDasharray={`${(done / total) * c} ${c}`} transform="rotate(-90 7 7)" />
       </svg>
       {done}/{total}
     </span>
@@ -30,8 +30,8 @@ export function IssueCard({ w, issue, d, ghost }: { w: Workspace; issue: Issue; 
   return (
     <div
       className={cn(
-        "rounded-lg border-[0.5px] border-(--mz-surface-border) bg-card px-2.5 py-3 shadow-(--mz-surface-shadow) transition-colors group-hover/card:border-foreground/15 group-hover/card:bg-(--mz-hover)",
-        ghost && "rotate-[1.5deg] border-foreground/15 shadow-(--mz-menu-shadow)",
+        "rounded-lg border-[0.5px] border-(--multica-edge) bg-card px-2.5 py-3 shadow-(--shadow-soft) transition-colors group-hover/card:border-foreground/15 group-hover/card:bg-(--multica-hover)",
+        ghost && "rotate-[1.5deg] border-foreground/15 shadow-(--multica-menu-shadow)",
       )}
     >
       <div className="flex items-center gap-1.5">

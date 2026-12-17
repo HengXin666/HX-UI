@@ -51,7 +51,7 @@ export function Board({ w, groups, d }: { w: Workspace; groups: Group[]; d: Disp
               <div className="flex items-center gap-1">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button type="button" aria-label="更多操作" className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground data-[state=open]:bg-(--mz-hover)">
+                    <button type="button" aria-label="更多操作" className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover) hover:text-foreground data-[state=open]:bg-(--multica-hover)">
                       <Ellipsis className="size-3.5" />
                     </button>
                   </DropdownMenuTrigger>
@@ -61,7 +61,7 @@ export function Board({ w, groups, d }: { w: Workspace; groups: Group[]; d: Disp
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <button type="button" aria-label="新建任务" onClick={() => shell.openCreate({ status: g.status })} className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground">
+                <button type="button" aria-label="新建任务" onClick={() => shell.openCreate({ status: g.status })} className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-(--multica-hover) hover:text-foreground">
                   <Plus className="size-3.5" />
                 </button>
               </div>

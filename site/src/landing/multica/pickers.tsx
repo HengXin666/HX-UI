@@ -31,7 +31,7 @@ export function Picker<V>({ options, selected, onPick, children, placeholder, he
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align={align} className="w-64 rounded-xl border-(--mz-surface-border) p-0 shadow-(--mz-menu-shadow)" onClick={(e) => e.stopPropagation()}>
+      <PopoverContent align={align} className="w-64 rounded-xl border-(--multica-edge) p-0 shadow-(--multica-menu-shadow)" onClick={(e) => e.stopPropagation()}>
         <Command loop>
           <CommandInput placeholder={placeholder} className="h-9 text-[13px]" />
           <CommandList className="max-h-72 p-1">
