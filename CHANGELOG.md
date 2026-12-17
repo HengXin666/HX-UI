@@ -4,6 +4,27 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.23.0
+
+Multica 皮肤: `data-skin="multica"` 把原生组件换成 Multica 的锌灰样子, 和复刻页同一套令牌; Agent 对话行换成 DeepSeek Harness 的源码。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.23.0/hx-ui-2.23.0.tgz
+```
+
+### 新增
+
+- 皮肤 `multica` (#186): `ThemeSkin` 多了 `"multica"`, `<ThemeProvider defaultSkin="multica">`, `useTheme().setSkin("multica")`, 或 `<html data-skin="multica">` / 任意容器上写. 令牌在 `theme.css` (亮暗两套, 0.5rem 圆角, Inter 字体, `--multica-*` 附加令牌), 令牌够不着的材质在 `styles/multica.css` (卡片, 菜单与弹层, 对话框, 描边与幽灵按钮, 分段选中项, 侧栏项). 文档页 `#/ui/multica-skin`, 顶栏皮肤下拉可切
+- `--hx-overlay-bg`: Dialog, Sheet, Drawer 的遮罩底色令牌, 默认与原来的 50% 黑相同 (#186)
+- Agent 对话行改用 DeepSeek Harness 0.3.0-rc.2 客户端的源码 (`src/agent/dsh/`, MIT, 见 `THIRD_PARTY_NOTICES.md`): 上下文注入, 推理, 工具调用分组树, 程序调用, 运行状态; 推理默认收起为「思考 · 首行」, `keepReasoningOpen` 保持展开; `todo_write` 显示「更新任务清单」 (#184)
+
+### 变更
+
+- `@hx/ui/fonts.css` 同时引入 Inter (`@fontsource-variable/inter` 成为依赖); 浏览器只下载页面用到的字体 (#186)
+- 文档站 Multica 复刻页改用库皮肤, `tokens.css` 只留页面独有的 `--mz-*` (#186)
+
 ## 2.22.0
 
 可拖列宽: 网格或表格的每一列拖表头边缘改宽, 按浏览器记住。
