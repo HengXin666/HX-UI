@@ -128,11 +128,13 @@ const mustStyles: [string, RegExp][] = [
   ["Preflight", /box-sizing:\s*border-box/],
 ];
 for (const [what, re] of mustStyles) if (!re.test(styles)) fail(`styles.css 缺 ${what}`);
+// Preflight 的标志是通配选择器上的 border-box 重置; 组件自己的 box-sizing 不算
+const PREFLIGHT = /\*,[^{]*\{box-sizing:\s*border-box;\s*border:\s*0 solid/;
 const BP_TOKEN = /--bp-graph-bg/;
 if (BP_TOKEN.test(styles)) fail("styles.css 不应带蓝图样式 (蓝图是拓展包, 走 blueprint/styles.css)");
 const bpStyles = css("dist/blueprint/styles.css");
 if (!BP_TOKEN.test(bpStyles)) fail("blueprint/styles.css 缺蓝图样式 --bp-graph-bg");
-if (/box-sizing:\s*border-box/.test(bpStyles) || /--brand:/.test(bpStyles)) fail("blueprint/styles.css 不应再带 Preflight 或核心令牌 (由 styles.css 提供)");
+if (PREFLIGHT.test(bpStyles) || /--brand:/.test(bpStyles)) fail("blueprint/styles.css 不应再带 Preflight 或核心令牌 (由 styles.css 提供)");
 // 只去掉行首开始的注释块: "@source \"./x/**/*.js\"" 里的 "/**/" 不是注释
 const noComments = (s: string) => s.replace(/^\s*\/\*[\s\S]*?\*\//gm, "");
 const sourcesOf = (s: string) => [...s.matchAll(/@source\s+["']([^"']+)["']/g)].map((m) => m[1]);
@@ -154,7 +156,7 @@ const AGENT_TOKEN = /--hx-code-bg/;
 if (AGENT_TOKEN.test(styles)) fail("styles.css 不应带 Agent 样式 (Agent 是拓展包, 走 agent/styles.css)");
 const agentStyles = css("dist/agent/styles.css");
 if (!AGENT_TOKEN.test(agentStyles)) fail("agent/styles.css 缺 Agent 样式 --hx-code-bg");
-if (/box-sizing:\s*border-box/.test(agentStyles) || /--brand:/.test(agentStyles)) fail("agent/styles.css 不应再带 Preflight 或核心令牌 (由 styles.css 提供)");
+if (PREFLIGHT.test(agentStyles) || /--brand:/.test(agentStyles)) fail("agent/styles.css 不应再带 Preflight 或核心令牌 (由 styles.css 提供)");
 if (/\bagent\//.test(tw)) fail("tailwind.css 不应引 Agent 样式或扫描 agent/ (Agent 走 agent.css)");
 const agentTw = checkTwEntry("dist/agent.css");
 if (!sourcesOf(agentTw).every((s) => s.startsWith("./agent/"))) fail("agent.css 的 @source 只应指向 ./agent/");
