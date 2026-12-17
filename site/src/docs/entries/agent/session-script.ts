@@ -1,5 +1,5 @@
 /**
- * 完整会话的演示剧本 (数据为虚构): 用户提问 -> 编排者思考, 列计划 -> 派出 4 个并行子 Agent (探索 / 实现 / 测试 / 审查,
+ * 完整会话的演示剧本 (数据为虚构): 开头是一轮已结束的历史 (history-turn.ts), 然后用户提问 -> 编排者思考, 列计划 -> 派出 4 个并行子 Agent (探索 / 实现 / 测试 / 审查,
  * 测试再派一条后台命令) -> 探索把调用点清单交接给实现, 结果回传编排者 (图上光点) -> 实现写文件前停下等批准 (父线程上浮,
  * 点批准或 7 秒后自动继续) -> 各自交回结果 -> 编排者自己读文件, 改代码 (diff), 跑测试 (终端) -> 最终回答.
  * 全程带用量: 每条消息开头一份提示 / 缓存 / 上下文快照, 生成时逐块 usage-delta (实时 tokens/s), 结束时最终用量.
@@ -7,6 +7,7 @@
  * 每个工具结果报 tokens; 收尾读文件 + 跑整套测试把占用推过压缩线 (160k), 最终回答前压缩到 4.3 万 (上下文检视器的演示).
  */
 import { estimateTokens, type AgentContextInfo, type AgentEvent, type AgentUsage } from "@/agent";
+import { historyTurn } from "./history-turn";
 import type { Step } from "./samples";
 
 export const LEAD = "lead";
@@ -243,6 +244,7 @@ export function sessionScript(): Step[] {
   spent.clear();
   const tFinal = 31_600;
   const cues: Cue[] = [
+    { t: 0, events: historyTurn() },
     { t: 0, events: [{ type: "user-message", messageId: "u1", text: "给 debounce 加一个 leading 选项：改完所有调用点、补上测试，最后给我一份审查结论" }] },
     { t: 300, events: [{ type: "agent-spawn", agentId: LEAD, name: "编排者", role: "lead", model: "hx-opus", status: "running", task: "拆分任务, 派发子 Agent, 汇总结果" }, ...start(LEAD, "hx-opus", { inputTokens: 131_000, cachedInputTokens: 118_200, cacheWriteTokens: 2_100, contextTokens: 131_000 })] },
     ...stream(LEAD, 900, "lead-r1", PLAN, { every: 30, size: 3, reasoning: true }),

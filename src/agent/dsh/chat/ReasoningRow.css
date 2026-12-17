@@ -1,0 +1,78 @@
+/* Ported from @deepseek-ai/dsh-client-ui-chat 0.3.0-rc.2 (MIT, Copyright (c) 2026 DeepSeek); ReasoningRow.module.css with class names prefixed */
+.dsh-reasoning_root {
+  display: flex;
+  flex-direction: column;
+}
+
+.dsh-reasoning_root:not([data-expanded]) {
+  contain: size layout;
+  height: calc(24px + var(--dsh-content-font-delta, 0px));
+}
+
+.dsh-reasoning_row {
+  overflow: hidden;
+}
+
+/* The uncapped body scrolls with the conversation; keep its collapse toggle
+   reachable. Compact Markdown code banners stay in flow below this header. */
+.dsh-reasoning_root[data-expanded] [data-open] [data-disclosure-header] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--dsw-alias-bg-base);
+}
+
+.dsh-reasoning_leading {
+  flex-shrink: 0;
+}
+
+.dsh-reasoning_title {
+  font-weight: 400;
+}
+
+.dsh-reasoning_separator {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  margin: 0 8px;
+  border-radius: 1px;
+  background: var(--dsw-alias-label-caption);
+}
+
+/* Think text reads the secondary tier — one step under the body size
+   (setting −1 at ≤14, setting −2 above), shared with every flow-row title
+   and summary. */
+.dsh-reasoning_summary {
+  min-width: 0;
+  overflow: hidden;
+  flex: 1 1 auto;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+  white-space: nowrap;
+}
+
+.dsh-reasoning_summaryText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dsh-reasoning_summary[data-streaming] {
+  mask-image: linear-gradient(to right, black calc(100% - 48px), transparent);
+}
+
+.dsh-reasoning_summary[data-streaming] .dsh-reasoning_summaryText {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.dsh-reasoning_root:not([data-preview]) .dsh-reasoning_separator,
+.dsh-reasoning_root:not([data-preview]) .dsh-reasoning_summary {
+  display: none;
+}
+
+.dsh-reasoning_thinkBody {
+  /* Indent under the title, which starts at leading (16 + delta) + gap 6. */
+  padding: 4px 0 4px calc(22px + var(--dsh-content-font-delta, 0px));
+  min-width: 0;
+}

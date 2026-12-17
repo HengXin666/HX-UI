@@ -114,22 +114,8 @@ export function liveProcessTitle(summary: ProcessSummary): string {
   return `${processTitle(summary)}，正在思考下一步`;
 }
 
-/** Leading activity of a closed group, picks its glyph */
-export const processLead = (summary: ProcessSummary): ProcessActivity | "thinking" => summary.running?.kind ?? summary.counts[0]?.kind ?? "thinking";
-
 /** Activity a program call's sub-calls share, titles the call ("读取文件 ×4") */
 export type SubCallActivity = "read" | "search" | "edit" | "commands" | "web" | "agents" | "plan" | "questions";
-
-export const SUB_CALL_TITLE: Record<SubCallActivity, string> = {
-  read: "读取文件",
-  search: "查找文本",
-  edit: "编辑文件",
-  commands: "运行命令",
-  web: "联网",
-  agents: "子智能体",
-  plan: "计划",
-  questions: "提问",
-};
 
 function subCallActivity(name: string): SubCallActivity | undefined {
   switch (processActivity(name)) {

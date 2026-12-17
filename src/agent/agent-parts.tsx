@@ -120,7 +120,9 @@ export const ActivityGroup = React.memo(function ActivityGroup({ parts, streamin
     <div data-slot="activity" className={cn("min-w-0", className)}>
       <ProcessGroup parts={parts} live={live} defaultOpen={open}>
         {parts.map((p) => (
-          <PartView key={p.id} part={p} />
+          <div key={p.id} data-chat-flow-key={p.id}>
+            <PartView part={p} />
+          </div>
         ))}
       </ProcessGroup>
     </div>
@@ -139,7 +141,7 @@ const PartView = React.memo(function PartView({ part }: { part: AgentPart }) {
         </div>
       );
     case "context":
-      return <ContextRow label={part.label} text={part.text} />;
+      return <ContextRow label={part.label} text={part.text} summary={part.summary} />;
     case "reasoning":
       return (
         <Reasoning
@@ -149,7 +151,7 @@ const PartView = React.memo(function PartView({ part }: { part: AgentPart }) {
           endedAt={part.endedAt}
           markdown={markdown}
           openWhileStreaming={!!display?.keepReasoningOpen}
-          defaultOpen={!!display?.keepReasoningOpen || display?.collapseWhenDone === false}
+          defaultOpen={!!display?.keepReasoningOpen}
         />
       );
     case "tool":

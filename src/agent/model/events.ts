@@ -33,8 +33,8 @@ export type AgentEvent =
   | { type: "tool-child"; messageId: string; callId: string; event: AgentEvent }
   /** 程序调用里的一次子调用 (PTC 的 ptc-dispatch): 按 subCallId 新建或合并; 状态, 参数, 输出, 结果随后续事件更新 */
   | { type: "tool-sub-call"; messageId: string; callId: string; subCallId: string; name?: string; args?: Record<string, unknown>; status?: ToolStatus; output?: string; result?: unknown; error?: string; exitCode?: number | null; at?: number }
-  /** 注入进上下文的一段内容, 画成一行 "上下文注入 · <label>" */
-  | { type: "context-injection"; messageId: string; partId: string; label: string; text?: string; agentId?: string }
+  /** 注入进上下文的一段内容, 画成一行 "上下文注入 · <label> · <summary>"; summary 是这段注入的一句话说明 (可选) */
+  | { type: "context-injection"; messageId: string; partId: string; label: string; text?: string; summary?: string; agentId?: string }
   | { type: "notice"; messageId: string; partId: string; kind: NoticeKind; text: string; detail?: string; agentId?: string }
   /** 上下文构成 (合并进 message.context): 系统提示 / 工具定义 / 注入的大小, 窗口与压缩线; 见 model/context.ts */
   | { type: "context"; messageId: string; context: AgentContextInfo; at?: number }
@@ -192,7 +192,7 @@ function applyToParts(parts: AgentPart[], e: AgentEvent): AgentPart[] {
     case "tool-sub-call":
       return updateCall(parts, e.callId, (c) => ({ ...c, subCalls: upsertSubCall(c.subCalls ?? [], e) }));
     case "context-injection":
-      return updatePart(parts, e.partId, () => ({ type: "context", id: e.partId, label: e.label, text: e.text, agentId: e.agentId }));
+      return updatePart(parts, e.partId, () => ({ type: "context", id: e.partId, label: e.label, text: e.text, summary: e.summary, agentId: e.agentId }));
     case "notice":
       return updatePart(parts, e.partId, () => ({ type: "notice", id: e.partId, kind: e.kind, text: e.text, detail: e.detail, agentId: e.agentId }));
     default:

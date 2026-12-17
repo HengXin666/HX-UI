@@ -18,14 +18,14 @@ document.documentElement.dataset.parity = "dsh";
 /** Finds a named element for the runner (see TurnTarget in turn-cases.ts); clicks go to its row button */
 function resolve(name: string): { box: HTMLElement; row: HTMLElement } | null {
   const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)];
-  const pair = (box: HTMLElement | undefined) => (box ? { box, row: box.querySelector<HTMLElement>(":scope > .hx-flow > .hx-flow-row, :scope > .hx-flow-row") ?? box } : null);
+  const row = (box: HTMLElement) => box.querySelector<HTMLElement>("[data-disclosure-row], [data-step-process] > div > button") ?? box;
+  const pair = (box: HTMLElement | undefined) => (box ? { box, row: row(box) } : null);
   const sub = /^p(\d+)s(\d+)$/.exec(name);
-  if (sub) return pair(all("[data-program]")[Number(sub[1])]?.querySelectorAll<HTMLElement>(":scope > .hx-flow > .hx-flow-body > .hx-tree > [data-slot='tool-call']:not([data-tool='source'])")[Number(sub[2])]);
+  if (sub) return pair(all("[data-program-call]")[Number(sub[1])]?.closest<HTMLElement>("[data-chat-call-id]")?.querySelectorAll<HTMLElement>("[data-subcalls] > [data-chat-call-id]")[Number(sub[2])]);
   const m = /^(g|ctx|r|p)(\d+)$/.exec(name);
   if (m) {
-    const sel = { g: "[data-slot='process-group']", ctx: "[data-slot='context']", r: "[data-slot='reasoning']", p: "[data-program]" }[m[1] as "g" | "ctx" | "r" | "p"];
-    const el = all(sel)[Number(m[2])];
-    return m[1] === "p" ? pair(el) : el ? { box: el, row: el.querySelector<HTMLElement>(":scope > .hx-flow-row") ?? el } : null;
+    const sel = { g: "[data-slot='process-group']", ctx: "[data-slot='context']", r: "[data-slot='reasoning']", p: "[data-program-call]" }[m[1] as "g" | "ctx" | "r" | "p"];
+    return pair(all(sel)[Number(m[2])]);
   }
   const one = { user: "[data-slot='user-message']", header: "[data-slot='turn-header']", changes: "[data-slot='changed-files']", actions: "[data-slot='turn-actions']" }[name];
   if (one) {
