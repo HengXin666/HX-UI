@@ -62,8 +62,8 @@ export type AgentPart =
   | { type: "tool"; id: string; call: ToolCallData; agentId?: string }
   | { type: "notice"; id: string; kind: NoticeKind; text: string; detail?: string; agentId?: string; compaction?: CompactionInfo }
   | { type: "file"; id: string; name: string; mediaType?: string; url?: string; size?: number; agentId?: string }
-  /** 注入进这一轮上下文的一段内容 (运行时上下文, 技能目录, 时间 ...): 一行 "上下文注入 · runtime-context" */
-  | { type: "context"; id: string; label: string; text?: string; agentId?: string };
+  /** 注入进这一轮上下文的一段内容 (运行时上下文, 技能目录, 时间 ...): 一行 "上下文注入 · runtime-context"; summary 是这段注入的一句话说明 (DSH 的 notice), 跟在来源后面 */
+  | { type: "context"; id: string; label: string; text?: string; summary?: string; agentId?: string };
 
 /** 一次上下文压缩: 前后 token 数; 压缩前的对话在之后的请求里只剩摘要 */
 export interface CompactionInfo {

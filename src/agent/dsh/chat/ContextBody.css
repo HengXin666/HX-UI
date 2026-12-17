@@ -1,0 +1,170 @@
+/* Ported from @deepseek-ai/dsh-client-ui-chat 0.3.0-rc.2 (MIT, Copyright (c) 2026 DeepSeek); ContextBody.module.css with class names prefixed */
+/* Expanded context bodies: one code-block surface shared by every form, so the
+   disclosure keeps the Figma 10:2482 geometry whichever form renders inside. */
+
+.dsh-context-body_text {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Source fields beneath the text: dimmer than the content they describe. */
+.dsh-context-body_fields {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.dsh-context-body_field {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dsh-context-body_fieldKey {
+  flex: none;
+  min-width: 96px;
+  color: var(--dsw-alias-label-caption);
+}
+
+.dsh-context-body_fieldValue {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  overflow-wrap: anywhere;
+}
+
+/* instructions: the reconciled files, above their text. */
+.dsh-context-body_files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-context-body_file {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dsh-context-body_filePath {
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dsh-context-body_fileAction {
+  color: var(--dsw-alias-label-caption);
+}
+
+/* catalog: a replacement notice above one row per published entry. */
+.dsh-context-body_catalogNotice {
+  margin: 0 0 6px;
+  color: var(--dsw-alias-label-caption);
+}
+
+
+.dsh-context-body_entries {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-context-body_entry {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dsh-context-body_entryName {
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.dsh-context-body_entryDescription {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* snapshot: one titled block per contributing subsystem. */
+.dsh-context-body_sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.dsh-context-body_section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-context-body_sectionName {
+  color: var(--dsw-alias-label-caption);
+}
+
+.dsh-context-body_sectionText {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* system update: a notice the message attaches to one source, above that source's text. */
+.dsh-context-body_sectionNotice {
+  margin: 0;
+  color: var(--dsw-alias-label-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* relay: who sent this, above what they said. */
+.dsh-context-body_relaySender {
+  margin: 0 0 6px;
+  color: var(--dsw-alias-label-caption);
+  overflow-wrap: anywhere;
+}
+
+/* recall: one row per source session, with how much of it survived. */
+.dsh-context-body_recalls {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-context-body_recall {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dsh-context-body_recallLabel {
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dsh-context-body_recallCounts {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
+}

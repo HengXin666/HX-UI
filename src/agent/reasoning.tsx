@@ -1,13 +1,14 @@
 "use client";
 /**
- * Reasoning row of the DSH 0.3 conversation: "思考 · <first line>"; while streaming the preview is the latest finished paragraph's first line under a right fade.
- * Opens to the full text under the title; a reader's toggle wins over the automatic state.
- * Ported from @deepseek-ai/dsh-client-ui-chat ReasoningRow; Copyright (c) DeepSeek, MIT License
+ * Reasoning row: "思考 · <first line>", drawn by DeepSeek Harness's own ReasoningRow (src/agent/dsh/chat, ported from @deepseek-ai/dsh-client-ui-chat).
+ * The expanded body is HX-UI's Markdown at the small size.
  */
 import * as React from "react";
 import { Markdown, type MarkdownProps } from "./markdown/markdown";
-import { Disclosure } from "./parts/disclosure";
-import { DshIcon } from "./parts/dsh-icons";
+import { ReasoningRow, type UsePresentation } from "./dsh/chat/ReasoningRow";
+import { disclosureFrom } from "./dsh/chat/use-disclosure";
+import { t } from "./dsh/locale";
+import { STANDARD_POLICY } from "./turn";
 
 export interface ReasoningProps {
   text: string;
@@ -17,55 +18,26 @@ export interface ReasoningProps {
   /** Open while streaming (default false: the collapsed row previews the latest line) */
   openWhileStreaming?: boolean;
   defaultOpen?: boolean;
-  /** Title, "思考" by default */
-  title?: React.ReactNode;
   markdown?: Omit<MarkdownProps, "children" | "streaming">;
   className?: string;
 }
 
-const clean = (s: string) => s.replaceAll("**", "").trim();
+const usePresentation: UsePresentation = (select) => select(STANDARD_POLICY);
 
-function firstLine(text: string): string {
-  const i = text.indexOf("\n");
-  return clean(i < 0 ? text : text.slice(0, i));
-}
-
-/** First line of the latest paragraph whose first line has ended; empty until one has */
-function latestLine(text: string): string {
-  let out = "";
-  let start = 0;
-  const separator = /\r?\n(?:[\t ]*\r?\n)+/g;
-  for (;;) {
-    const next = separator.exec(text);
-    const end = next === null ? text.length : next.index + next[0].indexOf("\n");
-    const nl = text.indexOf("\n", start);
-    if (nl !== -1 && nl <= end && text.slice(start, nl).trim()) out = text.slice(start, nl).trim();
-    if (next === null) return clean(out);
-    start = next.index + next[0].length;
-  }
-}
-
-export const Reasoning = React.memo(function Reasoning({ text, streaming = false, openWhileStreaming = false, defaultOpen = false, title, markdown, className }: ReasoningProps) {
-  const [touched, setTouched] = React.useState<boolean | null>(null);
-  const open = touched ?? (streaming ? openWhileStreaming : defaultOpen);
-  const preview = open ? undefined : streaming ? latestLine(text) : firstLine(text);
+export const Reasoning = React.memo(function Reasoning({ text, streaming = false, openWhileStreaming = false, defaultOpen = false, markdown, className }: ReasoningProps) {
+  const initial = streaming ? openWhileStreaming : defaultOpen;
+  const useDisclosure = React.useMemo(() => disclosureFrom(initial), [initial]);
+  const renderSlot = React.useCallback(
+    (_slot: "conversation.chat.reasoning.body", body: { text: string; running: boolean }) => (
+      <Markdown size="sm" streaming={body.running} animated={false} {...markdown}>
+        {body.text}
+      </Markdown>
+    ),
+    [markdown],
+  );
   return (
-    <Disclosure
-      data-slot="reasoning"
-      className={className}
-      icon={<DshIcon glyph="think-outline" size={14} />}
-      title={title ?? "思考"}
-      summary={preview ? <span className="hx-reasoning-preview" data-streaming={streaming || undefined}>{preview}</span> : undefined}
-      running={streaming}
-      open={open}
-      onOpenChange={setTouched}
-      expandable={text.trim() !== ""}
-    >
-      <div className="hx-reasoning-body">
-        <Markdown size="sm" streaming={streaming} animated={false} {...markdown}>
-          {text}
-        </Markdown>
-      </div>
-    </Disclosure>
+    <div data-slot="reasoning" className={className}>
+      <ReasoningRow text={text} running={streaming} usePresentation={usePresentation} useDisclosure={useDisclosure} renderSlot={renderSlot} t={t} />
+    </div>
   );
 });

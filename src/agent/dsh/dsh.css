@@ -1,0 +1,48 @@
+/*
+ * Transcript rows ported from DeepSeek Harness 0.3.0-rc.2 (MIT, Copyright (c) 2026 DeepSeek): their stylesheets, and the DSH variables they read mapped onto HX-UI's Agent tokens (--hx-agent-*).
+ * The mapping block is the only place DSH names meet HX-UI tokens; restyle the rows by overriding the --hx-agent-* tokens.
+ */
+@import "./primitives/TextShimmer.css";
+@import "./primitives/DisclosureRow.css";
+@import "./primitives/InspectButton.css";
+@import "./chat/accessibility.css";
+@import "./chat/ContextInjectionRow.css";
+@import "./chat/ContextBody.css";
+@import "./chat/ReasoningRow.css";
+@import "./chat/ChatGroupSeat.css";
+@import "./chat/TurnProcessNodeView.css";
+@import "./chat/RunningStatus.css";
+@import "./tool/ToolCallTree.css";
+@import "./tool/ProgramCallRow.css";
+@import "./tool/ToolRow.css";
+
+:root,
+.dark {
+  --dsh-content-font-size: var(--hx-agent-text);
+  --dsh-content-font-delta: calc(var(--dsh-content-font-size) - 14px);
+  --dsh-content-font-delta-secondary: 0px;
+  --dsh-content-font-size-secondary: var(--hx-agent-text-secondary);
+  --dsh-code-font-size: var(--hx-agent-code-block-text);
+  --dsh-code-font-delta: 0px;
+  --dsw-alias-label-primary: var(--hx-agent-label-primary);
+  --dsw-alias-label-secondary: var(--hx-agent-label-secondary);
+  --dsw-alias-label-tertiary: var(--hx-agent-label-tertiary);
+  --dsw-alias-label-caption: var(--hx-agent-label-caption);
+  --dsw-alias-label-shimmer: var(--hx-agent-label-shimmer);
+  --dsw-alias-label-deep-diving: var(--hx-agent-deep-diving);
+  --dsw-alias-label-deep-diving-shimmer: var(--hx-agent-deep-diving-shimmer);
+  --dsw-alias-border-l1: var(--hx-agent-border-faint);
+  --dsw-alias-border-l2: var(--hx-agent-border);
+  --dsw-alias-border-l3: var(--hx-agent-border-l3);
+  --dsw-alias-bg-base: var(--hx-agent-canvas);
+  --dsw-alias-interactive-bg-hover-solid: var(--hx-agent-hover-solid);
+  --dsw-alias-markdown-code-block: var(--hx-agent-code-block);
+  --dsw-alias-state-error-primary: var(--hx-agent-state-error);
+  --dsw-alias-state-success-primary: var(--hx-agent-state-success);
+  --dsw-alias-state-warn-label: var(--hx-agent-state-warn);
+  --dsw-radius-sm: var(--hx-agent-radius-sm);
+  --dsw-radius-md: var(--hx-agent-radius-md);
+  --dsw-radius-lg: var(--hx-agent-radius-lg);
+  --dsw-font-markdown-code-block-small: var(--dsh-code-font-size) / calc(16px + var(--dsh-code-font-delta)) var(--hx-agent-font-code);
+  --dsw-font-xs-13: 13px/20px var(--font-sans, system-ui);
+}

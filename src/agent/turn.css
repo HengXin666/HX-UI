@@ -1,5 +1,5 @@
 /*
- * Agent turn output in DSH 0.3 geometry: turn process header, program call tree, tool cards, changed files, message actions, user bubble, running status.
+ * Agent turn output in DSH 0.3 geometry: tool bodies, changed files, message actions, user bubble; the transcript rows themselves are DSH's own (dsh/dsh.css).
  * Ported from @deepseek-ai/dsh-client-ui-* CSS modules (chat, tool, primitives, deliverables); Copyright (c) DeepSeek, MIT License
  */
 
@@ -8,47 +8,9 @@
 .hx-turn > * + * { margin-top: 4px; }
 .hx-turn > [data-turn-gap="reply"] + * { margin-top: 12px; }
 .hx-turn > [data-slot="turn-header"] + * { margin-top: 16px; }
+.hx-turn > [data-slot="running-status"] { margin-top: 12px; }
 .hx-turn > [data-slot="turn-actions"] { margin-top: 20px; margin-left: -6px; }
 .hx-turn > [data-slot="changed-files"] { margin-top: 16px; }
-
-/* Turn process header: one line above the whole turn's process, 0.5px rule below */
-.hx-turn-header {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  height: 33px;
-  margin: 0;
-  padding: 0 0 8px;
-  border: 0;
-  border-bottom: 0.5px solid var(--hx-agent-border);
-  background: none;
-  color: var(--hx-agent-label-tertiary);
-  font: inherit;
-  font-size: var(--hx-agent-text);
-  text-align: left;
-  cursor: pointer;
-  transition: color var(--hx-agent-dur-color) ease;
-}
-.hx-turn-header:disabled { cursor: default; }
-.hx-turn-header:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
-@media (hover: hover) { .hx-turn-header:hover:not(:disabled) { color: var(--hx-agent-label-secondary); } }
-.hx-turn-header-label { min-width: 0; overflow: hidden; font-size: inherit; line-height: var(--hx-agent-leading); text-overflow: ellipsis; white-space: nowrap; }
-.hx-turn-header-num { font-family: var(--hx-agent-font-code); font-variant-numeric: tabular-nums; }
-.hx-turn-header svg { flex: none; width: 14px; height: 14px; margin-left: 4px; color: inherit; transition: transform var(--hx-agent-dur-color) ease; }
-.hx-turn-header[aria-expanded="true"] svg { transform: rotate(180deg); }
-
-/* Process group leading: the lead activity glyph; the chevron on hover, focus and while open */
-.hx-flow[data-size="group"][data-state="open"] > .hx-flow-row .hx-flow-icon { opacity: 0; }
-
-/* Program call tree: rows under a call's first row, indented past its icon with a guide on its title edge */
-.hx-tree { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 2px 22px; padding-left: 8px; border-left: 0.5px solid var(--hx-agent-border); }
-.hx-tree-rows { display: flex; flex-direction: column; gap: 4px; }
-/* A sub-call still running stays in primary ink until it ends */
-.hx-tree [data-slot="tool-call"][data-status="running"] > .hx-flow > .hx-flow-row,
-.hx-tree [data-slot="tool-call"][data-status="preparing"] > .hx-flow > .hx-flow-row,
-[data-slot="tool-call"][data-program][data-status="running"] > .hx-flow > .hx-flow-row { color: var(--hx-agent-label-primary); }
-.hx-tree-more { cursor: pointer; border-radius: var(--hx-agent-radius-sm); }
 
 /* File path target: dotted underline, the link ends where its text ends */
 .hx-path-link {
@@ -70,8 +32,6 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.hx-flow-summary-error { color: var(--hx-agent-state-error); }
-.hx-flow-summary-stopped { color: var(--hx-agent-state-warn); }
 .hx-diff-stat { margin-left: 10px; font-family: var(--hx-agent-font-code); font-size: calc(var(--hx-agent-flow-text) - 2px); transform: translateY(0.5px); }
 .hx-flow-row[aria-expanded="true"] .hx-diff-added { color: var(--hx-agent-state-success); }
 .hx-flow-row[aria-expanded="true"] .hx-diff-removed { color: var(--hx-agent-state-error); }
@@ -224,15 +184,6 @@
 .hx-user-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; max-width: min(calc(748px * 0.702), 82%); }
 .hx-bubble { max-width: 100%; padding: var(--hx-agent-bubble-padding, 10px 16px); border-radius: var(--hx-agent-bubble-radius, var(--hx-agent-radius-xl)); background: var(--hx-agent-bubble); color: var(--hx-agent-bubble-fg, var(--hx-agent-label-primary)); font-size: var(--hx-agent-bubble-text, var(--hx-agent-text)); line-height: var(--hx-agent-bubble-leading, 22px); white-space: pre-wrap; word-break: break-word; }
 
-/* Running status: the deep-diving line at the end of a running turn */
-.hx-running { position: relative; display: flex; flex-direction: column; align-items: flex-start; color: var(--hx-agent-deep-diving); font-size: calc(var(--hx-agent-text) - 2px); line-height: 22px; user-select: none; --hx-agent-label-shimmer: var(--hx-agent-deep-diving-shimmer); }
-.hx-turn > .hx-running { margin-top: 12px; }
-.hx-running-content { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-top: 4px; min-width: 0; }
-.hx-running-text { min-width: 0; font-variant-numeric: tabular-nums; }
-.hx-running-icon { position: relative; display: inline-flex; flex: none; width: 14px; height: 14px; overflow: hidden; contain: strict; }
-@keyframes hx-running-enter { from { opacity: 0; transform: translateY(-8px); } 40% { opacity: 1; } }
-@media (prefers-reduced-motion: no-preference) { .hx-running { animation: hx-running-enter var(--hx-agent-dur-enter) var(--hx-agent-ease-enter); } }
-
 /* Turn error */
 .hx-turn-error { display: flex; flex-direction: column; gap: 4px; }
 .hx-turn-error-head { display: flex; align-items: center; gap: 6px; height: 24px; color: var(--hx-agent-state-error); font-size: var(--hx-agent-flow-text); }
@@ -241,23 +192,11 @@
 /* Rows that enter a running turn fade in; a closing body fades before it unmounts */
 @keyframes hx-row-enter { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
-  .hx-turn[data-live] > :is([data-slot="disclosure"], [data-slot="reasoning"], [data-slot="tool-call"], [data-slot="context"]),
-  .hx-tree > [data-slot="tool-call"] { animation: hx-row-enter 100ms var(--hx-agent-ease) both; }
+  .hx-turn[data-live] > :is([data-slot="disclosure"], [data-slot="reasoning"], [data-slot="tool-call"], [data-slot="context"]) { animation: hx-row-enter 100ms var(--hx-agent-ease) both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hx-turn-header,
-  .hx-turn-header svg,
   .hx-inspect { transition: none; }
-  .hx-running { animation: none; }
 }
-
-/* Reasoning: preview on the 20px line, faded at the right edge while it streams */
-[data-slot="reasoning"] > .hx-flow-row .hx-flow-summary { line-height: 20px; }
-[data-slot="reasoning"] > .hx-flow-row .hx-flow-summary:has([data-streaming]) { mask-image: linear-gradient(to right, black calc(100% - 48px), transparent); }
-[data-slot="reasoning"] > .hx-flow-row .hx-flow-summary:has([data-streaming]) .hx-flow-summary-text { overflow: visible; text-overflow: clip; }
-.hx-reasoning-body { min-width: 0; color: var(--hx-agent-label-tertiary); font-size: var(--hx-agent-flow-text); line-height: 20px; }
-.hx-reasoning-body > .hx-md { color: inherit; font-size: inherit; }
-.hx-reasoning-body :where(p, li) { margin-block: 0; font-size: inherit; line-height: inherit; }
 
 /* DSH text uses the font's default figures (the site body turns on cv11 / ss01) */
 [data-slot="message-list"] { font-feature-settings: normal; }

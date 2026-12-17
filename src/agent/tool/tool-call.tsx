@@ -1,18 +1,20 @@
 "use client";
 /**
- * One tool call as a DSH 0.3 tool row: "<verb> · <target>" with the expanded body under it; a program call (run_code) as "工具调用 ×N · <description>" over its sub-call tree.
- * Views come from the tool name (views/index.ts); unknown tools use the generic row.
- * - running: the header shimmers; failed: the failure line replaces the target in error ink; interrupted: "已停止" in warning ink
- * - awaiting-approval: opens with the approval bar under it
+ * One tool call in the conversation: DeepSeek Harness's own Tool call tree (src/agent/dsh/tool, ported from @deepseek-ai/dsh-client-ui-tool), fed through the adapter.
+ * A program call (run_code) is "工具调用 ×N · <description>" over its source row and sub-calls; other calls are "<verb> · <target>".
+ * The expanded body comes from the HX tool view registered for the name (views/index.ts); tools without one keep DSH's input and output card.
+ * Pinned views (questions) render their body alone; a call awaiting approval gets the approval bar under its row.
  */
 import * as React from "react";
 import type { ToolCallData } from "../model/types";
-import { isProgramCall } from "../model/process";
-import { Disclosure, StatusPill } from "../parts/disclosure";
+import { toDshBlock } from "../dsh/adapter";
+import { disclosureFrom, useDisclosure } from "../dsh/chat/use-disclosure";
+import { t } from "../dsh/locale";
+import { ToolCallTree } from "../dsh/tool/ToolCallTree";
+import type { ToolCallBlock } from "../dsh/types";
 import { useAgentUI, type ToolView } from "./context";
 import { ApprovalBar } from "./views/interactive";
-import { resolveToolView } from "./views";
-import { ProgramCall } from "./program-call";
+import { defaultToolViews, genericView, imageView, questionView, readView, resolveToolView, searchView, subagentView, terminalView, todoView, webFetchView, webSearchView, writeView, editView } from "./views";
 
 export interface ToolCallProps {
   call: ToolCallData;
@@ -22,58 +24,61 @@ export interface ToolCallProps {
   className?: string;
 }
 
-export const RUNNING = new Set(["preparing", "running"]);
+/** DSH's wire name for each built-in HX view, so HX's tool name aliases get DSH's titles and icons */
+const DSH_NAMES = new Map<ToolView, string>([
+  [terminalView, "bash"],
+  [readView, "read"],
+  [writeView, "write"],
+  [editView, "edit"],
+  [searchView, "grep"],
+  [webFetchView, "web_fetch"],
+  [webSearchView, "web_search"],
+  [imageView, "read_image"],
+  [todoView, "todo_write"],
+  [questionView, "ask_user_question"],
+  [subagentView, "subagent"],
+]);
 
-/** The failure line of a failed call, the warning of an interrupted one */
-export function failureSummary(call: ToolCallData): React.ReactNode {
-  if (call.status === "error") return <span className="hx-flow-summary-error">{(call.error ?? "失败").split("\n")[0]}</span>;
-  if (call.status === "interrupted") return <span className="hx-flow-summary-stopped">已停止</span>;
-  if (call.status === "denied") return <span className="hx-flow-summary-stopped">已拒绝</span>;
-  return null;
-}
+/** DSH name of a call: the built-in view its name resolves to, else its own name */
+const dshName = (name: string): string => DSH_NAMES.get(resolveToolView(name, defaultToolViews)) ?? name;
 
 export const ToolCall = React.memo(function ToolCall({ call, view: viewProp, defaultOpen, className }: ToolCallProps) {
-  const { toolViews } = useAgentUI();
-  const program = !viewProp && isProgramCall(call);
+  const { toolViews, actions, cwd, display } = useAgentUI();
   const view = viewProp ?? resolveToolView(call.name, toolViews);
-  const [touched, setTouched] = React.useState<boolean | null>(null);
-  const auto = defaultOpen ?? (call.status === "awaiting-approval" || (view.defaultOpen?.(call) ?? false));
-  const open = touched ?? auto;
-  if (program) return <ProgramCall call={call} className={className} />;
-  const icon = typeof view.icon === "function" ? view.icon(call) : view.icon;
-  const Body = view.Body;
-  const failure = failureSummary(call);
-  const extra = view.suffix?.(call);
+  const block = React.useMemo(() => toDshBlock(call, undefined, dshName), [call]);
+  const open = defaultOpen ?? (call.status === "awaiting-approval" || (view.defaultOpen?.(call) ?? false));
+  const disclosure = React.useMemo(() => (open ? disclosureFrom(true) : useDisclosure), [open]);
+  const renderBody = React.useCallback(
+    (b: ToolCallBlock) => {
+      if (b.hx.subCalls?.length || b.name === "run_code" || b.name === "cua_run_code") return null;
+      const v = b.hx === call && viewProp ? viewProp : resolveToolView(b.hx.name, toolViews);
+      return v === genericView || !v.Body ? null : <v.Body call={b.hx} />;
+    },
+    [call, viewProp, toolViews],
+  );
+  const openFile = React.useCallback((path: string, options?: { line?: number }) => actions.onOpenFile?.(path, options?.line), [actions]);
+  const inspectCall = React.useMemo(() => {
+    const onInspect = actions.onInspect;
+    if (!onInspect) return undefined;
+    const find = (c: ToolCallData, id: string): ToolCallData | undefined => (c.id === id ? c : c.subCalls?.map((s) => find(s, id)).find(Boolean));
+    return (id: string) => {
+      const hit = find(call, id);
+      if (hit) onInspect(hit);
+    };
+  }, [actions, call]);
+  const node = React.useMemo(() => ({ data: { root: block } }), [block]);
 
-  if (view.pinned?.(call) && Body) {
+  if (view.pinned?.(call) && view.Body) {
     return (
       <div data-slot="tool-call" data-tool={call.name} data-status={call.status} className={className}>
-        <Body call={call} />
+        <view.Body call={call} />
       </div>
     );
   }
 
   return (
-    <div data-slot="tool-call" data-tool={call.name} data-status={call.status} className={className} data-chat-call-id={call.id}>
-      <Disclosure
-        bare
-        icon={icon}
-        title={view.title?.(call) ?? call.name}
-        summary={failure ?? view.summary?.(call)}
-        summarySuffix={failure ? null : view.summarySuffix?.(call)}
-        suffix={
-          <>
-            {extra}
-            {call.status === "awaiting-approval" && <StatusPill tone="warning">等待批准</StatusPill>}
-          </>
-        }
-        running={RUNNING.has(call.status)}
-        open={open}
-        onOpenChange={setTouched}
-        expandable={call.status !== "preparing" && !!Body}
-      >
-        {Body ? <Body call={call} /> : null}
-      </Disclosure>
+    <div data-slot="tool-call" data-tool={call.name} data-status={call.status} className={className}>
+      <ToolCallTree node={node} cwd={cwd} openFile={openFile} inspectCall={inspectCall} useDisclosure={disclosure} t={t} programCallsOpen={display?.programCallsOpen ?? false} renderBody={renderBody} />
       {call.status === "awaiting-approval" && <ApprovalBar call={call} />}
     </div>
   );

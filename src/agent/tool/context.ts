@@ -58,12 +58,13 @@ export type PlanCallDisplay = "hidden" | "line" | "card";
 /**
  * 过程的展开策略 (对标 DSH 的显示设置), 都不给时保持原来的默认:
  * openWhileStreaming 生成中展开过程分组与思考 (默认分组展开, 思考收起); collapseWhenDone 完成后自动收起 (默认 true);
- * keepReasoningOpen 思考链一直展开 (默认 false)
+ * keepReasoningOpen 思考链一直展开 (默认 false); programCallsOpen 程序调用 (run_code) 一直展开, 不可收起 (DSH 的 Verbose 工作详情, 默认 false)
  */
 export interface AgentDisplay {
   openWhileStreaming?: boolean;
   collapseWhenDone?: boolean;
   keepReasoningOpen?: boolean;
+  programCallsOpen?: boolean;
 }
 
 export interface AgentUIConfig {

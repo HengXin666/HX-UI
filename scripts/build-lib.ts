@@ -101,6 +101,13 @@ const copies: [string, string][] = [
   ["src/agent/turn.css", "dist/agent/turn.css"],
   ["src/agent/voice.css", "dist/agent/voice.css"],
   ["src/components/ui/spin.css", "dist/components/ui/spin.css"],
+  // DSH transcript rows (src/agent/dsh): dsh.css and every stylesheet it imports
+  ...walk(join(ROOT, "src/agent/dsh"))
+    .filter((f) => f.endsWith(".css"))
+    .map((f): [string, string] => {
+      const rel = relative(ROOT, f).replace(/\\/g, "/");
+      return [rel, rel.replace(/^src\//, "dist/")];
+    }),
 ];
 for (const [from, to] of copies) {
   mkdirSync(dirname(join(ROOT, to)), { recursive: true });
