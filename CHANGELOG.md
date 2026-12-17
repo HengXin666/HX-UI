@@ -4,6 +4,20 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.22.0
+
+可拖列宽: 网格或表格的每一列拖表头边缘改宽, 按浏览器记住。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.22.0/hx-ui-2.22.0.tgz
+```
+
+### 新增
+
+- `@hx/ui/ui/column-resize`: `useColumnWidths({ columns, storageKey })` 与 `ColumnResizeHandle`. 所有行读同一个 `--hx-cols` 变量 (多层缩进的树也对齐); 拖动用 pointer capture + rAF 改变量不重渲染; 双击或 Enter 按最宽的 `data-col` 格子自适应; 方向键 ±8 / Shift ±32, Home 回默认; 存进 localStorage, `reset()` 重置; 弹性列拖过变固定宽, 末尾补填充轨道. 纯逻辑在 `@hx/ui/ui/column-resize-model`. 文档 `#/ui/column-resize` (#178, #179)
+
 ## 2.21.0
 
 业务特化: 下游仓库缺组件时先进 HX-UI, 文档站多了第 4 个分区; Agent 对话输出换成 DSH 0.3 的样子。
