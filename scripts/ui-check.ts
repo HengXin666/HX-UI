@@ -453,4 +453,41 @@ await check("Terminal 快捷键条: 方向键分普通 / 应用光标模式, 粘
   assert.equal(tmm.exitLabel({ code: null, reason: "连接已断开" }), "连接已断开")
 })
 
+const cr = await import("../src/components/ui/column-resize-model.ts");
+const COLS = [
+  { id: "pick", width: 16, min: 16, resizable: false },
+  { id: "state", width: 72, min: 56, max: 160 },
+  { id: "title", flex: true, min: 160 },
+  { id: "last", width: 72, min: 56 },
+];
+
+await check("column-resize: 默认模板, 弹性列占剩余, 没有填充轨道", () => {
+  assert.equal(cr.columnTemplate(COLS, {}), "16px 72px minmax(160px,1fr) 72px");
+});
+
+await check("column-resize: 弹性列拖过变固定, 末尾补填充轨道, 前面列位置不变", () => {
+  assert.equal(cr.columnTemplate(COLS, { title: 300 }), "16px 72px 300px 72px minmax(0,1fr)");
+});
+
+await check("column-resize: 夹紧 min / max, 自适应时这一列换 max-content", () => {
+  assert.equal(cr.columnTemplate(COLS, { state: 10, last: 5000 }), `16px 56px minmax(160px,1fr) ${cr.DEFAULT_MAX}px`);
+  assert.equal(cr.columnTemplate(COLS, {}, "state"), "16px max-content minmax(160px,1fr) 72px");
+  assert.equal(cr.columnTemplate(COLS, {}, "title"), "16px 72px max-content 72px minmax(0,1fr)");
+});
+
+await check("column-resize: 存储解析丢掉坏数据, 不可拖列和未知列", () => {
+  assert.deepEqual(cr.parseWidths('{"state":120,"pick":40,"x":9,"last":"a","title":99.6}', COLS), { state: 120, title: 160 });
+  assert.deepEqual(cr.parseWidths("not json", COLS), {});
+  assert.deepEqual(cr.parseWidths("[1,2]", COLS), {});
+  assert.deepEqual(cr.parseWidths(null, COLS), {});
+});
+
+await check("column-resize: withWidth 回默认, 方向键步长", () => {
+  const w = cr.withWidth({ state: 100 }, COLS[1], undefined);
+  assert.deepEqual(w, {});
+  assert.equal(cr.keyWidth(COLS[1], 100, 1, false), 108);
+  assert.equal(cr.keyWidth(COLS[1], 100, -1, true), 68);
+  assert.equal(cr.keyWidth(COLS[1], 60, -1, true), 56);
+});
+
 console.log(`\n${passed} checks passed`);
