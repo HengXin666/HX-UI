@@ -4,6 +4,36 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.21.0
+
+业务特化: 下游仓库缺组件时先进 HX-UI, 文档站多了第 4 个分区; Agent 对话输出换成 DSH 0.3 的样子。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.21.0/hx-ui-2.21.0.tgz
+```
+
+### 新增
+
+- 文档站「业务特化」分区 `#/biz`: 文档条目写 `biz` 元数据 (消费方, 为什么, issue, 晋升条件, `themeVars`) 就归到这里, 按消费方分组, 组件页列出主题变量; 删掉元数据即晋升为通用 (#176)
+- `npm run check:biz` (并入 `npm run check`): src 下不新增裸色值, 业务特化条目要有演示, 只用令牌, 读到的 `--hx-*` 变量都要登记 (#176)
+- CONTRIBUTING.md「业务特化组件」: 四条硬要求, 流程, 质量清单, 业务特化 PR 模板 `?template=business-component.md` (#175)
+- Agent 对话输出对齐 DeepSeek Harness 0.3: 过程头, 按动作分组, 推理与上下文行, 工具行卡片, run_code 子调用树, 改动文件卡 (#172)
+- 文档站 `#/landing/multica`: Multica 落地页在 HX-UI 上重建 (#173)
+
+### 变更
+
+- DSH 令牌只作用于 Agent 组件 (`--hx-agent-*` 默认值在 agent.css), `ThemeSkin` 回到 `default | quiet` (#165)
+
+### 移除
+
+- 未发布过的 workbench 皮肤与 `@hx/ui/workbench` (#157, #167 引入, #173 移除)
+
+### 修复
+
+- `build-lib` 不再复制已删除的 `src/styles/workbench.css`, `pack:check` 恢复 (#175)
+
 ## 2.20.0
 
 DSH 皮肤与流程行原语: Agent 对话按 DeepSeek Harness 0.3 web 1:1 迁移的第一批, 先上令牌和每一行都在用的折叠行; 默认与 quiet 皮肤的令牌不变。
