@@ -1,6 +1,5 @@
-/* Page-local palette of the Multica landing page, active while html carries .mz-page */
-html.mz-page {
-  color-scheme: light;
+/* Multica's palette, scoped to the page by data-landing; docs/refs/landing-rules.md */
+[data-landing="multica"] {
   --radius: 0.5rem;
   --mz-shell: oklch(0.964435 0.001327 286.375);
   --mz-canvas: oklch(0.988087 0 0);
@@ -17,10 +16,17 @@ html.mz-page {
   --mz-faint: oklch(0.606 0.016 285.938);
   --mz-success: oklch(0.55 0.16 145);
   --mz-warning: oklch(0.75 0.16 85);
+  --mz-warning-text: oklch(0.55 0.13 70);
   --mz-info: oklch(0.55 0.18 250);
   --mz-priority-high: oklch(0.68 0.18 50);
   --mz-brand: oklch(0.56079497 0.19449888 256.41258418);
   --mz-rail-active: oklch(0.935 0.003 286.375);
+  --mz-scrollbar: oklch(0 0 0 / 16%);
+  --mz-label-bug: oklch(0.62 0.21 25);
+  --mz-label-design: oklch(0.6 0.2 300);
+  --mz-label-docs: oklch(0.6 0.15 240);
+  --mz-label-perf: oklch(0.65 0.16 60);
+  --mz-agent-face-ink: oklch(0.25 0.03 260);
   --background: var(--mz-canvas);
   --foreground: oklch(0.141 0.005 285.823);
   --card: var(--mz-surface);
@@ -47,8 +53,14 @@ html.mz-page {
   --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
 
-html.mz-page.dark {
-  color-scheme: dark;
+/* The agent avatar takes its hue from --mz-hue on the svg itself */
+[data-landing="multica"] .mz-agent-face {
+  --mz-agent-face-bg: oklch(0.62 0.17 var(--mz-hue));
+  --mz-agent-face-eye: oklch(0.88 0.12 var(--mz-hue));
+}
+
+.dark [data-landing="multica"],
+[data-landing="multica"].dark {
   --mz-shell: oklch(0.148 0.005 285.823);
   --mz-canvas: oklch(0.175 0.005 285.823);
   --mz-surface: oklch(0.205 0.006 285.885);
@@ -68,6 +80,7 @@ html.mz-page.dark {
   --mz-priority-high: oklch(0.72 0.17 50);
   --mz-brand: oklch(0.65 0.16 255);
   --mz-rail-active: oklch(0.286 0.006 286.033);
+  --mz-scrollbar: oklch(1 0 0 / 17%);
   --foreground: oklch(0.985 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -88,23 +101,4 @@ html.mz-page.dark {
   --sidebar-accent: oklch(0.286 0.006 286.033);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-}
-
-html.mz-page body {
-  background: var(--mz-shell);
-  font-family: var(--font-sans);
-  font-feature-settings: normal;
-}
-
-html.mz-page .mz-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: oklch(0 0 0 / 16%) transparent;
-}
-
-html.mz-page.dark .mz-scroll {
-  scrollbar-color: oklch(1 0 0 / 17%) transparent;
-}
-
-html.mz-page .mz-noscroll {
-  scrollbar-width: none;
 }

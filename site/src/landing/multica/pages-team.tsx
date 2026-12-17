@@ -183,7 +183,7 @@ export function RuntimesScreen() {
             <div key={name} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)" style={{ gridTemplateColumns: RT_COLS }}>
               <span className="flex min-w-0 items-center gap-2"><Cpu className="size-4 shrink-0 text-muted-foreground" /><span className="font-medium">{name}</span><span className="truncate text-muted-foreground">{by}</span></span>
               <span className="text-muted-foreground">—</span><span className="text-muted-foreground">—</span><span className="text-muted-foreground">—</span>
-              <span><span className={`rounded-md px-1.5 py-0.5 text-xs ${state === "未连接" ? "bg-(--mz-warning)/15 text-[oklch(0.55_0.13_70)] dark:text-(--mz-warning)" : "bg-muted text-muted-foreground"}`}>{state}</span></span>
+              <span><span className={`rounded-md px-1.5 py-0.5 text-xs ${state === "未连接" ? "bg-(--mz-warning)/15 text-(--mz-warning-text) dark:text-(--mz-warning)" : "bg-muted text-muted-foreground"}`}>{state}</span></span>
             </div>
           ))}
           <div className="mt-6 flex items-center gap-4 rounded-xl border border-(--mz-surface-border) bg-card p-4">

@@ -2,6 +2,7 @@
  * 令牌色与业务特化条目的检查 (CONTRIBUTING.md「业务特化组件」).
  * 1. src 下的 ts / tsx 不新增裸色值 (hex, rgb, hsl, oklch): 令牌和主题文件 (src/styles, *.css) 除外, 已有的按 scripts/color-baseline.json 只减不增
  * 2. 带 biz 元数据的文档条目: 有演示, 组件文件存在且没有裸色值, 读到的 --hx-* 变量都在 themeVars 里登记, 默认值只引用令牌
+ * 3. 复刻页 site/src/landing/<brand>/ (docs/refs/landing-rules.md): 裸色值只在 tokens.css, tokens.css 只在 [data-landing="<brand>"] 下声明自定义属性, 有 manifest.ts 和 docs/refs/<brand>.md
  * Run: node scripts/biz-check.ts [--update-baseline]
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
@@ -17,11 +18,11 @@ const errors: string[] = []
 const rel = (p: string) => relative(ROOT, p).split("\\").join("/")
 const count = (text: string) => text.match(RAW_COLOR)?.length ?? 0
 
-function walk(dir: string, out: string[] = []): string[] {
+function walk(dir: string, out: string[] = [], match = /\.tsx?$/): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name)
-    if (statSync(p).isDirectory()) walk(p, out)
-    else if (/\.tsx?$/.test(name)) out.push(p)
+    if (statSync(p).isDirectory()) walk(p, out, match)
+    else if (match.test(name)) out.push(p)
   }
   return out
 }
@@ -81,8 +82,38 @@ for (const name of readdirSync(ENTRIES)) {
   }
 }
 
+/** Replica pages (docs/refs/landing-rules.md): colours only in <brand>/tokens.css, scoped custom properties only, manifest and mapping doc present */
+const LANDING = join(ROOT, "site/src/landing");
+let landings = 0;
+for (const brand of readdirSync(LANDING)) {
+  const dir = join(LANDING, brand);
+  if (!statSync(dir).isDirectory()) continue;
+  landings++;
+  const where = `site/src/landing/${brand}`;
+  const manifest = join(dir, "manifest.ts");
+  if (!existsSync(manifest)) errors.push(`${where}: 缺 manifest.ts (LandingManifest)`);
+  else if (!readFileSync(manifest, "utf8").includes(`slug: "${brand}"`)) errors.push(`${where}/manifest.ts: slug 要和目录名 "${brand}" 一致`);
+  if (!existsSync(join(ROOT, `docs/refs/${brand}.md`))) errors.push(`${where}: 缺对照表 docs/refs/${brand}.md`);
+  for (const f of walk(dir, [], /\.(tsx?|css)$/)) {
+    const r = rel(f);
+    const text = readFileSync(f, "utf8");
+    if (r !== `${where}/tokens.css`) {
+      if (count(text)) errors.push(`${r}: ${count(text)} 处裸色值; 色值只写在 ${where}/tokens.css, 这里用 var(--*)`);
+      continue;
+    }
+    const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    const scope = `[data-landing="${brand}"]`;
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    if (css.replace(/([^{}]+)\{([^{}]*)\}/g, "").trim()) errors.push(`${r}: 只写平铺的规则, 不要 @ 规则或嵌套`);
+    for (const [, selector, body] of rules) {
+      for (const s of selector.split(",")) if (!s.includes(scope)) errors.push(`${r}: 选择器 "${s.trim()}" 要带 ${scope}`);
+      for (const decl of body.split(";").map((d) => d.trim()).filter(Boolean)) if (!/^--[\w-]+\s*:/.test(decl)) errors.push(`${r}: 只声明自定义属性, "${decl.split(":")[0]}" 放到页面样式里`);
+    }
+  }
+}
+
 if (errors.length) {
   for (const e of errors) console.error(`FAIL ${e}`)
   process.exit(1)
 }
-console.log(`ok   colors: ${Object.keys(counts).length} files at or under baseline; biz entries: ${biz}`)
+console.log(`ok   colors: ${Object.keys(counts).length} files at or under baseline; biz entries: ${biz}; landings: ${landings}`)

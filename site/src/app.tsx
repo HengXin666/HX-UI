@@ -8,18 +8,18 @@ import { entryBySlug } from "./docs/registry";
 import { href, parse, useHash, type Route } from "./docs/router";
 import "./docs/docs.css";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
+import type { LandingManifest } from "./landing/manifest";
 
-
-/** Landing pages under #/landing/<name>: each owns the viewport and the rest of the hash */
-const LANDINGS: Record<string, () => Promise<{ default: React.ComponentType }>> = {
-  multica: () => import("./landing/multica"),
-};
+/** Landing pages under #/landing/<slug>, one manifest per site/src/landing/<slug>/: each owns the viewport and the rest of the hash */
+const LANDINGS: Record<string, LandingManifest> = Object.fromEntries(
+  Object.values(import.meta.glob<{ manifest: LandingManifest }>("./landing/*/manifest.ts", { eager: true })).map(({ manifest }) => [manifest.slug, manifest]),
+);
 
 function Landing({ slug }: { slug: string }) {
   const [C, setC] = React.useState<React.ComponentType | null>(null);
   React.useEffect(() => {
     let live = true;
-    void LANDINGS[slug]?.().then((m) => { if (live) setC(() => m.default); });
+    void LANDINGS[slug]?.load().then((m) => { if (live) setC(() => m.default); });
     return () => { live = false; };
   }, [slug]);
   return C ? <C /> : <div aria-busy className="grid h-dvh place-items-center text-sm text-muted-foreground">加载中…</div>;
