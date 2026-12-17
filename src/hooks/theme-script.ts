@@ -5,16 +5,16 @@
 export type ThemeMode = "light" | "dark" | "system";
 export type ThemeAccent = "indigo" | "emerald" | "rose" | "amber" | "zinc" | "ink";
 /**
- * 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 见 theme.css 与 quiet.css.
+ * 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 和 multica 见 theme.css 与同名 css.
  * DSH 不是皮肤: Agent 组件的 --hx-agent-* 令牌默认就是 DSH 的值 (agent.css), 其他控件不受影响.
  */
-export type ThemeSkin = "default" | "quiet";
+export type ThemeSkin = "default" | "quiet" | "multica";
 
 /*
  * 全部皮肤的有序清单, 文档站的切换器与导出的 tokens.json 都以 theme.css 为准, 这里只给 TS 端枚举用.
  */
 export const THEME_ACCENTS: readonly ThemeAccent[] = ["indigo", "emerald", "rose", "amber", "zinc", "ink"];
-export const THEME_SKINS: readonly ThemeSkin[] = ["default", "quiet"];
+export const THEME_SKINS: readonly ThemeSkin[] = ["default", "quiet", "multica"];
 
 /** ThemeProvider 默认的 localStorage 键; themeScript 读的也是它. */
 export const THEME_STORAGE_KEY = "hx-theme";

@@ -26,6 +26,9 @@ export const dialog: DocEntry = {
     { type: "number", key: "latency", label: "耗时", min: 200, max: 3000, step: 100, unit: "ms" },
   ],
   usage: (v) => `import { Button } from "@/components/ui/button";\nimport { ConfirmDialog } from "@/components/ui/confirm-dialog";\n\nexport function DeleteProject({ onDelete }: { onDelete: () => Promise<void> }) {\n  return (\n    <ConfirmDialog\n      trigger={<Button variant="${v.tone === "destructive" ? "destructive" : "outline"}">删除项目</Button>}\n      title="删除 tally-web？"\n      description="项目下的 38 个看板会一起删除，无法恢复。"${v.tone === "destructive" ? `\n      tone="destructive"` : ""}\n      confirmLabel="删除"${v.confirmText ? `\n      confirmText="tally-web"` : ""}\n      onConfirm={onDelete}\n    />\n  );\n}\n`,
+  themeVars: [
+    { name: "--hx-overlay-bg", default: "oklch(0 0 0 / 0.5)", description: "遮罩底色, 皮肤或宿主主题覆盖 (multica 皮肤是 18% / 55% 黑)" },
+  ],
   props: [
     { name: "trigger", type: "ReactElement", description: "打开它的按钮；也可以不给，用 open / onOpenChange 受控。" },
     { name: "title / description", type: "ReactNode", description: "标题和说明，说清楚会发生什么、能不能撤销。" },

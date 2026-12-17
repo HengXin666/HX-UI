@@ -23,6 +23,9 @@ export const sheet: DocEntry = {
     { type: "toggle", key: "footer", label: "底部按钮" },
   ],
   usage: (v) => `import { Button } from "@/components/ui/button";\nimport { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";\n\nexport function OrderSheet() {\n  return (\n    <Sheet>\n      <SheetTrigger asChild>\n        <Button variant="outline">订单 TL-20518</Button>\n      </SheetTrigger>\n      <SheetContent${v.side !== "right" ? ` side="${v.side}"` : ""}>\n        <SheetHeader>\n          <SheetTitle>订单 TL-20518</SheetTitle>\n          <SheetDescription>林晓 · 2026-11-22 14:32</SheetDescription>\n        </SheetHeader>\n        {/* 详情 */}${v.footer ? `\n        <SheetFooter>\n          <SheetClose asChild><Button variant="outline">关闭</Button></SheetClose>\n          <Button>去发货</Button>\n        </SheetFooter>` : ""}\n      </SheetContent>\n    </Sheet>\n  );\n}\n`,
+  themeVars: [
+    { name: "--hx-overlay-bg", default: "oklch(0 0 0 / 0.5)", description: "遮罩底色, 皮肤或宿主主题覆盖 (multica 皮肤是 18% / 55% 黑)" },
+  ],
   props: [
     { name: "Sheet.open / onOpenChange", type: "boolean / (open) => void", description: "受控打开。" },
     { name: "SheetContent.side", type: '"right" | "left" | "bottom" | "top"', default: '"right"', description: "从哪边滑出。" },

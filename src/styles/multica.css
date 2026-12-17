@@ -1,0 +1,67 @@
+/*
+ * Multica 皮肤的组件材质: 令牌 (theme.css 里的 [data-skin="multica"]) 够不着的部分, 其他皮肤一条都不读.
+ * 只按 data-slot / data-variant 挑组件, 组件代码不分叉; 只换材质 (圆角, 底色, 描边, 阴影, 字体), 尺寸和间距照旧.
+ * 放在 utilities 层末尾, 选择器比单个工具类多一级, 压得过组件自带的 rounded-md, shadow-md 这类.
+ */
+@layer utilities {
+  /* 字体: body 的 font-sans 是内联的字面值, 所以皮肤自己写一次; Inter 不开 cv11 / ss01 */
+  :is([data-skin="multica"], [data-skin="multica"] body) {
+    font-family: var(--font-sans);
+    font-feature-settings: normal;
+  }
+
+  /* 卡片: 表面描边 + 贴边浅影 */
+  [data-skin="multica"] [data-slot="card"] {
+    border-color: var(--multica-edge);
+    box-shadow: var(--shadow-soft);
+  }
+
+  /* 菜单, 弹层, 下拉: 12px 圆角, 表面描边, 菜单投影 */
+  [data-skin="multica"] :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="context-menu-content"], [data-slot="context-menu-sub-content"], [data-slot="select-content"], [data-slot="hover-card-content"]) {
+    border-radius: var(--radius-xl);
+    border-color: var(--multica-edge);
+    box-shadow: var(--multica-menu-shadow);
+  }
+
+  /* 对话框: 浮层底色 (暗色比画布亮一级), 12px 圆角, 大投影; 遮罩是令牌 --hx-overlay-bg */
+  [data-skin="multica"] [data-slot="dialog-content"] {
+    border-radius: var(--radius-xl);
+    border-color: var(--multica-edge);
+    background-color: var(--popover);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* 按钮: 描边款和幽灵款悬停是一层浅灰, 描边用表面描边 */
+  [data-skin="multica"] [data-slot="button"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+  [data-skin="multica"] [data-slot="button"][data-variant="outline"] {
+    border-color: var(--multica-edge);
+    background-color: var(--card);
+  }
+  [data-skin="multica"] [data-slot="button"]:is([data-variant="outline"], [data-variant="ghost"]):hover {
+    background-color: var(--multica-hover);
+  }
+
+  /* 输入: 占位符是第三级文字 */
+  [data-skin="multica"] :is([data-slot="input"], [data-slot="textarea"])::placeholder {
+    color: var(--multica-faint);
+  }
+
+  /* 分段: 默认款 TabsList 是浅灰槽, 选中项是画布色加贴边浅影, 暗色不加描边 */
+  [data-skin="multica"] [data-slot="tabs-list"][data-variant="default"] > [data-slot="tabs-trigger"][data-state="active"] {
+    border-color: transparent;
+    background-color: var(--background);
+    box-shadow: var(--shadow-soft);
+  }
+
+  /* 侧栏项: 悬停是七成的侧栏强调色, 选中是整块 (Multica 图标栏的做法) */
+  [data-skin="multica"] [data-slot="sidebar-menu-button"]:hover {
+    background-color: color-mix(in oklab, var(--sidebar-accent) 70%, transparent);
+  }
+  [data-skin="multica"] [data-slot="sidebar-menu-button"][data-active="true"] {
+    background-color: var(--sidebar-accent);
+  }
+}

@@ -10,7 +10,7 @@
  *                                  dist/blueprint/styles.css (预编译, 配 styles.css 用)
  *              Agent 拓展包同样两份: dist/agent.css (Tailwind v4 入口, @source 只指 dist/agent)
  *                                    dist/agent/styles.css (预编译, 配 styles.css 用)
- *              dist/fonts.css    可选, Geist 字体 (@fontsource-variable/*)
+ *              dist/fonts.css    可选, Geist 与 Inter 字体 (@fontsource-variable/*)
  *   5. 令牌    scripts/export-tokens.ts: dist/tokens.json 与 dist/components.json, 给安卓等非 Web 端生成代码用
  *   6. 校验    scripts/check-client.ts --dist: 源码带 "use client" 的模块, 产物逐文件保留指令; 不带的也没被加上
  * 不引新依赖: 改写脚本就是下面几十行.
@@ -95,6 +95,7 @@ const copies: [string, string][] = [
   ["src/styles/effects.css", "dist/styles/effects.css"],
   ["src/styles/spectrum.css", "dist/styles/spectrum.css"],
   ["src/styles/quiet.css", "dist/styles/quiet.css"],
+  ["src/styles/multica.css", "dist/styles/multica.css"],
   ["src/blueprint/ui/blueprint.css", "dist/blueprint/ui/blueprint.css"],
   ["src/agent/agent.css", "dist/agent/agent.css"],
   ["src/agent/flow.css", "dist/agent/flow.css"],
@@ -130,7 +131,7 @@ writeFileSync(
  *   @import "@hx/ui/tailwind.css";
  *   @import "@hx/ui/blueprint.css";   (只在用蓝图时)
  *   @import "@hx/ui/agent.css";       (只在用 Agent 界面时)
- * 带上令牌 (:root / .dark, quiet 皮肤), @theme 映射, 基础样式, 特效关键帧, Spin 的样式;
+ * 带上令牌 (:root / .dark, quiet 与 multica 皮肤), @theme 映射, 基础样式, 特效关键帧, Spin 的样式;
  * 组件用到的工具类由你的 Tailwind 扫描下面的 @source 生成 (不要再引 styles.css). 不含蓝图和 Agent.
  */
 @import "./styles/theme.css";
@@ -169,9 +170,10 @@ writeFileSync(
 );
 writeFileSync(
   join(DIST, "fonts.css"),
-  `/* @hx/ui 2 · 可选: Geist / Geist Mono 字体 (令牌里 --font-sans / --font-mono 的首选). 需要打包器解析 CSS @import. */
+  `/* @hx/ui 2 · 可选: Geist / Geist Mono 字体 (令牌里 --font-sans / --font-mono 的首选), Inter (multica 皮肤的 --font-sans). 需要打包器解析 CSS @import; 浏览器只下载页面用到的字体. */
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/inter";
 `,
 );
 
