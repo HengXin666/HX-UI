@@ -93,6 +93,8 @@ export interface DocEntry {
   fullPage?: { label: string; load: () => Promise<{ default: React.ComponentType }> };
   /** 业务特化元数据; 有它时文档站把条目放进「业务特化」分区, section / group 是晋升后的去处 */
   biz?: BizMeta;
+  /** 组件读的 --hx-<组件>-* 变量, 默认值只引用基础令牌; 复刻页的 tokens.css 覆盖的就是这些 */
+  themeVars?: ThemeVar[];
   /** 由 registry 填: 业务特化条目晋升后回到的分区和分组 */
   home?: { section: SectionId; group: string };
 }

@@ -1,7 +1,8 @@
 import type * as React from "react";
 import { ArrowUpRight } from "lucide-react";
 import { sectionOf } from "./sections";
-import type { BizMeta, DocEntry } from "./types";
+import { cn } from "@/lib/utils";
+import type { BizMeta, DocEntry, ThemeVar } from "./types";
 
 const GUIDE = "https://github.com/HengXin666/HX-UI/blob/main/CONTRIBUTING.md#业务特化组件";
 const ISSUE = (n: number) => `https://github.com/HengXin666/HX-UI/issues/${n}`;
@@ -72,17 +73,22 @@ export function BizFacts({ biz, home }: { biz: BizMeta; home: DocEntry["home"] }
         {home && <Fact label="晋升后">{`${sectionOf(home.section).title} / ${home.group}`}</Fact>}
         <Fact label="Issue"><a href={ISSUE(biz.issue)} target="_blank" rel="noreferrer" className="text-[var(--cat-ink)] hover:underline">#{biz.issue}</a></Fact>
       </dl>
-      {biz.themeVars.length > 0 && (
-        <table className="mt-4 w-full text-left">
-          <caption className="mb-2 text-left text-muted-foreground">主题变量</caption>
-          <thead className="text-xs text-muted-foreground"><tr><th className="py-1 font-normal">变量</th><th className="py-1 font-normal">默认值</th><th className="py-1 font-normal">用途</th></tr></thead>
-          <tbody>
-            {biz.themeVars.map((v) => (
-              <tr key={v.name} className="border-t"><td className="py-1.5 pr-3 font-mono text-xs">{v.name}</td><td className="py-1.5 pr-3 font-mono text-xs">{v.default}</td><td className="py-1.5">{v.description}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {biz.themeVars.length > 0 && <ThemeVarTable vars={biz.themeVars} className="mt-4" />}
     </aside>
+  );
+}
+
+/** 组件登记的 --hx-* 主题变量 */
+export function ThemeVarTable({ vars, className }: { vars: ThemeVar[]; className?: string }) {
+  return (
+    <table className={cn("w-full text-left", className)}>
+      <caption className="mb-2 text-left text-muted-foreground">主题变量</caption>
+      <thead className="text-xs text-muted-foreground"><tr><th className="py-1 font-normal">变量</th><th className="py-1 font-normal">默认值</th><th className="py-1 font-normal">用途</th></tr></thead>
+      <tbody>
+        {vars.map((v) => (
+          <tr key={v.name} className="border-t"><td className="py-1.5 pr-3 font-mono text-xs">{v.name}</td><td className="py-1.5 pr-3 font-mono text-xs">{v.default}</td><td className="py-1.5">{v.description}</td></tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

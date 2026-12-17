@@ -9,7 +9,7 @@ import { CodeBlock, CopyButton } from "./code";
 import { ControlsPanel } from "./controls";
 import { entriesOf } from "./registry";
 import { href } from "./router";
-import { BizFacts } from "./biz";
+import { BizFacts, ThemeVarTable } from "./biz";
 import type { DocEntry, Values } from "./types";
 
 function fmt(v: Values[string]) {
@@ -78,6 +78,7 @@ export function ComponentPage({ entry: e }: { entry: DocEntry }) {
       <h1 className="text-5xl font-medium tracking-[-0.04em] md:text-6xl">{e.title}<span className="ml-3 align-middle font-mono text-base font-normal tracking-normal text-muted-foreground">{/^[A-Z]\w*$/.test(e.name) ? `<${e.name} />` : e.name}</span></h1>
       <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">{e.description}</p>
       {e.biz && <BizFacts biz={e.biz} home={e.home} />}
+      {!e.biz && e.themeVars && <ThemeVarTable vars={e.themeVars} className="mt-6 text-sm" />}
 
       <div className="mt-8 flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="视图" className="inline-flex rounded-lg bg-muted p-1">

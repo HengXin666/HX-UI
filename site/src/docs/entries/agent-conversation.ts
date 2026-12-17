@@ -102,7 +102,28 @@ export function Chat() {
   );
 }
 `,
+  themeVars: [
+    { name: "--hx-agent-bubble", default: "DSH 令牌", description: "用户气泡底色" },
+    { name: "--hx-agent-bubble-fg", default: "var(--hx-agent-label-primary)", description: "用户气泡文字色" },
+    { name: "--hx-agent-bubble-radius", default: "var(--hx-agent-radius-xl)", description: "用户气泡圆角" },
+    { name: "--hx-agent-bubble-padding", default: "10px 16px", description: "用户气泡内边距" },
+    { name: "--hx-agent-bubble-text", default: "var(--hx-agent-text)", description: "用户气泡字号" },
+    { name: "--hx-agent-bubble-leading", default: "22px", description: "用户气泡行高" },
+    { name: "--hx-agent-action-size", default: "28px", description: "消息操作键 (复制, 编辑...) 的边长, 操作条同高" },
+    { name: "--hx-agent-action-icon", default: "16px (用户消息 15px)", description: "操作键图标边长" },
+    { name: "--hx-agent-action-radius", default: "var(--hx-agent-radius-sm)", description: "操作键圆角" },
+    { name: "--hx-prompt-submit-bg", default: "var(--foreground)", description: "PromptInput 发送 / 停止键底色" },
+    { name: "--hx-prompt-submit-fg", default: "var(--background)", description: "发送 / 停止键图标色" },
+    { name: "--hx-prompt-submit-size", default: "1.75rem", description: "两行时发送 / 停止键边长 (胶囊里固定 2.25rem)" },
+    { name: "--hx-prompt-pill-padding", default: "0.375rem", description: "胶囊形态的内边距" },
+    { name: "--hx-prompt-pill-padding-sm", default: "var(--hx-prompt-pill-padding)", description: "sm (640px) 起胶囊形态的内边距" },
+  ],
   props: [
+    { name: "UserMessage.editing / onEditSubmit / onEditCancel", type: "boolean / (text) => void / () => void", description: "原地编辑: 气泡变成编辑框, Enter 发送, Shift+Enter 换行, Esc 取消。" },
+    { name: "PromptInput.addButton", type: "ReactNode | (pickFiles: () => void) => ReactNode", description: "换掉左下的加号键; 传函数时拿到 pickFiles, 菜单项调用它打开内置的文件选择。" },
+    { name: "PromptInput.collapsible", type: 'boolean | "content"', default: "false", description: "true: 空闲且没聚焦时收成胶囊; \"content\": 只看内容, 一行放得下就是胶囊。" },
+    { name: "PromptInput.idleAction", type: "ReactNode", description: "没有可发送内容时占发送键的位置 (例如语音模式键)。" },
+    { name: "Conversation.scrollButton", type: '"pill" | "icon"', default: '"pill"', description: "回到最新键: 带文字的胶囊, 或始终居中的圆形箭头键。" },
     { name: "Conversation.followEnd", type: "React.Key | null", description: "变了就回到底部并恢复跟随（首次挂载不算）。传最后一条用户消息的 id：发出新消息时不管翻到哪都回到最新。" },
     { name: "Conversation.endBand", type: "number", default: "48", description: "离底部多少像素以内算「在底部」：这一段内继续跟随、不出「回到最新」；只有往上滚并离开这一段才松开。滚动区本身变矮（输入区上方出审批卡、状态条）时也贴底。" },
     { name: "MessageList.userActions", type: "(message) => ReactNode", description: "每条用户消息操作条里追加的按钮（排在复制、编辑后面），建议用 IconButton；UserMessage 对应的是 actions。" },

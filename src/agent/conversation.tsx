@@ -107,7 +107,7 @@ export function useStickToBottom({ endBand: bandProp, followEnd }: StickToBottom
 }
 
 export interface ConversationProps extends React.ComponentProps<"div"> {
-  /** 内容区的类名 (默认居中, 最大宽 48rem) */
+  /** 内容区的类名 (默认居中, 正文列宽 48rem, 内边距加在列外) */
   contentClassName?: string;
   /** 底部固定区 (输入框) */
   footer?: React.ReactNode;
@@ -120,19 +120,22 @@ export interface ConversationProps extends React.ComponentProps<"div"> {
   endBand?: number;
   /** 变了就回到底部并恢复跟随 (首次挂载不算). 传最后一条用户消息的 id: 发出新消息时不管翻到哪都回到最新 */
   followEnd?: React.Key | null;
+  /** "回到最新" 键: pill 带文字 (默认, 窄容器收成圆键), icon 始终是居中的圆形箭头键 (ChatGPT) */
+  scrollButton?: "pill" | "icon";
 }
 
-export function Conversation({ children, className, contentClassName, footer, overlay, endBand, followEnd, ...rest }: ConversationProps) {
+export function Conversation({ children, className, contentClassName, footer, overlay, endBand, followEnd, scrollButton = "pill", ...rest }: ConversationProps) {
+  const icon = scrollButton === "icon";
   const { scrollRef, contentRef, atBottom, scrollToBottom } = useStickToBottom({ endBand, followEnd });
   return (
     <div data-slot="conversation" className={cn("@container/conv relative flex min-h-0 flex-col", className)} {...rest}>
       <div ref={scrollRef} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin [overflow-anchor:none]">
-        <div ref={contentRef} className={cn("mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6", contentClassName)}>
+        <div ref={contentRef} className={cn("mx-auto box-content flex max-w-3xl flex-col gap-6 px-4 py-6", contentClassName)}>
           {children}
         </div>
       </div>
       {/* 窄容器 (< 40rem, 手机): 收成右下角的圆形图标按钮, 不横在卡片文字中间 */}
-      <div className="pointer-events-none absolute inset-x-0 flex justify-center @max-xl/conv:justify-end @max-xl/conv:pr-3" style={{ bottom: footer ? "calc(var(--hx-footer-h, 0px) + 12px)" : 12 }}>
+      <div className={cn("pointer-events-none absolute inset-x-0 flex justify-center", !icon && "@max-xl/conv:justify-end @max-xl/conv:pr-3")} style={{ bottom: footer ? "calc(var(--hx-footer-h, 0px) + 12px)" : 12 }}>
         <button
           type="button"
           aria-label="回到最新"
@@ -141,11 +144,12 @@ export function Conversation({ children, className, contentClassName, footer, ov
           onClick={() => scrollToBottom()}
           className={cn(
             "pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border bg-background/90 px-3 text-xs text-muted-foreground shadow-soft backdrop-blur transition-[opacity,transform] duration-200 hover:text-foreground @max-xl/conv:w-8 @max-xl/conv:justify-center @max-xl/conv:px-0",
+            icon && "size-8 justify-center rounded-full bg-background px-0 text-foreground shadow-soft [&_svg]:size-4",
             atBottom ? "pointer-events-none translate-y-2 opacity-0" : "translate-y-0 opacity-100",
           )}
         >
           <ArrowDown className="size-3.5 shrink-0" />
-          <span className="@max-xl/conv:sr-only">回到最新</span>
+          <span className={icon ? "sr-only" : "@max-xl/conv:sr-only"}>回到最新</span>
         </button>
       </div>
       {overlay}

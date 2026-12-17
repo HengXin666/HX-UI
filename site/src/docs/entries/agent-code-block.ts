@@ -43,7 +43,12 @@ export const agentCodeBlock: DocEntry = {
     if (Number(v.collapse)) a.push(`collapse={${v.collapse}}`);
     return `import { CodeBlock } from "@hx/ui/agent";\n\n<CodeBlock ${a.join(" ")} />\n\n// Markdown 围栏里写同样的选项:\n// \`\`\`cpp title="a.cpp" {10-13} collapse=12\n// \`\`\`cpp [解法-C++]   相邻同组围栏合成选项卡\n`;
   },
+  themeVars: [
+    { name: "--hx-code-radius", default: "var(--radius)", description: "外框圆角" },
+    { name: "--hx-code-line-height", default: "22px", description: "代码行高, 折叠高度按它算" },
+  ],
   props: [
+    { name: "variant", type: '"panel" | "card"', default: '"panel"', description: "panel: 工具悬停时浮在代码上; card: 顶部一行左边语言名, 复制常驻, 底色取页面的 muted。Markdown 上是 codeVariant。" },
     { name: "code", type: "string", description: "代码。" },
     { name: "language", type: "string", description: "语言名，原样显示在右上角（C++）；高亮时归一（cpp）。" },
     { name: "title", type: "ReactNode", description: "标题栏，一般是文件名。" },

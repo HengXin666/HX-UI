@@ -17,6 +17,8 @@ import "../agent.css";
 
 /** "dsh": DSH 0.3 token palette on the page's own code surface (a fence in an agent reply renders as DshCodeCard) */
 export type CodeTheme = "dark" | "auto" | "dsh";
+/** panel: tools float over the code on hover; card: a caption row with the language on the left and copy always shown */
+export type CodeVariant = "panel" | "card";
 
 export interface CodeBlockProps {
   code: string;
@@ -46,11 +48,20 @@ export interface CodeBlockProps {
   actions?: React.ReactNode;
   /** 右上角不显示语言名 */
   hideLanguage?: boolean;
+  /** 默认 panel */
+  variant?: CodeVariant;
   className?: string;
 }
 
 const EXT: Record<string, string> = { typescript: "ts", javascript: "js", tsx: "tsx", jsx: "jsx", python: "py", cpp: "cpp", c: "c", rust: "rs", go: "go", java: "java", bash: "sh", json: "json", yaml: "yaml", markdown: "md", html: "html", css: "css", csharp: "cs", kotlin: "kt", sql: "sql", svg: "svg", mermaid: "mmd" };
 const LINE_HEIGHT = 22;
+// card sits on the page's own surface tokens; inline so it wins over the theme rules in agent.css
+const CARD_VARS = {
+  "--hx-code-bg": "var(--muted)",
+  "--hx-code-fg": "var(--foreground)",
+  "--hx-code-muted": "var(--muted-foreground)",
+  "--hx-code-border": "color-mix(in oklab, var(--border) 50%, transparent)",
+} as React.CSSProperties;
 
 export const CodeBlock = React.memo(function CodeBlock({
   code,
@@ -68,8 +79,10 @@ export const CodeBlock = React.memo(function CodeBlock({
   bare = false,
   actions,
   hideLanguage = false,
+  variant = "panel",
   className,
 }: CodeBlockProps) {
+  const card = variant === "card" && !bare;
   const lang = normalizeLang(language || "plaintext");
   const themes = theme === "dsh" ? DSH_CODE : theme === "auto" ? ONE_AUTO : ONE_DARK;
   const { lines } = useHighlight(code, lang, themes, incomplete);
@@ -86,7 +99,7 @@ export const CodeBlock = React.memo(function CodeBlock({
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
-  const hasTitle = title != null && title !== "";
+  const hasTitle = !card && title != null && title !== "";
   // 博客同款: 平时右上角只有语言名, 悬停 (或键盘聚焦) 时语言名淡出, 换行 / 下载 / 复制在同一位置淡入
   const reveal = "transition-opacity duration-150";
   const controls = (
@@ -111,9 +124,18 @@ export const CodeBlock = React.memo(function CodeBlock({
     <figure
       data-slot="code-block"
       data-code-theme={theme}
+      data-variant={card ? "card" : undefined}
+      style={card ? CARD_VARS : undefined}
       data-incomplete={incomplete || undefined}
-      className={cn("hx-code group/code relative min-w-0 text-[13px] text-[var(--hx-code-fg)]", !bare && "my-4 overflow-hidden rounded-lg border border-[var(--hx-code-border)] bg-[var(--hx-code-bg)]", className)}
+      className={cn("hx-code group/code relative min-w-0 text-[13px] text-[var(--hx-code-fg)]", !bare && "my-4 overflow-hidden border border-[var(--hx-code-border)] bg-[var(--hx-code-bg)]", "rounded-[var(--hx-code-radius,var(--radius))]", className)}
     >
+      {card && (
+        <figcaption className="flex h-12 items-center gap-2 pr-3 pl-4 font-sans text-xs text-[var(--hx-code-muted)]">
+          <span className="min-w-0 flex-1 truncate select-none">{title || language}</span>
+          {actions}
+          <CopyIconButton text={code} size="md" className="rounded-full" />
+        </figcaption>
+      )}
       {hasTitle && (
         <figcaption className="flex h-9 items-center gap-2 border-b border-[var(--hx-code-border)] pl-4 pr-1.5 font-mono text-xs text-[var(--hx-code-fg)]/85">
           <span className="min-w-0 flex-1 truncate">{title}</span>
@@ -121,17 +143,17 @@ export const CodeBlock = React.memo(function CodeBlock({
         </figcaption>
       )}
       <div className="relative">
-        {!hasTitle && <div className="absolute right-1.5 top-1.5 z-10 rounded-md bg-[var(--hx-code-bg)]/85">{controls}</div>}
+        {!hasTitle && !card && <div className="absolute right-1.5 top-1.5 z-10 rounded-md bg-[var(--hx-code-bg)]/85">{controls}</div>}
         <div
           className={cn("scrollbar-thin overflow-auto", folded && "overflow-hidden")}
-          style={{ maxHeight: folded ? collapse * LINE_HEIGHT + 16 : maxHeight }}
+          style={{ maxHeight: folded ? `calc(${collapse} * var(--hx-code-line-height, ${LINE_HEIGHT}px) + 16px)` : maxHeight }}
           tabIndex={0}
           role="region"
           aria-label={typeof title === "string" ? title : `${language || "代码"} 代码`}
         >
-          <pre className={cn("m-0 py-3 font-mono leading-[22px]", wrap ? "min-w-0" : "w-max min-w-full")}>
+          <pre className={cn("m-0 font-mono", "leading-[var(--hx-code-line-height,22px)]", card ? "pb-4" : "py-3", wrap ? "min-w-0" : "w-max min-w-full")}>
             <code className="block" style={lineVars(lines.length, startLine)}>
-              <CodeLines lines={lines} startLine={startLine} lineNumbers={lineNumbers} highlight={hl} wrap={wrap} caret={incomplete} textClassName="pr-24" />
+              <CodeLines lines={lines} startLine={startLine} lineNumbers={lineNumbers} highlight={hl} wrap={wrap} caret={incomplete} textClassName={card ? "pr-4" : "pr-24"} />
             </code>
           </pre>
         </div>

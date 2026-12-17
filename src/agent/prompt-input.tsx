@@ -61,9 +61,14 @@ export interface PromptInputProps {
   maxHeight?: number;
   /**
    * 空闲且没聚焦时收成一行胶囊 ("+ 文字 发送", 控件栏藏起), 聚焦或有内容时展开成两行 (手机, DSH Go 的输入条).
+   * "content": 不看焦点, 只看内容; 一行放得下就是胶囊, 换行或写满一行才展开 (ChatGPT); 胶囊里也显示 status.
    * 默认 false: 始终两行 (Codex 桌面).
    */
-  collapsible?: boolean;
+  collapsible?: boolean | "content";
+  /** 换掉左下的 "+" 附件键 (例如做成弹出菜单的触发器); 传函数时拿到 pickFiles, 菜单项调用它打开内置的文件选择 */
+  addButton?: React.ReactNode | ((pickFiles: () => void) => React.ReactNode);
+  /** 没有可发送内容时占发送键的位置 (ChatGPT 的语音模式键); 不给时显示禁用的发送键 */
+  idleAction?: React.ReactNode;
   /** 生成中的占位文字 (默认 "生成中…") */
   busyPlaceholder?: string;
   /** 语音输入: true 用默认设置; 框空着时右下是语音键 */
@@ -103,6 +108,8 @@ export function PromptInput({
   busyPlaceholder = "生成中…",
   voice: voiceProp,
   autoFocus,
+  addButton,
+  idleAction,
   className,
 }: PromptInputProps) {
   const [inner, setInner] = React.useState(defaultValue);
@@ -186,11 +193,23 @@ export function PromptInput({
 
   const [focused, setFocused] = React.useState(false);
   const menuOpen = trigger != null && items.length > 0;
-  const collapsed = collapsible && vState === "idle" && !focused && !value && !files.length && !menuOpen;
+  const byContent = collapsible === "content";
+  /* content mode: a single line that fits stays a pill; overflow is measured while it is still a pill */
+  const [overflow, setOverflow] = React.useState(false);
+  const pillIdle = vState === "idle" && !files.length && !menuOpen;
+  const collapsed = byContent ? pillIdle && !value.includes("\n") && !overflow : !!collapsible && pillIdle && !focused && !value;
+  React.useLayoutEffect(() => {
+    if (!byContent) return;
+    if (!value) return setOverflow(false);
+    const el = ta.current;
+    if (collapsed && el && el.scrollWidth > el.clientWidth + 1) setOverflow(true);
+  }, [byContent, collapsed, value]);
   const hint = vState === "listening" ? (voice?.listeningPlaceholder ?? "聆听中…") : vState === "thinking" ? (voice?.thinkingPlaceholder ?? "思考中…") : busy ? busyPlaceholder : placeholder;
   const canSend = !disabled && (value.trim() !== "" || files.length > 0);
   /* the voice button takes the send button's place while the box is empty, and stays (split) for the whole voice session */
   const showVoice = !!voice && !busy && (vState !== "idle" || !canSend);
+  /* colour and size come from --hx-prompt-submit-* vars (defaults: foreground on background, 28px; 36px in the pill) */
+  const submitLook = cn("bg-[var(--hx-prompt-submit-bg,var(--foreground))] text-[var(--hx-prompt-submit-fg,var(--background))] disabled:bg-muted-foreground/30 disabled:text-background", collapsed ? "size-9" : "size-[var(--hx-prompt-submit-size,1.75rem)]");
 
   const body = (
     <div
@@ -223,7 +242,7 @@ export function PromptInput({
       }}
       className={cn(
         "relative rounded-[1.25rem] border bg-card shadow-soft transition-[border-color,box-shadow,border-radius] duration-150 focus-within:border-ring/50 data-[drag]:border-brand data-[drag]:ring-2 data-[drag]:ring-brand/20",
-        collapsed && "flex items-center gap-1 rounded-full p-1.5",
+        collapsed && "flex items-center gap-1 rounded-full p-[var(--hx-prompt-pill-padding,0.375rem)] sm:p-[var(--hx-prompt-pill-padding-sm,var(--hx-prompt-pill-padding,0.375rem))]",
         /* inside VoiceWave the wave owns the face: it paints the card and clips the dots by its corners */
         voice && "bg-transparent",
         className,
@@ -313,17 +332,17 @@ export function PromptInput({
         style={{ maxHeight }}
       />
       <div className={cn("flex min-w-0 items-center gap-0.5 px-2 pb-2 transition-[padding] duration-300 ease-out motion-reduce:transition-none", vState !== "idle" && "pb-7", collapsed && "contents")}>
-        {attachments && (
-          <>
-            <IconButton label="添加文件等" className={cn("size-8 shrink-0 rounded-full text-muted-foreground [&_svg]:size-[18px]", collapsed && "order-1 size-9 bg-muted/70")} onClick={() => fileInput.current?.click()} disabled={disabled}>
-              <Plus />
-            </IconButton>
-            <input ref={fileInput} type="file" multiple accept={accept} hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
-          </>
+        {addButton ? (
+          <span className={cn("flex shrink-0", collapsed && "order-1")}>{typeof addButton === "function" ? addButton(() => fileInput.current?.click()) : addButton}</span>
+        ) : attachments && (
+          <IconButton label="添加文件等" className={cn("size-8 shrink-0 rounded-full text-muted-foreground [&_svg]:size-[18px]", collapsed && "order-1 size-9 bg-muted/70")} onClick={() => fileInput.current?.click()} disabled={disabled}>
+            <Plus />
+          </IconButton>
         )}
+        {attachments && <input ref={fileInput} type="file" multiple accept={accept} hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />}
         {!collapsed && toolbar}
         <div className={cn("ml-auto flex shrink-0 items-center gap-1", collapsed && "order-3 ml-0")}>
-          {!collapsed && status}
+          {(!collapsed || byContent) && status}
           {showVoice ? (
             <VoiceButton
               listening={vState !== "idle"}
@@ -335,11 +354,13 @@ export function PromptInput({
               className="[--hx-voice-gap:0.25rem]"
             />
           ) : busy ? (
-            <button type="button" aria-label="停止 (Esc)" title="停止 (Esc)" onClick={onStop} disabled={!onStop} className={cn("grid size-7 place-items-center rounded-full bg-foreground text-background transition-transform duration-150 active:scale-95 disabled:opacity-40", collapsed && "size-9")}>
+            <button type="button" aria-label="停止 (Esc)" title="停止 (Esc)" onClick={onStop} disabled={!onStop} className={cn("grid place-items-center rounded-full transition-transform duration-150 active:scale-95 disabled:opacity-40", submitLook)}>
               <Square className="size-2.5 fill-current" />
             </button>
+          ) : idleAction && !canSend ? (
+            idleAction
           ) : (
-            <button type="button" aria-label="发送 (Enter)" title="发送 (Enter) · 换行 (Shift+Enter)" onClick={submit} disabled={!canSend} className={cn("grid size-7 place-items-center rounded-full bg-foreground text-background transition-[transform,background-color] duration-150 active:scale-95 disabled:bg-muted-foreground/30 disabled:text-background", collapsed && "size-9")}>
+            <button type="button" aria-label="发送 (Enter)" title="发送 (Enter) · 换行 (Shift+Enter)" onClick={submit} disabled={!canSend} className={cn("grid place-items-center rounded-full transition-[transform,background-color] duration-150 active:scale-95", submitLook)}>
               <ArrowUp className="size-4" strokeWidth={2.25} />
             </button>
           )}
