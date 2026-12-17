@@ -16,7 +16,7 @@
 | `npx tsc -b` | 类型检查 (src + 文档站) |
 | `npm run check` | 体积预算, `"use client"` 边界, 基础件逻辑用例 |
 | `npm run check:bp` / `npm run check:agent` | 蓝图 / Agent 拓展包回归 |
-| `npm run check:biz` | 不新增裸色值 (`scripts/color-baseline.json` 只减不增; 修掉旧的后跑 `node scripts/biz-check.ts --update-baseline`), 业务特化条目的演示, 令牌色与主题变量登记; 已含在 `npm run check` 里 |
+| `npm run check:biz` | 不新增裸色值 (`scripts/color-baseline.json` 只减不增; 修掉旧的后跑 `node scripts/biz-check.ts --update-baseline`), 业务特化条目的演示, 令牌色与主题变量登记, 复刻页规则 ([docs/refs/landing-rules.md](./docs/refs/landing-rules.md)); 已含在 `npm run check` 里 |
 | `npx vite build` | 文档站构建 |
 | `npm run pack:check` | 构建发布包, `npm pack`, 校验产物 |
 
