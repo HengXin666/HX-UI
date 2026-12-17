@@ -116,11 +116,16 @@ import { SECTIONS } from "./sections";
  */
 const ALL: DocEntry[] = [button, holdButton, logoCopyButton, aiButton, chipGroup, dropdownMenu, contextMenu, toggleGroup, command, tabs, breadcrumb, steps, pagination, tree, sidebar, card, quietSkin, dshSkin, item, resizable, badge, avatar, tooltip, popover, accordion, unfold, kbd, marquee, dialog, sheet, toastEntry, alert, progress, skeleton, empty, spin, glow, input, textarea, mentionInput, copyField, dropzone, imageCropper, select, treeSelect, checkbox, switchEntry, radioGroup, slider, effortSlider, datePicker, virtualList, dataTable, storageScan, charts, comboChart, mixChart, statTile, radarCompare, gauge, scatterBubble, conversionFunnel, shareTreemap, sankeyFlow, heatCalendar, candlestick, intraday, depthChart, volumeProfile, forceGraph, waterfall, bullet, distribution, sunburst, rose, gantt, chinaMap, bar3d, surface3d, globeArcs, scatter3d, map3d, stage, blueprint, codeEditor, terminal, splitText, decryptedText, numberRoll, scrollReveal, particles, pixelField, ditherTransition, clickSpark, themeToggle, spectrum, distortionTransition, signaturePad, scrollStack, tiltCard, agentMarkdown, agentCodeBlock, agentReasoning, agentToolCall, agentConversation, agentComposerControls, agentVoice, agentClientIcon, agentModelPicker, quietLanding];
 
-const rank = (e: DocEntry) => {
-  const s = SECTIONS.findIndex((x) => x.id === e.section);
-  return s * 100 + SECTIONS[s].groups.indexOf(e.group);
-};
-export const ENTRIES: DocEntry[] = [...ALL].sort((a, b) => rank(a) - rank(b));
+/** 带 biz 元数据的条目放进「业务特化」, 按第一个消费方分组; 原来的 section / group 留在 home, 晋升时删掉 biz 即可 */
+const place = (e: DocEntry): DocEntry =>
+  e.biz ? { ...e, section: "biz", group: e.biz.consumers[0].split("/").pop()!, home: { section: e.section, group: e.group } } : e;
+const PLACED = ALL.map(place);
+
+const BIZ_GROUPS = [...new Set(PLACED.filter((e) => e.section === "biz").map((e) => e.group))].sort();
+export const groupsOf = (s: SectionId) => (s === "biz" ? BIZ_GROUPS : SECTIONS.find((x) => x.id === s)!.groups);
+
+const rank = (e: DocEntry) => SECTIONS.findIndex((x) => x.id === e.section) * 100 + groupsOf(e.section).indexOf(e.group);
+export const ENTRIES: DocEntry[] = [...PLACED].sort((a, b) => rank(a) - rank(b));
 
 export const entriesOf = (s: SectionId) => ENTRIES.filter((e) => e.section === s);
 export const entryBySlug = (slug: string) => ENTRIES.find((e) => e.slug === slug);

@@ -11,6 +11,7 @@ npx tsc -b            # typecheck src/ + site/
 npm run check         # size budgets + "use client" boundary (scripts/check-client.ts) + base component logic (scripts/ui-check.ts: Tree keys / selection)
 npm run check:bp      # blueprint logic + editor regression (34 checks)
 npm run check:agent   # agent extension logic: fences, code groups, partial JSON, event reducer, diff, ANSI
+npm run check:biz     # no new raw colors in src (scripts/color-baseline.json ratchet) + biz entries: demo, token-only, themeVars declared (part of npm run check)
 npx vite build        # docs site -> dist-site/
 npm run pack:check    # build:lib (runs check-client --dist) + npm pack + scripts/verify-pack.ts
 ```

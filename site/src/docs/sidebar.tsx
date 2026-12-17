@@ -4,7 +4,7 @@ import { m } from "motion/react";
 import { cn } from "@/lib/utils";
 import { spring } from "@/motion/presets";
 import { SECTIONS, sectionOf } from "./sections";
-import { entriesOf } from "./registry";
+import { entriesOf, groupsOf } from "./registry";
 import { href, type Route } from "./router";
 import type { SectionId } from "./types";
 
@@ -31,7 +31,7 @@ export function Sidebar({ route, section, onNavigate, showSections }: { route: R
   const items: Item[] = entriesOf(section).map((e) => ({ key: e.slug, label: e.title, en: e.en ?? e.name, href: href.entry(e), active: route.name === "component" && route.slug === e.slug, group: e.group, sub: e.sub }));
   const needle = q.trim().toLowerCase();
   const shown = needle ? items.filter((i) => i.label.toLowerCase().includes(needle) || i.key.includes(needle)) : items;
-  const groups = s.groups;
+  const groups = groupsOf(section);
   const active = items.find((i) => i.active);
   React.useEffect(() => {
     if (!active) return;

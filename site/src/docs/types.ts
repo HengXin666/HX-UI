@@ -1,6 +1,6 @@
 import type * as React from "react";
 
-export type SectionId = "ui" | "visual" | "pages";
+export type SectionId = "ui" | "visual" | "pages" | "biz";
 
 export type Values = Record<string, string | number | boolean>;
 
@@ -21,6 +21,29 @@ export interface DemoProps {
   values: Values;
   /** 演示里需要通知 "播完了" 时调用 */
   onEvent?: (msg: string) => void;
+}
+
+/** 业务特化组件读的主题变量, 相当于 VS Code 的 contributes.colors: 组件声明, 宿主主题或插件覆盖 */
+export interface ThemeVar {
+  name: `--hx-${string}`;
+  /** 默认值, 只能引用基础令牌, 如 var(--brand) */
+  default: string;
+  description: string;
+}
+
+/** 业务特化: 只服务少数仓库 (或一个品牌) 的组件. 分类只靠这份元数据, 删掉它即晋升为通用 */
+export interface BizMeta {
+  /** 在用它的仓库, 如 HengXin666/HX-AIOA; 第一个决定文档站里的分组 */
+  consumers: [string, ...string[]];
+  /** 为什么需要它, 为什么现有组件组合不出来 */
+  why: string;
+  /** HX-UI 里登记它的 issue 号 */
+  issue: number;
+  /** 只服务某个品牌时写品牌名 */
+  brand?: string;
+  /** 满足什么条件可以晋升为通用 */
+  promote?: string;
+  themeVars: ThemeVar[];
 }
 
 export interface DocEntry {
@@ -68,4 +91,8 @@ export interface DocEntry {
   thumb?: string;
   /** 整页演示: 文档页上出现「全屏打开」, 地址 #/<分区>/<slug>/full, 不带文档外壳, 铺满视口 */
   fullPage?: { label: string; load: () => Promise<{ default: React.ComponentType }> };
+  /** 业务特化元数据; 有它时文档站把条目放进「业务特化」分区, section / group 是晋升后的去处 */
+  biz?: BizMeta;
+  /** 由 registry 填: 业务特化条目晋升后回到的分区和分组 */
+  home?: { section: SectionId; group: string };
 }

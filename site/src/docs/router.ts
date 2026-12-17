@@ -16,7 +16,7 @@ const sub = (cb: () => void) => {
   return () => window.removeEventListener("hashchange", cb);
 };
 
-const isSection = (s: string): s is SectionId => s === "ui" || s === "visual" || s === "pages";
+const isSection = (s: string): s is SectionId => s === "ui" || s === "visual" || s === "pages" || s === "biz";
 
 /** 已并入 UI 组件分区的旧分区 (Agent 页面现在是 UI 组件下的 "Agent" 分组, slug 不变) */
 const MERGED_INTO_UI = "agent";
