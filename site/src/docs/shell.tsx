@@ -36,11 +36,11 @@ function ThemeSwitch() {
 }
 
 const ACCENT_LABEL: Record<ThemeAccent, string> = { indigo: "靛蓝", emerald: "翠绿", rose: "玫红", amber: "琥珀", zinc: "锌灰", ink: "墨" };
-const SKIN_LABEL: Record<ThemeSkin, string> = { default: "默认", quiet: "Quiet" };
+const SKIN_LABEL: Record<ThemeSkin, string> = { default: "默认", quiet: "Quiet", multica: "Multica" };
 const SELECT = "h-9 rounded-lg border bg-background px-2 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground";
 
 /*
- * 顶栏的强调色与皮肤切换, 两条轴正交: 每个强调色 (含连中性色一起换的 ink) 都能配默认或 quiet 皮肤.
+ * 顶栏的强调色与皮肤切换, 两条轴正交: 每个强调色 (含连中性色一起换的 ink) 都能配任一皮肤.
  */
 function ThemeSelects() {
   const { accent, setAccent, skin, setSkin } = useTheme();
