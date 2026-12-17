@@ -50,6 +50,17 @@
   --hx-code-radius: 1.5rem;
   --hx-code-line-height: 26px;
   --hx-menu-shadow: 0 8px 16px -4px rgb(0 0 0 / 0.12);
+  /* user bubble: 18px radius, blue tint with blue text, 15px / 28px */
+  --hx-agent-bubble: var(--brand-soft);
+  --hx-agent-bubble-fg: var(--brand);
+  --hx-agent-bubble-radius: 18px;
+  --hx-agent-bubble-padding: 10px 16px;
+  --hx-agent-bubble-text: 15px;
+  --hx-agent-bubble-leading: 28px;
+  /* message actions: 32px buttons, 18px icons, like the feedback buttons beside them */
+  --hx-agent-action-size: 2rem;
+  --hx-agent-action-icon: 18px;
+  --hx-agent-action-radius: var(--radius);
   /* voice mode orb, a radial gradient around --brand */
   --chatgpt-orb-highlight: #9fd0ff;
   --chatgpt-orb-deep: #1d4ed8;
