@@ -112,10 +112,10 @@ export function seed(): Workspace {
       { id: "portalv1", name: "客户门户 v1", icon: "📁", status: "done", priority: "low", lead: null, due: null, description: "旧版门户, 已迁移完成。" },
     ],
     labels: [
-      { id: "bug", name: "缺陷", color: "oklch(0.62 0.21 25)" },
-      { id: "design", name: "设计", color: "oklch(0.6 0.2 300)" },
-      { id: "docs", name: "文档", color: "oklch(0.6 0.15 240)" },
-      { id: "perf", name: "性能", color: "oklch(0.65 0.16 60)" },
+      { id: "bug", name: "缺陷", color: "var(--mz-label-bug)" },
+      { id: "design", name: "设计", color: "var(--mz-label-design)" },
+      { id: "docs", name: "文档", color: "var(--mz-label-docs)" },
+      { id: "perf", name: "性能", color: "var(--mz-label-perf)" },
     ],
     issues,
     activity: [

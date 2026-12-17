@@ -1,0 +1,24 @@
+/* Page rules of the Multica replica; colours come from tokens.css */
+[data-landing="multica"] {
+  color-scheme: light;
+}
+
+.dark [data-landing="multica"],
+[data-landing="multica"].dark {
+  color-scheme: dark;
+}
+
+[data-landing="multica"] body {
+  background: var(--mz-shell);
+  font-family: var(--font-sans);
+  font-feature-settings: normal;
+}
+
+[data-landing="multica"] .mz-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mz-scrollbar) transparent;
+}
+
+[data-landing="multica"] .mz-noscroll {
+  scrollbar-width: none;
+}

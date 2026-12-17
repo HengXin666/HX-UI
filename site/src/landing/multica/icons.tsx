@@ -1,4 +1,5 @@
 // Status, priority and actor marks of the landing page, drawn for this page
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import type { ActorRef, PriorityId, StatusId, Workspace } from "./types";
 
@@ -99,13 +100,13 @@ export function PriorityIcon({ priority, className }: { priority: PriorityId; cl
 /** A robot face on the agent's own hue */
 export function AgentFace({ hue, size = 20 }: { hue: number; size?: number }) {
   return (
-    <svg viewBox="0 0 20 20" width={size} height={size} className="shrink-0 rounded-full" aria-hidden>
-      <circle cx="10" cy="10" r="10" fill={`oklch(0.62 0.17 ${hue})`} />
-      <rect x="4.5" y="6" width="11" height="8.5" rx="3" fill="oklch(0.25 0.03 260)" />
-      <circle cx="8" cy="10.2" r="1.35" fill={`oklch(0.88 0.12 ${hue})`} />
-      <circle cx="12" cy="10.2" r="1.35" fill={`oklch(0.88 0.12 ${hue})`} />
-      <path d="M10 3.2V6" stroke="oklch(0.25 0.03 260)" strokeWidth="1.2" strokeLinecap="round" />
-      <circle cx="10" cy="3" r="1" fill="oklch(0.25 0.03 260)" />
+    <svg viewBox="0 0 20 20" width={size} height={size} className="mz-agent-face shrink-0 rounded-full" style={{ "--mz-hue": String(hue) } as CSSProperties} aria-hidden>
+      <circle cx="10" cy="10" r="10" className="fill-(--mz-agent-face-bg)" />
+      <rect x="4.5" y="6" width="11" height="8.5" rx="3" className="fill-(--mz-agent-face-ink)" />
+      <circle cx="8" cy="10.2" r="1.35" className="fill-(--mz-agent-face-eye)" />
+      <circle cx="12" cy="10.2" r="1.35" className="fill-(--mz-agent-face-eye)" />
+      <path d="M10 3.2V6" className="stroke-(--mz-agent-face-ink)" strokeWidth="1.2" strokeLinecap="round" />
+      <circle cx="10" cy="3" r="1" className="fill-(--mz-agent-face-ink)" />
     </svg>
   );
 }

@@ -1,6 +1,7 @@
 // Multica landing page at #/landing/multica: a recreation of the Multica workspace UI over an in-memory store
 import "@fontsource-variable/inter";
-import "./theme.css";
+import "./tokens.css";
+import "./page.css";
 import * as React from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -71,11 +72,11 @@ export default function MulticaLanding() {
   const prefs = usePrefs();
 
   React.useEffect(() => {
-    document.documentElement.classList.add("mz-page");
+    document.documentElement.dataset.landing = "multica";
     const prevTitle = document.title;
     document.title = "Multica";
     return () => {
-      document.documentElement.classList.remove("mz-page");
+      delete document.documentElement.dataset.landing;
       document.title = prevTitle;
     };
   }, []);
@@ -136,7 +137,7 @@ export default function MulticaLanding() {
   return (
     <ShellCtx.Provider value={api}>
       <TooltipProvider delayDuration={400}>
-        <div className="flex h-dvh w-full overflow-hidden bg-(--mz-shell) text-foreground antialiased" style={prefsStyle(prefs)}>
+        <div data-landing="multica" className="flex h-dvh w-full overflow-hidden bg-(--mz-shell) text-foreground antialiased" style={prefsStyle(prefs)}>
           <div className="hidden md:flex"><Rail section={section} /></div>
           <div className="flex min-w-0 flex-1 flex-col">
             <main aria-label="Multica" className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background md:mt-2 md:mr-2 md:rounded-xl md:shadow-(--mz-surface-shadow) md:ring-1 md:ring-(--mz-surface-border)">
