@@ -189,6 +189,9 @@ const PILL = "inline-flex h-10 min-w-0 shrink-0 items-center gap-1.5 rounded-ful
  * 手机 (DSH Go 式, 常用操作都在拇指区): 顶栏只有浮动胶囊 (标题 + 状态, 子 Agent 数), 点开都是底部弹层; 输入条空闲时一行, 聚焦展开出模型 / 权限;
  * 活动条点开看轨迹, 上下文环点开看用量; 子 Agent 会话从左边缘右滑返回. 文档页舞台与整页 (#/ui/conversation/full) 共用.
  */
+/** DSH 的详细工作展示: 结束的轮次不折起, 程序调用的子调用树一直展开 */
+const DISPLAY = { collapseWhenDone: false, programCallsOpen: true } as const;
+
 export function ConversationPage({ speed = 1, mode = "grouped", codeTheme = "dark", orchestraView = "graph", singleTitle = true, full = false, onEvent }: ConversationPageProps) {
   const [playing, setPlaying] = React.useState(true);
   const replay = useReplay(sessionScript, { speed, playing });
@@ -272,7 +275,7 @@ export function ConversationPage({ speed = 1, mode = "grouped", codeTheme = "dar
     </>
   );
   return (
-    <AgentProvider markdown={markdown} actions={actions} cwd="/repo" mode={mode} agents={replay.agents} messages={replay.messages} openAgentId={openAgent} onOpenAgent={openFromGraph} orchestraView={orchestraView}>
+    <AgentProvider markdown={markdown} actions={actions} cwd="/repo" mode={mode} display={DISPLAY} agents={replay.agents} messages={replay.messages} openAgentId={openAgent} onOpenAgent={openFromGraph} orchestraView={orchestraView}>
       <div ref={root} data-slot="conversation-page" data-narrow={narrow || undefined} className="relative flex h-full min-h-0 w-full overflow-hidden bg-background">
         <div className="relative flex min-w-0 flex-1 flex-col">
           {narrow ? (

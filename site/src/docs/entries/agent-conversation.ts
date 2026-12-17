@@ -8,7 +8,7 @@ export const agentConversation: DocEntry = {
   group: "Agent",
   sub: "会话",
   description:
-    "完整接入后的对话页面：一段从提问到回答的回放。流式输出照 DSH 0.3：结束的轮次以「已完成，用时 30秒」开头并折起过程，过程行（思考、工具调用、并行读取与编辑）收进以动词为标题的过程分组；生成中这些行平铺，底部是「深度求索中」。计划（TODO）按 oh-my-pi 的做法实时更新：大项下挂小项、可折叠、显示 x/y，当前项高亮，新完成的项划线扫过；完整计划只在输入框上方的计划面板里（可收起成一行，宽屏可固定到侧边），对话里每次更新留一行「更新任务清单」，展开看与上次清单相比的变化，不再重复画整张计划。编排者派出子 Agent 时，派发处出现编排框：默认是派生树——每个子 Agent 是一张完整卡片，从父节点长出来（宽时父在左、子在右，窄时竖向缩进），各自显示实时 tok/s，头部是子 Agent 合计；编排框能弹出成悬浮面板（停在右下角或侧边、可收起成小条），原位置留占位、点它放回。顶栏的子 Agent 切换器（学 DSH）列出主 Agent 与全部子 Agent 的状态与速率，切过去看该子 Agent 的完整会话（只读），一键回主 Agent；点卡片在侧栏看（手机上是全屏抽屉）。输入框控件栏右边是 Agent 客户端 / 模型下拉（菜单学 T3 Code），推理强度按 Codex 的做法与模型分开，是控件栏左边可直接拖的档位条（Alt+, / Alt+. 降升一档，只列当前模型支持的档位）；下方居中的是实时上下文 / 用量条。顶栏可切到「轨迹」账本与「上下文」检视器（照 dsh-context 的 Context 页排成卡片：上下文统计、Token 与耗时统计、当前上下文、每次请求的趋势与步骤简报、按类别折叠的上下文浏览，回放到后段会越过压缩线并自动压缩），用量条的上下文弹层也能点进去。",
+    "完整接入后的对话页面：开头一轮已结束的历史，接着一段从提问到回答的回放。对话行直接移植自 DeepSeek Harness 0.3 的开源前端（上下文注入、思考、工具调用树、过程分组、轮次头、运行状态，MIT）。流式输出照 DSH 0.3：结束的轮次以「已完成，用时 30秒」开头并折起过程，过程行（思考、工具调用、并行读取与编辑）收进以动词为标题的过程分组；生成中这些行平铺，底部是「深度求索中」。计划（TODO）按 oh-my-pi 的做法实时更新：大项下挂小项、可折叠、显示 x/y，当前项高亮，新完成的项划线扫过；完整计划只在输入框上方的计划面板里（可收起成一行，宽屏可固定到侧边），对话里每次更新留一行「更新任务清单」，展开看与上次清单相比的变化，不再重复画整张计划。编排者派出子 Agent 时，派发处出现编排框：默认是派生树——每个子 Agent 是一张完整卡片，从父节点长出来（宽时父在左、子在右，窄时竖向缩进），各自显示实时 tok/s，头部是子 Agent 合计；编排框能弹出成悬浮面板（停在右下角或侧边、可收起成小条），原位置留占位、点它放回。顶栏的子 Agent 切换器（学 DSH）列出主 Agent 与全部子 Agent 的状态与速率，切过去看该子 Agent 的完整会话（只读），一键回主 Agent；点卡片在侧栏看（手机上是全屏抽屉）。输入框控件栏右边是 Agent 客户端 / 模型下拉（菜单学 T3 Code），推理强度按 Codex 的做法与模型分开，是控件栏左边可直接拖的档位条（Alt+, / Alt+. 降升一档，只列当前模型支持的档位）；下方居中的是实时上下文 / 用量条。顶栏可切到「轨迹」账本与「上下文」检视器（照 dsh-context 的 Context 页排成卡片：上下文统计、Token 与耗时统计、当前上下文、每次请求的趋势与步骤简报、按类别折叠的上下文浏览，回放到后段会越过压缩线并自动压缩），用量条的上下文弹层也能点进去。",
   file: "src/agent/message.tsx",
   importFrom: "@hx/ui/agent",
   demo: () => import("./agent-conversation.demo"),
@@ -17,10 +17,11 @@ export const agentConversation: DocEntry = {
   bleed: true,
   stageHeight: 820,
   remountOnChange: false,
-  defaults: { speed: 1, mode: "grouped", orchestraView: "graph", codeTheme: "dark", singleTitle: true },
+  defaults: { speed: 1, mode: "flat", orchestraView: "graph", codeTheme: "dark", singleTitle: true },
   componentDefaults: { mode: "grouped", orchestraView: "graph", codeTheme: "dark", singleTitle: false },
   demoOnly: ["speed"],
   presets: [
+    { label: "详细", values: { speed: 1, mode: "flat", orchestraView: "graph", codeTheme: "dark", singleTitle: true } },
     { label: "分组", values: { speed: 1, mode: "grouped", orchestraView: "graph", codeTheme: "dark", singleTitle: true } },
     { label: "泳道", values: { speed: 1, mode: "grouped", orchestraView: "lanes", codeTheme: "dark", singleTitle: true } },
     { label: "逐条", values: { speed: 1, mode: "flat", orchestraView: "graph", codeTheme: "dark", singleTitle: true } },

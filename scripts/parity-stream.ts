@@ -26,7 +26,7 @@ mkdirSync(OUT, { recursive: true });
 
 /** Clicks every program call row not opened yet; returns how many it opened */
 const expandLive = () =>
-  [...document.querySelectorAll<HTMLElement>("[data-program] > .hx-flow > .hx-flow-row")].filter((row) => {
+  [...document.querySelectorAll<HTMLElement>("[data-program-call] > * > [data-disclosure-header] > [data-disclosure-row]")].filter((row) => {
     if (row.dataset.parityOpened || row.getAttribute("aria-expanded") === "true") return false;
     row.dataset.parityOpened = "1";
     row.click();
