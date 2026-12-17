@@ -17,8 +17,6 @@ export interface FenceRendererProps {
 export type FenceRenderer = React.ComponentType<FenceRendererProps>;
 export type FenceRenderers = Record<string, FenceRenderer>;
 
-export type TableVariant = "grid" | "lines";
-
 export interface MarkdownSettings {
   fences: FenceRenderers;
   codeTheme: CodeTheme;
@@ -28,7 +26,6 @@ export interface MarkdownSettings {
   /** false 时代码块都不显示行号; 默认按围栏 meta (showLineNumbers=false 关) */
   codeLineNumbers?: boolean;
   codeVariant?: CodeVariant;
-  tableVariant?: TableVariant;
   /** 文件路径 / 链接点击: 返回 true 表示已处理, 不再走默认跳转 */
   onLinkClick?: (href: string, e: React.MouseEvent) => boolean | void;
 }

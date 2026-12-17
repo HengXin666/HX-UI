@@ -1,0 +1,117 @@
+/*
+ * ChatGPT replica tokens: chatgpt.com's gray ramp and component metrics, active under data-landing="chatgpt" (page root, and html while mounted).
+ * Base tokens, registered --hx-<component>-* vars and page-local --chatgpt-* vars only; page code has no colour values.
+ */
+[data-landing="chatgpt"] {
+  --background: #fcfcfc;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --card-foreground: #0d0d0d;
+  --popover: #ffffff;
+  --popover-foreground: #0d0d0d;
+  --primary: #0d0d0d;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f4;
+  --secondary-foreground: #0d0d0d;
+  --muted: #f3f3f3;
+  --muted-foreground: #5d5d5d;
+  --accent: rgb(0 0 0 / 0.05);
+  --accent-foreground: #0d0d0d;
+  --border: rgb(0 0 0 / 0.1);
+  --input: rgb(0 0 0 / 0.15);
+  --ring: rgb(13 13 13 / 0.2);
+  --brand: #3a83f7;
+  --brand-foreground: #ffffff;
+  --brand-soft: #edf3fe;
+  --sidebar: #fcfcfc;
+  --sidebar-foreground: #0d0d0d;
+  --sidebar-accent: rgb(0 0 0 / 0.05);
+  --sidebar-accent-foreground: #0d0d0d;
+  --sidebar-border: rgb(13 13 13 / 0.08);
+  --sidebar-ring: rgb(13 13 13 / 0.2);
+
+  /* pill tooltip: 24px radius, 82% black, 13px semibold, no arrow (TooltipContent arrow={false}) */
+  --hx-tooltip-bg: color-mix(in oklab, var(--foreground) 82%, transparent);
+  --hx-tooltip-fg: var(--background);
+  --hx-tooltip-radius: 1.5rem;
+  --hx-tooltip-padding: 0.5rem 0.75rem;
+  --hx-tooltip-text: 13px;
+  --hx-tooltip-leading: 18px;
+  --hx-tooltip-weight: 600;
+  --hx-tooltip-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --hx-tooltip-backdrop: blur(8px);
+  /* blue send / stop, 36px also when the composer has two rows */
+  --hx-prompt-submit-bg: var(--brand);
+  --hx-prompt-submit-fg: var(--brand-foreground);
+  --hx-prompt-submit-size: 2.25rem;
+  /* the composer pill is 52px tall from sm up */
+  --hx-prompt-pill-padding-sm: 7px;
+  /* code card: 24px radius, 26px lines */
+  --hx-code-radius: 1.5rem;
+  --hx-code-line-height: 26px;
+  --hx-menu-shadow: 0 8px 16px -4px rgb(0 0 0 / 0.12);
+  /* voice mode orb, a radial gradient around --brand */
+  --chatgpt-orb-highlight: #9fd0ff;
+  --chatgpt-orb-deep: #1d4ed8;
+}
+
+/* signed-in dark: main #212121 (gray-800), sidebar #181818 (gray-900), composer and bubbles #303030 (gray-700) */
+.dark [data-landing="chatgpt"],
+[data-landing="chatgpt"].dark {
+  --background: #212121;
+  --foreground: #ffffff;
+  --card: #303030;
+  --card-foreground: #ffffff;
+  --popover: #353535;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #0d0d0d;
+  --secondary: #303030;
+  --secondary-foreground: #ffffff;
+  --muted: #303030;
+  --muted-foreground: #afafaf;
+  --accent: rgb(255 255 255 / 0.08);
+  --accent-foreground: #ffffff;
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.15);
+  --ring: rgb(255 255 255 / 0.25);
+  --brand: #3a83f7;
+  --brand-foreground: #ffffff;
+  --brand-soft: rgb(58 131 247 / 0.16);
+  --sidebar: #181818;
+  --sidebar-foreground: #ffffff;
+  --sidebar-accent: rgb(255 255 255 / 0.08);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.05);
+  --sidebar-ring: rgb(255 255 255 / 0.25);
+
+  --hx-tooltip-bg: color-mix(in oklab, var(--popover) 78%, transparent);
+  --hx-tooltip-fg: var(--popover-foreground);
+}
+
+/* page parts that carry their own colours, set as base tokens on the part */
+[data-landing="chatgpt"] [data-part="avatar"] {
+  --muted: #c2410c;
+  --foreground: #ffffff;
+}
+[data-landing="chatgpt"] [data-part="upsell-pill"] {
+  --brand: #5856d6;
+  --brand-soft: #f1f1fb;
+  --accent: #e8e8f8;
+}
+.dark [data-landing="chatgpt"] [data-part="upsell-pill"],
+[data-landing="chatgpt"].dark [data-part="upsell-pill"] {
+  --brand: #dcdbf6;
+  --brand-soft: #373669;
+  --accent: #414080;
+}
+[data-landing="chatgpt"] [data-part="upsell-plan"] {
+  --brand: #5856d6;
+  --brand-foreground: #ffffff;
+  --brand-soft: #f1f1fb;
+  --accent: #4b49c4;
+}
+.dark [data-landing="chatgpt"] [data-part="upsell-plan"],
+[data-landing="chatgpt"].dark [data-part="upsell-plan"] {
+  --brand-soft: #2b2a4d;
+}

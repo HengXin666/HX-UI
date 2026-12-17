@@ -199,10 +199,10 @@
 .hx-changes-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ring); }
 
 /* Message actions: copy, feedback, share, then the usage pill and the clock */
-.hx-actions { display: flex; align-items: center; gap: 8px; height: 28px; color: var(--hx-agent-label-tertiary); }
-.hx-action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: var(--hx-agent-radius-sm); background: transparent; color: var(--hx-agent-label-tertiary); cursor: pointer; }
-.hx-action svg { flex: none; width: 16px; height: 16px; }
-.hx-actions[data-clock="start"] .hx-action svg { width: 15px; height: 15px; }
+.hx-actions { display: flex; align-items: center; gap: 8px; height: var(--hx-agent-action-size, 28px); color: var(--hx-agent-label-tertiary); }
+.hx-action { display: inline-flex; align-items: center; justify-content: center; width: var(--hx-agent-action-size, 28px); height: var(--hx-agent-action-size, 28px); padding: 6px; border: 0; border-radius: var(--hx-agent-action-radius, var(--hx-agent-radius-sm)); background: transparent; color: var(--hx-agent-label-tertiary); cursor: pointer; }
+.hx-action svg { flex: none; width: var(--hx-agent-action-icon, 16px); height: var(--hx-agent-action-icon, 16px); }
+.hx-actions[data-clock="start"] .hx-action svg { width: var(--hx-agent-action-icon, 15px); height: var(--hx-agent-action-icon, 15px); }
 @media (hover: hover) { .hx-action:hover { background: var(--hx-agent-hover); color: var(--hx-agent-label-secondary); } }
 .hx-action[aria-pressed="true"] { color: var(--hx-agent-label-secondary); }
 .hx-actions-end { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-left: 8px; color: var(--hx-agent-label-tertiary); }
@@ -222,7 +222,7 @@
 /* User message: bubble at the end of the column, clock and copy below */
 .hx-user { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .hx-user-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; max-width: min(calc(748px * 0.702), 82%); }
-.hx-bubble { max-width: 100%; padding: 10px 16px; border-radius: var(--hx-agent-radius-xl); background: var(--hx-agent-bubble); color: var(--hx-agent-label-primary); font-size: var(--hx-agent-text); line-height: 22px; white-space: pre-wrap; word-break: break-word; }
+.hx-bubble { max-width: 100%; padding: var(--hx-agent-bubble-padding, 10px 16px); border-radius: var(--hx-agent-bubble-radius, var(--hx-agent-radius-xl)); background: var(--hx-agent-bubble); color: var(--hx-agent-bubble-fg, var(--hx-agent-label-primary)); font-size: var(--hx-agent-bubble-text, var(--hx-agent-text)); line-height: var(--hx-agent-bubble-leading, 22px); white-space: pre-wrap; word-break: break-word; }
 
 /* Running status: the deep-diving line at the end of a running turn */
 .hx-running { position: relative; display: flex; flex-direction: column; align-items: flex-start; color: var(--hx-agent-deep-diving); font-size: calc(var(--hx-agent-text) - 2px); line-height: 22px; user-select: none; --hx-agent-label-shimmer: var(--hx-agent-deep-diving-shimmer); }

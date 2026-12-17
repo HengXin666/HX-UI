@@ -44,7 +44,7 @@ function Tip({ label, children }: { label: string; children: React.ReactElement 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent variant="bubble">{label}</TooltipContent>
+      <TooltipContent arrow={false}>{label}</TooltipContent>
     </Tooltip>
   );
 }
@@ -114,9 +114,8 @@ export function ChatComposer({ busy, onSubmit, onStop, onVoice, placeholder = "è
       busyPlaceholder={placeholder}
       collapsible={tool ? false : "content"}
       addButton={add}
-      submitTone="brand"
       maxHeight={208}
-      className="rounded-[28px] border-border bg-card shadow-[0_4px_16px_0_rgb(0_0_0/0.05)] focus-within:border-border [&_textarea]:text-base [&_textarea]:placeholder:text-muted-foreground"
+      className="rounded-[28px] border-border bg-card focus-within:border-border [&_textarea]:text-base [&_textarea]:placeholder:text-muted-foreground"
       toolbar={
         tool && (
           <ComposerChip asChild className="ml-1 h-9 gap-1.5 rounded-full px-3 text-sm text-brand hover:bg-brand/10 hover:text-brand [&_svg]:size-[18px]">

@@ -9,11 +9,11 @@ import { ChatSidebar, type DialogKind } from "./chat-sidebar";
 import { ChatComposer } from "./composer";
 import { SUGGESTIONS } from "./data";
 import { KeysDialog, LoginDialog, SearchDialog, ShareDialog, UpgradeDialog, VoiceDialog } from "./dialogs";
-import { useChatGPTPalette } from "./palette";
 import { SettingsDialog } from "./settings-dialog";
 import { Thread } from "./thread";
 import { TopBar } from "./topbar";
 import { useChats, type ChatsState } from "./use-chats";
+import "./tokens.css";
 
 const SIDEBAR_STYLE = { "--sidebar-width": "260px", "--sidebar-width-icon": "52px" } as React.CSSProperties;
 
@@ -137,11 +137,28 @@ function Shell() {
   );
 }
 
+/** chatgpt.com font stack, so the same machine resolves the same face as the reference */
+const CHATGPT_FONT = 'ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol"';
+
+/** html carries data-landing while mounted so dialogs, menus and tooltips in portals get tokens.css too; body takes the font */
+function useLandingScope() {
+  React.useLayoutEffect(() => {
+    const html = document.documentElement;
+    const font = document.body.style.fontFamily;
+    html.dataset.landing = "chatgpt";
+    document.body.style.fontFamily = CHATGPT_FONT;
+    return () => {
+      delete html.dataset.landing;
+      document.body.style.fontFamily = font;
+    };
+  }, []);
+}
+
 export function ChatGPTPage() {
-  useChatGPTPalette();
+  useLandingScope();
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider style={SIDEBAR_STYLE} className="bg-background text-foreground">
+      <SidebarProvider data-landing="chatgpt" style={SIDEBAR_STYLE} className="bg-background text-foreground">
         <Shell />
       </SidebarProvider>
     </TooltipProvider>

@@ -13,7 +13,7 @@ import * as React from "react";
 import { Streamdown, defaultRemarkPlugins, type Components, type MathPlugin, type CjkPlugin } from "streamdown";
 import { cn } from "@/lib/utils";
 import type { CodeTheme, CodeVariant } from "../code/code-block";
-import { MarkdownSettingsContext, type FenceRenderers, type MarkdownSettings, type TableVariant } from "./context";
+import { MarkdownSettingsContext, type FenceRenderers, type MarkdownSettings } from "./context";
 import { markdownComponents } from "./elements";
 import { CODE_GROUP_TAG, parseBlocksWithGroups, remarkCodeGroups } from "./groups";
 
@@ -37,10 +37,8 @@ export interface MarkdownProps {
   codeMaxHeight?: number;
   /** false 时代码块都不显示行号 (默认 true, 围栏里写 showLineNumbers=false 单独关) */
   codeLineNumbers?: boolean;
-  /** 代码块外观: "panel" (默认) 或 "card" (ChatGPT 圆角卡片, 左上语言名, 复制常驻) */
+  /** 代码块结构: "panel" (默认, 工具悬停时浮在代码上) 或 "card" (顶部一行: 左边语言名, 复制常驻) */
   codeVariant?: CodeVariant;
-  /** 表格外观: "grid" (默认, 外框加表头底色) 或 "lines" (ChatGPT, 只有行间细线, 撑满整行) */
-  tableVariant?: TableVariant;
   /** 链接点击 (例如把文件路径交给编辑器打开); 返回 true 阻止默认跳转 */
   onLinkClick?: MarkdownSettings["onLinkClick"];
   /** 覆盖某些元素的渲染 */
@@ -70,14 +68,13 @@ export const Markdown = React.memo(function Markdown({
   codeMaxHeight,
   codeLineNumbers,
   codeVariant,
-  tableVariant,
   onLinkClick,
   components,
   remarkPlugins,
   size = "base",
   className,
 }: MarkdownProps) {
-  const settings = React.useMemo<MarkdownSettings>(() => ({ fences: fences ?? {}, codeTheme, codeCollapse, codeMaxHeight, codeLineNumbers, codeVariant, tableVariant, onLinkClick }), [fences, codeTheme, codeCollapse, codeMaxHeight, codeLineNumbers, codeVariant, tableVariant, onLinkClick]);
+  const settings = React.useMemo<MarkdownSettings>(() => ({ fences: fences ?? {}, codeTheme, codeCollapse, codeMaxHeight, codeLineNumbers, codeVariant, onLinkClick }), [fences, codeTheme, codeCollapse, codeMaxHeight, codeLineNumbers, codeVariant, onLinkClick]);
   const comps = React.useMemo(() => (components ? { ...markdownComponents, ...components } : markdownComponents), [components]);
   const remark = React.useMemo(() => (remarkPlugins?.length ? [...REMARK, ...remarkPlugins] : REMARK), [remarkPlugins]);
   const animate = animated ?? streaming;

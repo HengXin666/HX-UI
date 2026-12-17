@@ -70,7 +70,7 @@ function Tip({ label, children }: { label: string; children: React.ReactElement 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent variant="bubble">{label}</TooltipContent>
+      <TooltipContent arrow={false}>{label}</TooltipContent>
     </Tooltip>
   );
 }
@@ -87,7 +87,7 @@ export function TopBar({ model, onModel, inThread, temporary, onTemporary, onNew
       <ModelPicker model={model} onModel={onModel} onDialog={onDialog} />
       <div className="flex-1" />
       {!inThread && !isMobile && !temporary && (
-        <Button variant="ghost" onClick={() => onDialog("upgrade")} className="h-9 rounded-full bg-[#f1f1fb] px-3 text-sm text-[#5856d6] hover:bg-[#e8e8f8] dark:bg-[#373669] dark:text-[#dcdbf6] dark:hover:bg-[#414080]">
+        <Button variant="ghost" data-part="upsell-pill" onClick={() => onDialog("upgrade")} className="h-9 rounded-full bg-brand-soft px-3 text-sm text-brand hover:bg-accent dark:hover:bg-accent">
           <Sparkles className="size-4" />
           免费获取 Plus
         </Button>

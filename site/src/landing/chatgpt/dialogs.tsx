@@ -134,10 +134,10 @@ export function UpgradeDialog({ open, onOpenChange }: Open) {
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((p) => (
-            <div key={p.id} className={cn("flex flex-col gap-4 rounded-2xl border p-5", p.hot && "border-[#5856d6]/50 bg-[#f1f1fb] dark:bg-[#2b2a4d]")}>
+            <div key={p.id} data-part={p.hot ? "upsell-plan" : undefined} className={cn("flex flex-col gap-4 rounded-2xl border p-5", p.hot && "border-brand/50 bg-brand-soft")}>
               <div className="flex items-center gap-2">
                 <span className="text-2xl">{p.name}</span>
-                {p.hot && <span className="rounded-full bg-[#5856d6] px-2 py-0.5 text-xs text-white">热门</span>}
+                {p.hot && <span className="rounded-full bg-brand px-2 py-0.5 text-xs text-brand-foreground">热门</span>}
               </div>
               <div className="flex items-end gap-1">
                 <span className="text-sm text-muted-foreground">¥</span>
@@ -145,7 +145,7 @@ export function UpgradeDialog({ open, onOpenChange }: Open) {
                 <span className="pb-1 text-xs text-muted-foreground">/ 月</span>
               </div>
               <p className="text-sm">{p.tag}</p>
-              <Button variant={p.id === "free" ? "outline" : "default"} disabled={p.id === "free"} onClick={() => (toast(`已选择 ${p.name}`), onOpenChange(false))} className={cn("h-10 rounded-full", p.hot && "bg-[#5856d6] text-white hover:bg-[#4b49c4]")}>
+              <Button variant={p.id === "free" ? "outline" : "default"} disabled={p.id === "free"} onClick={() => (toast(`已选择 ${p.name}`), onOpenChange(false))} className={cn("h-10 rounded-full", p.hot && "bg-brand text-brand-foreground hover:bg-accent")}>
                 {p.cta}
               </Button>
               <ul className="flex flex-col gap-2 text-sm">
@@ -200,7 +200,7 @@ export function VoiceDialog({ open, onOpenChange }: Open) {
       <DialogContent showCloseButton={false} className="h-[min(560px,calc(100dvh-2rem))] place-items-center rounded-[28px] sm:max-w-[480px]">
         <DialogTitle className="sr-only">语音模式</DialogTitle>
         <DialogDescription className="sr-only">正在和 ChatGPT 语音对话</DialogDescription>
-        <div className={cn("size-44 rounded-full bg-[radial-gradient(circle_at_30%_30%,#9fd0ff,#3a83f7_55%,#1d4ed8)] shadow-[0_0_80px_#3a83f766] motion-safe:animate-pulse", muted && "opacity-50 motion-safe:animate-none")} />
+        <div className={cn("size-44 rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--chatgpt-orb-highlight),var(--brand)_55%,var(--chatgpt-orb-deep))] shadow-[0_0_80px_color-mix(in_srgb,var(--brand)_40%,transparent)] motion-safe:animate-pulse", muted && "opacity-50 motion-safe:animate-none")} />
         <p className="text-sm text-muted-foreground">{muted ? "麦克风已静音" : "开始说话吧"}</p>
         <div className="flex gap-4">
           <Button variant="secondary" size="icon-lg" aria-label={muted ? "打开麦克风" : "静音"} onClick={() => setMuted((m) => !m)} className="size-14 rounded-full">

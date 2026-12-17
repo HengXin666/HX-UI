@@ -140,7 +140,7 @@ function ProfileMenu({ onDialog, collapsed }: { onDialog: (d: DialogKind) => voi
       <DropdownMenuTrigger asChild>
         <SidebarMenuButton size="lg" aria-label="打开个人资料菜单" className="h-12 gap-2 rounded-[10px] px-2 group-data-[collapsible=icon]:size-9!">
           <Avatar className="size-7">
-            <AvatarFallback className="bg-[#c2410c] text-xs text-white">林</AvatarFallback>
+            <AvatarFallback data-part="avatar" className="bg-muted text-xs text-foreground">林</AvatarFallback>
           </Avatar>
           <span className="flex min-w-0 flex-1 flex-col leading-tight">
             <span className="truncate text-sm">林小满</span>
@@ -212,7 +212,7 @@ export function ChatSidebar({ chats, activeId, onOpen, onRename, onDelete, onMov
                 <PanelLeft className="hidden size-5 text-muted-foreground group-hover/logo:block" />
               </button>
             </TooltipTrigger>
-            <TooltipContent variant="bubble" side="right">打开边栏</TooltipContent>
+            <TooltipContent arrow={false} side="right">打开边栏</TooltipContent>
           </Tooltip>
         ) : (
           <>
@@ -223,7 +223,7 @@ export function ChatSidebar({ chats, activeId, onOpen, onRename, onDelete, onMov
               <TooltipTrigger asChild>
                 <SidebarTrigger aria-label="关闭边栏" className="size-9 rounded-[10px] text-muted-foreground cursor-w-resize [&_svg]:size-5" />
               </TooltipTrigger>
-              <TooltipContent variant="bubble" side="bottom">关闭边栏</TooltipContent>
+              <TooltipContent arrow={false} side="bottom">关闭边栏</TooltipContent>
             </Tooltip>
           </>
         )}
@@ -233,7 +233,7 @@ export function ChatSidebar({ chats, activeId, onOpen, onRename, onDelete, onMov
           <SidebarMenu className="gap-0">
             {rows.map((r) => (
               <SidebarMenuItem key={r.label}>
-                <SidebarMenuButton size="md" tooltip={{ children: r.label, variant: "bubble" }} onClick={r.onClick} className="group/row">
+                <SidebarMenuButton size="md" tooltip={{ children: r.label, arrow: false }} onClick={r.onClick} className="group/row">
                   {r.icon}
                   <span>{r.label}</span>
                   {r.kbd && <span className="ml-auto hidden text-xs text-muted-foreground group-hover/row:inline">{r.kbd}</span>}

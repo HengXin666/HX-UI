@@ -15,7 +15,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MODELS } from "./data";
 
-const MARKDOWN = { codeTheme: "auto", codeLineNumbers: false, codeVariant: "card", tableVariant: "lines" } as const;
+const MARKDOWN = { codeTheme: "auto", codeLineNumbers: false, codeVariant: "card" } as const;
 
 export interface ThreadProps {
   messages: AgentMessage[];
@@ -31,7 +31,7 @@ function Tip({ label, children }: { label: string; children: React.ReactElement 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent variant="bubble">{label}</TooltipContent>
+      <TooltipContent arrow={false}>{label}</TooltipContent>
     </Tooltip>
   );
 }
@@ -146,8 +146,6 @@ export function Thread({ messages, busy, composer, onRegenerate, onEdit, onBranc
             <UserMessage
               key={m.id}
               message={m}
-              tone="brand"
-              actionSize="md"
               editing={editing === m.id}
               onEdit={busy ? undefined : () => setEditing(m.id)}
               onEditCancel={() => setEditing(null)}
@@ -166,7 +164,6 @@ export function Thread({ messages, busy, composer, onRegenerate, onEdit, onBranc
               <AssistantMessage
                 message={m}
                 showMeta={false}
-                actionSize="md"
                 className="text-base leading-7"
                 actions={
                   <AssistantActions

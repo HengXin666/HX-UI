@@ -69,8 +69,6 @@ export interface PromptInputProps {
   addButton?: React.ReactNode | ((pickFiles: () => void) => React.ReactNode);
   /** 没有可发送内容时占发送键的位置 (ChatGPT 的语音模式键); 不给时显示禁用的发送键 */
   idleAction?: React.ReactNode;
-  /** 发送 / 停止键的颜色: foreground (默认) 或 brand */
-  submitTone?: "foreground" | "brand";
   /** 生成中的占位文字 (默认 "生成中…") */
   busyPlaceholder?: string;
   /** 语音输入: true 用默认设置; 框空着时右下是语音键 */
@@ -112,7 +110,6 @@ export function PromptInput({
   autoFocus,
   addButton,
   idleAction,
-  submitTone = "foreground",
   className,
 }: PromptInputProps) {
   const [inner, setInner] = React.useState(defaultValue);
@@ -211,7 +208,8 @@ export function PromptInput({
   const canSend = !disabled && (value.trim() !== "" || files.length > 0);
   /* the voice button takes the send button's place while the box is empty, and stays (split) for the whole voice session */
   const showVoice = !!voice && !busy && (vState !== "idle" || !canSend);
-  const submitColor = submitTone === "brand" ? "bg-brand text-brand-foreground disabled:bg-brand/40" : "bg-foreground text-background disabled:bg-muted-foreground/30 disabled:text-background";
+  /* colour and size come from --hx-prompt-submit-* vars (defaults: foreground on background, 28px; 36px in the pill) */
+  const submitLook = cn("bg-[var(--hx-prompt-submit-bg,var(--foreground))] text-[var(--hx-prompt-submit-fg,var(--background))] disabled:bg-muted-foreground/30 disabled:text-background", collapsed ? "size-9" : "size-[var(--hx-prompt-submit-size,1.75rem)]");
 
   const body = (
     <div
@@ -244,8 +242,7 @@ export function PromptInput({
       }}
       className={cn(
         "relative rounded-[1.25rem] border bg-card shadow-soft transition-[border-color,box-shadow,border-radius] duration-150 focus-within:border-ring/50 data-[drag]:border-brand data-[drag]:ring-2 data-[drag]:ring-brand/20",
-        collapsed && "flex items-center gap-1 rounded-full p-1.5",
-        collapsed && byContent && "sm:p-[7px]",
+        collapsed && "flex items-center gap-1 rounded-full p-[var(--hx-prompt-pill-padding,0.375rem)] sm:p-[var(--hx-prompt-pill-padding-sm,var(--hx-prompt-pill-padding,0.375rem))]",
         /* inside VoiceWave the wave owns the face: it paints the card and clips the dots by its corners */
         voice && "bg-transparent",
         className,
@@ -357,13 +354,13 @@ export function PromptInput({
               className="[--hx-voice-gap:0.25rem]"
             />
           ) : busy ? (
-            <button type="button" aria-label="停止 (Esc)" title="停止 (Esc)" onClick={onStop} disabled={!onStop} className={cn("grid size-7 place-items-center rounded-full transition-transform", submitColor, "duration-150 active:scale-95 disabled:opacity-40", (collapsed || byContent) && "size-9")}>
+            <button type="button" aria-label="停止 (Esc)" title="停止 (Esc)" onClick={onStop} disabled={!onStop} className={cn("grid place-items-center rounded-full transition-transform duration-150 active:scale-95 disabled:opacity-40", submitLook)}>
               <Square className="size-2.5 fill-current" />
             </button>
           ) : idleAction && !canSend ? (
             idleAction
           ) : (
-            <button type="button" aria-label="发送 (Enter)" title="发送 (Enter) · 换行 (Shift+Enter)" onClick={submit} disabled={!canSend} className={cn("grid size-7 place-items-center rounded-full transition-[transform,background-color] duration-150 active:scale-95", submitColor, (collapsed || byContent) && "size-9")}>
+            <button type="button" aria-label="发送 (Enter)" title="发送 (Enter) · 换行 (Shift+Enter)" onClick={submit} disabled={!canSend} className={cn("grid place-items-center rounded-full transition-[transform,background-color] duration-150 active:scale-95", submitLook)}>
               <ArrowUp className="size-4" strokeWidth={2.25} />
             </button>
           )}

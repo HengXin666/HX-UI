@@ -88,20 +88,6 @@ function Anchor({ node: _node, href = "", className, children, onClick, ...rest 
 
 const strip = <T extends HastProps>({ node: _n, ...rest }: T) => rest;
 
-function Table(p: HastProps) {
-  const lines = useMarkdownSettings().tableVariant === "lines";
-  return lines ? (
-    <div data-slot="md-table" data-table="lines" className="my-4 max-w-full overflow-auto scrollbar-thin first:mt-0 last:mb-0">
-      <table className="w-full border-collapse text-sm leading-5" {...strip(p)} />
-    </div>
-  ) : (
-    // 按内容定宽 (窄表不拉满整行, 流式来新行时列宽不跟着整行重排), 超宽才横向滚动
-    <div data-slot="md-table" data-table="grid" className="my-4 w-fit max-w-full overflow-auto rounded-lg border scrollbar-thin first:mt-0 last:mb-0">
-      <table className="w-auto border-collapse text-[13px]" {...strip(p)} />
-    </div>
-  );
-}
-
 export const markdownComponents: Components = {
   code: Code as Components["code"],
   a: Anchor as Components["a"],
@@ -119,12 +105,17 @@ export const markdownComponents: Components = {
   blockquote: (p: HastProps) => <blockquote className="my-3 border-l-2 border-brand/40 pl-4 text-muted-foreground first:mt-0 last:mb-0 [&>p]:my-1.5" {...strip(p)} />,
   hr: (p: HastProps) => <hr className="my-6 border-t border-border" {...strip(p)} />,
   img: ({ alt, ...p }: HastProps & React.ComponentProps<"img">) => <img alt={alt ?? ""} loading="lazy" className="my-3 max-h-[480px] max-w-full rounded-lg border bg-muted object-contain" {...strip(p)} />,
-  table: Table as Components["table"],
-  thead: (p: HastProps) => <thead className="[[data-table=grid]_&]:bg-muted/50" {...strip(p)} />,
+  table: (p: HastProps) => (
+    // 按内容定宽 (窄表不拉满整行, 流式来新行时列宽不跟着整行重排), 超宽才横向滚动
+    <div data-slot="md-table" className="my-4 w-fit max-w-full overflow-auto rounded-lg border scrollbar-thin first:mt-0 last:mb-0">
+      <table className="w-auto border-collapse text-[13px]" {...strip(p)} />
+    </div>
+  ),
+  thead: (p: HastProps) => <thead className="bg-muted/50" {...strip(p)} />,
   tbody: (p: HastProps) => <tbody {...strip(p)} />,
-  tr: (p: HastProps) => <tr className="[[data-table=grid]_&]:border-t [[data-table=grid]_&]:first:border-t-0 [[data-table=grid]_thead_&]:border-t-0 [[data-table=lines]_&]:border-b [[data-table=lines]_&]:border-border/50 [[data-table=lines]_tbody_&]:last:border-b-0" {...strip(p)} />,
-  th: (p: HastProps) => <th className="text-left whitespace-nowrap [[data-table=grid]_&]:border-b [[data-table=grid]_&]:px-3 [[data-table=grid]_&]:py-1.5 [[data-table=grid]_&]:font-medium [[data-table=lines]_&]:py-2 [[data-table=lines]_&]:pr-2 [[data-table=lines]_&]:font-semibold" {...strip(p)} />,
-  td: (p: HastProps) => <td className="align-top tabular [[data-table=grid]_&]:px-3 [[data-table=grid]_&]:py-1.5 [[data-table=lines]_&]:py-2 [[data-table=lines]_&]:pr-2" {...strip(p)} />,
+  tr: (p: HastProps) => <tr className="border-t first:border-t-0 [thead_&]:border-t-0" {...strip(p)} />,
+  th: (p: HastProps) => <th className="border-b px-3 py-1.5 text-left font-medium whitespace-nowrap" {...strip(p)} />,
+  td: (p: HastProps) => <td className="px-3 py-1.5 align-top tabular" {...strip(p)} />,
   sup: (p: HastProps) => <sup className="text-[0.75em]" {...strip(p)} />,
   sub: (p: HastProps) => <sub className="text-[0.75em]" {...strip(p)} />,
   section: ({ className, ...p }: HastProps) => <section className={cn(className?.includes("footnotes") && "mt-6 border-t pt-3 text-sm text-muted-foreground", className)} {...strip(p)} />,
