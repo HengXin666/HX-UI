@@ -306,7 +306,7 @@ export default async function Page() {
 | `src/data` | AreaTrend, BarCompare, Donut, Sparkline, ComboChart, RadarCompare, Gauge, ScatterBubble, ConversionFunnel, ShareTreemap, SankeyFlow, HeatCalendar, Candlestick, DataTable | Recharts + TanStack Table v8 |
 | `src/text` | 文字组件 (SplitText ...) | 自写, 思路参考 React Bits |
 | `src/agent` | Agent 拓展包: Markdown (流式), CodeBlock, 围栏 (svg / mermaid / 公式 / html), Reasoning, ToolCall + 内置工具视图, ActivityGroup, Conversation, MessageList (含对话内编排框), PromptInput, SessionMeter (实时上下文 / 用量), AgentContextView (上下文检视器), PlanPanel (计划 / TODO), AgentModelPicker + EffortControl (客户端 / 模型, 推理强度), AgentClientIcon + agentClientOf (客户端品牌图标与识别, 标志取自 Simple Icons, CC0, Copilot 为 MIT, 商标归各公司), AgentSwitcher, OrchestraDock, AgentTrajectory, AgentThread, 事件 reducer, AI SDK 适配 | Streamdown (解析切块) + Shiki (高亮) + 自写; 交互参考 T3 Code / DSH / dsh-context / Codex / oh-my-pi, 代码块参考 HXLoLi 博客 |
-| `site` | 文档站, 三个分区: UI 组件 (操作 / 导航 / 展示 / 反馈 / 表单 / 数据 / 图表 / 3D / 编辑器 / Agent), 视觉组件, 落地页. 旧的 #/agent/* 链接重定向到 #/ui/*. 每个组件一页: 预览 / 代码 / 调参 / 属性表 / 复制给 AI. 新组件写 `site/src/docs/entries/<slug>.ts` + `<slug>.demo.tsx`, 在 `registry.ts` 登记 | |
+| `site` | 文档站, 四个分区: UI 组件 (操作 / 导航 / 展示 / 反馈 / 表单 / 数据 / 图表 / 3D / 编辑器 / Agent), 视觉组件, 落地页, 业务特化 (条目带 `biz` 元数据, 按消费方分组, 见 CONTRIBUTING.md). 旧的 #/agent/* 链接重定向到 #/ui/*. 每个组件一页: 预览 / 代码 / 调参 / 属性表 / 复制给 AI. 新组件写 `site/src/docs/entries/<slug>.ts` + `<slug>.demo.tsx`, 在 `registry.ts` 登记 | |
 
 ## 规则 (只有这几条)
 
@@ -318,6 +318,7 @@ export default async function Page() {
 4. 每个新组件在文档站里有一个真实场景; 没在浏览器里看过不算完成.
 5. 状态变化都有过渡 (150-250ms), 选中态滑动跟随; 减弱动效时不位移只淡入.
 6. 用到 hook / 事件 / 浏览器 API / motion / recharts / three 的文件顶部写 `"use client"`; 纯工具, 常量, 类型不写, 要从汇总入口导出的常量和工具放在不带指令的模块里. `npm run check` 会查.
+7. 下游缺组件时先进 HX-UI: 只服务一个仓库或品牌的组件做成业务特化 (`biz` 元数据), 发版后下游改用发布版并删除本地副本. `npm run check:biz` 查裸色值和元数据.
 
 ## 命令
 

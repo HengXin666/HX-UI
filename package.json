@@ -147,7 +147,8 @@
     "check:client": "node scripts/check-client.ts",
     "check:dsh": "node scripts/dsh-skin.ts",
     "check:components": "node scripts/ui-check.ts && node scripts/signature-check.ts && node scripts/storage-scan-check.ts",
-    "check": "npm run check:budgets && npm run check:client && npm run check:components"
+    "check:biz": "node scripts/biz-check.ts",
+    "check": "npm run check:budgets && npm run check:client && npm run check:components && npm run check:biz"
   },
   "peerDependencies": {
     "@react-three/drei": "^10.0.0",

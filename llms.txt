@@ -2,10 +2,11 @@
 
 > React 19 + TypeScript 界面库. 基于 shadcn/ui (Radix + Tailwind v4), 动效用 Motion, 图表用 Recharts, 表格用 TanStack Table v8. 路径别名 "@/" 指向 src.
 
-分三层:
+分四块:
 - UI 组件: 做产品用的基础件, 从 `@/components/ui/<name>` 引 (与 shadcn 用法一致). 特效只是它们的参数.
 - 视觉组件: 能撑起一屏主视觉的效果 (`@/text/*`, `@/effects/tilt-card`).
 - 落地页: 整页成品 (筹备中).
+- 业务特化: 只为某个仓库或品牌做的组件, 仍按种类放在上面的目录里, 文档条目带 `biz` 元数据 (消费方, 为什么, 主题变量). 下游缺组件时先进 HX-UI 做成业务特化并发版, 再改用发布版.
 
 ## UI 组件
 - Button(variant?: "default"|"secondary"|"outline"|"ghost"|"destructive"|"link"|"shimmer", size?, asChild?): shimmer 是品牌色底加扫光, 一页最多一两个
