@@ -44,7 +44,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   return (
     <section className="mt-8 first:mt-0">
       <h2 className="mb-3 text-sm font-semibold">{title}</h2>
-      <div className="divide-y divide-(--mz-surface-border) rounded-xl border border-(--mz-surface-border) bg-card">{children}</div>
+      <div className="divide-y divide-(--multica-edge) rounded-xl border border-(--multica-edge) bg-card">{children}</div>
     </section>
   );
 }
@@ -73,8 +73,8 @@ function ControlView({ c }: { c: Control }) {
       </Select>
     );
   if (c.kind === "input") return <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={c.placeholder} className="h-8 w-full rounded-lg border sm:w-56 border-input bg-transparent px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />;
-  if (c.kind === "text") return <kbd className="rounded-md border border-(--mz-surface-border) bg-muted px-2 py-0.5 font-sans text-xs text-muted-foreground">{c.value}</kbd>;
-  return <button type="button" className={cn("h-7 rounded-lg border border-input px-2.5 text-[13px] font-medium hover:bg-(--mz-hover)", c.danger && "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/15")}>{c.label}</button>;
+  if (c.kind === "text") return <kbd className="rounded-md border border-(--multica-edge) bg-muted px-2 py-0.5 font-sans text-xs text-muted-foreground">{c.value}</kbd>;
+  return <button type="button" className={cn("h-7 rounded-lg border border-input px-2.5 text-[13px] font-medium hover:bg-(--multica-hover)", c.danger && "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/15")}>{c.label}</button>;
 }
 
 function Profile() {
@@ -109,7 +109,7 @@ function Segment<T extends string>({ value, options, onChange, label }: { value:
   return (
     <div role="radiogroup" aria-label={label} className="flex items-center rounded-lg bg-muted p-0.5">
       {options.map(([id, text, Icon]) => (
-        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-(--mz-surface-shadow)">
+        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-(--shadow-soft)">
           <Icon className="size-3.5" />{text}
         </button>
       ))}
@@ -201,7 +201,7 @@ export function SettingsScreen({ tab }: { tab: string }) {
   const Special = SPECIAL[t.id];
   return (
     <>
-      <PageHeader actions={t.id === "appearance" && <button type="button" onClick={() => setPrefs(DEFAULT_PREFS)} className="h-7 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground">恢复默认</button>}>
+      <PageHeader actions={t.id === "appearance" && <button type="button" onClick={() => setPrefs(DEFAULT_PREFS)} className="h-7 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--multica-hover) hover:text-foreground">恢复默认</button>}>
         <span className="inline-flex items-center gap-2 px-2 text-sm font-medium"><t.icon className="size-4" />{t.label}</span>
         {t.group === "个人" && <span className="ml-1 hidden rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">{t.id === "appearance" ? "仅本设备" : "账号 · 所有设备同步"}</span>}
       </PageHeader>

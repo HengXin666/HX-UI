@@ -29,7 +29,7 @@ export const HeaderButton = React.forwardRef<HTMLButtonElement, BtnProps>(functi
       type="button"
       aria-label={label}
       className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground/80 outline-none transition-colors hover:bg-(--mz-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-(--mz-selected) aria-pressed:bg-(--mz-selected) [&_svg]:size-[18px]",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground/80 outline-none transition-colors hover:bg-(--multica-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-(--multica-selected) aria-pressed:bg-(--multica-selected) [&_svg]:size-[18px]",
         className,
       )}
       {...rest}
@@ -41,7 +41,7 @@ export const HeaderButton = React.forwardRef<HTMLButtonElement, BtnProps>(functi
   return (
     <Tooltip>
       <TooltipTrigger asChild>{btn}</TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={6} className="rounded-md bg-(--mz-tooltip) px-2 py-1 text-xs text-white [&>span]:hidden">
+      <TooltipContent side="bottom" sideOffset={6} className="rounded-md bg-(--multica-tooltip) px-2 py-1 text-xs text-white [&>span]:hidden">
         {label}
       </TooltipContent>
     </Tooltip>
@@ -51,7 +51,7 @@ export const HeaderButton = React.forwardRef<HTMLButtonElement, BtnProps>(functi
 export function EmptyState({ icon, title, hint, action }: { icon: React.ReactNode; title: string; hint?: string; action?: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-      <span className="text-(--mz-faint) [&_svg]:size-10" aria-hidden>{icon}</span>
+      <span className="text-(--multica-faint) [&_svg]:size-10" aria-hidden>{icon}</span>
       <p className="text-sm text-muted-foreground">{title}</p>
       {hint && <p className="max-w-sm text-xs text-muted-foreground">{hint}</p>}
       {action}
@@ -73,7 +73,7 @@ export function DataTable<T>({ columns, rows, rowHref, rowKey }: { columns: { la
           {columns.map((c) => <span key={c.label} className="truncate">{c.label}</span>)}
         </div>
         {rows.map((r) => (
-          <a key={rowKey(r)} href={rowHref(r)} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)" style={{ gridTemplateColumns: tpl }}>
+          <a key={rowKey(r)} href={rowHref(r)} className="grid h-9 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--multica-hover)" style={{ gridTemplateColumns: tpl }}>
             {columns.map((c) => <span key={c.label} className="flex min-w-0 items-center gap-2 truncate">{c.cell(r)}</span>)}
           </a>
         ))}

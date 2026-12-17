@@ -7,7 +7,7 @@ import { HeaderButton } from "./page-kit";
 import { go, type Loc } from "./route";
 import { useWorkspace } from "./store";
 
-const sub = "w-56 rounded-xl border-(--mz-surface-border) shadow-(--mz-menu-shadow)";
+const sub = "w-56 rounded-xl border-(--multica-edge) shadow-(--multica-menu-shadow)";
 
 export function FilterMenu({ loc, filters }: { loc: Loc; filters: Filters }) {
   const w = useWorkspace();
@@ -44,7 +44,7 @@ export function FilterMenu({ loc, filters }: { loc: Loc; filters: Filters }) {
           {n > 0 && <span className="rounded bg-(--mz-brand)/12 px-1 text-xs font-medium text-(--mz-brand) tabular-nums">{n}</span>}
         </HeaderButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64 rounded-xl border-(--mz-surface-border) p-1 shadow-(--mz-menu-shadow)">
+      <DropdownMenuContent align="start" className="w-64 rounded-xl border-(--multica-edge) p-1 shadow-(--multica-menu-shadow)">
         <div className="-mx-1 -mt-1 mb-1 flex items-center gap-2 border-b px-3">
           <Search className="size-3.5 shrink-0 text-muted-foreground" />
           <input

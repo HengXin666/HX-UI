@@ -34,7 +34,7 @@ export function IssueList({ w, groups, d }: { w: Workspace; groups: Group[]; d: 
               g.issues.map((i) => {
                 const project = w.projects.find((p) => p.id === i.projectId);
                 return (
-                  <div key={i.id} className="group/row relative flex h-9 items-center gap-2 rounded-lg px-2 hover:bg-(--mz-hover)">
+                  <div key={i.id} className="group/row relative flex h-9 items-center gap-2 rounded-lg px-2 hover:bg-(--multica-hover)">
                     <a href={href(`/issues/${i.id}`)} className="absolute inset-0 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-ring" aria-label={`${i.id} ${i.title}`} />
                     <span className="inline-flex w-5 justify-center">{d.props.priority && i.priority !== "none" && <PriorityIcon priority={i.priority} />}</span>
                     <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">{i.id}</span>

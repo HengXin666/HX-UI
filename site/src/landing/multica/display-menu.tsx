@@ -10,7 +10,7 @@ import { go, type Loc } from "./route";
 import { useWorkspace } from "./store";
 import type { Layout } from "./types";
 
-const chip = "inline-flex h-6 items-center gap-1 rounded-md border border-(--mz-surface-border) px-2 text-xs transition-colors aria-pressed:border-transparent aria-pressed:bg-input aria-pressed:text-foreground text-muted-foreground hover:text-foreground";
+const chip = "inline-flex h-6 items-center gap-1 rounded-md border border-(--multica-edge) px-2 text-xs transition-colors aria-pressed:border-transparent aria-pressed:bg-input aria-pressed:text-foreground text-muted-foreground hover:text-foreground";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -38,7 +38,7 @@ export function DisplayMenu({ loc, layout }: { loc: Loc; layout: Layout }) {
       <PopoverTrigger asChild>
         <HeaderButton label="显示设置" tip={false}>{layout === "board" ? <Columns3 /> : <List />}</HeaderButton>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] rounded-xl border-(--mz-surface-border) p-3 shadow-(--mz-menu-shadow)">
+      <PopoverContent align="end" className="w-[340px] rounded-xl border-(--multica-edge) p-3 shadow-(--multica-menu-shadow)">
         <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="布局">
           {(
             [
@@ -52,7 +52,7 @@ export function DisplayMenu({ loc, layout }: { loc: Loc; layout: Layout }) {
               role="radio"
               aria-checked={layout === id}
               onClick={() => setLayout(id)}
-              className={cn("flex flex-col items-center gap-1 rounded-md py-1.5 text-xs text-muted-foreground transition-colors", layout === id && "bg-background text-foreground shadow-(--mz-surface-shadow)")}
+              className={cn("flex flex-col items-center gap-1 rounded-md py-1.5 text-xs text-muted-foreground transition-colors", layout === id && "bg-background text-foreground shadow-(--shadow-soft)")}
             >
               <Icon className="size-4" />
               {label}
@@ -70,7 +70,7 @@ export function DisplayMenu({ loc, layout }: { loc: Loc; layout: Layout }) {
           </Row>
           <Row label="排序">
             <div className="flex items-center gap-1">
-              <span className="inline-flex size-8 items-center justify-center rounded-md border border-(--mz-surface-border) text-muted-foreground"><ArrowUpDown className="size-3.5" /></span>
+              <span className="inline-flex size-8 items-center justify-center rounded-md border border-(--multica-edge) text-muted-foreground"><ArrowUpDown className="size-3.5" /></span>
               <Select value={d.sort} onValueChange={(v) => setDisplay({ sort: v as SortBy })}>
                 <SelectTrigger size="sm" className="h-8 w-36 text-[13px]" aria-label="排序"><SelectValue /></SelectTrigger>
                 <SelectContent>

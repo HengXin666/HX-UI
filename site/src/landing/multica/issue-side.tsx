@@ -7,7 +7,7 @@ import { AssigneePicker, LabelPicker, PriorityPicker, ProjectPicker, StatusPicke
 import { dispatch } from "./store";
 import type { Issue, Workspace } from "./types";
 
-const value = "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none hover:bg-(--mz-hover) focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-(--mz-hover)";
+const value = "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none hover:bg-(--multica-hover) focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-(--multica-hover)";
 
 function Prop({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -66,7 +66,7 @@ export function IssueSide({ w, issue }: { w: Workspace; issue: Issue }) {
               </span>
             ))}
             <LabelPicker issue={issue}>
-              <button type="button" aria-label="添加标签" className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-(--mz-hover)">
+              <button type="button" aria-label="添加标签" className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-(--multica-hover)">
                 <Plus className="size-3.5" />{labels.length ? "" : "添加标签"}
               </button>
             </LabelPicker>
@@ -83,7 +83,7 @@ export function IssueSide({ w, issue }: { w: Workspace; issue: Issue }) {
         <div className="mt-2 flex h-8 items-center gap-2 text-[13px]">
           <AgentFace hue={runner.hue} size={18} />
           <span className="flex-1">{runner.name} 的首次运行</span>
-          <span className="text-xs text-(--mz-success)">已完成</span>
+          <span className="text-xs text-(--success)">已完成</span>
         </div>
       ) : (
         <p className="mt-2 text-[13px] text-muted-foreground">指派给智能体后, 运行记录会出现在这里</p>

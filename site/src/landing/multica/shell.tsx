@@ -39,7 +39,7 @@ function Tip({ label, children, side = "right" }: { label: string; children: Rea
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} sideOffset={6} className="rounded-md bg-(--mz-tooltip) px-2 py-1 text-xs text-white [&>span]:hidden">
+      <TooltipContent side={side} sideOffset={6} className="rounded-md bg-(--multica-tooltip) px-2 py-1 text-xs text-white [&>span]:hidden">
         {label}
       </TooltipContent>
     </Tooltip>
@@ -67,7 +67,7 @@ export function Rail({ section, onNavigate }: { section: Section; onNavigate?: (
   return (
     <nav aria-label="应用导航" className="mz-noscroll flex h-full w-14 shrink-0 flex-col items-center overflow-y-auto overflow-x-hidden pt-[15px] pb-2.5">
       <Tip label={w.name}>
-        <a href={href("/issues")} onClick={onNavigate} aria-label="切换工作区" className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-lg border border-(--mz-surface-border) bg-(--mz-raised) text-sm font-semibold shadow-(--mz-surface-shadow)">
+        <a href={href("/issues")} onClick={onNavigate} aria-label="切换工作区" className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-lg border border-(--multica-edge) bg-(--popover) text-sm font-semibold shadow-(--shadow-soft)">
           {w.name.slice(0, 1)}
         </a>
       </Tip>
@@ -151,7 +151,7 @@ export function BottomBar() {
 /** Chat launcher pinned bottom-right below md */
 export function ChatLauncher() {
   return (
-    <a href={href("/chat")} aria-label="聊天" className="fixed right-2 bottom-2 z-30 inline-flex size-10 items-center justify-center rounded-full border border-(--mz-surface-border) bg-(--mz-raised) shadow-(--mz-menu-shadow) md:hidden">
+    <a href={href("/chat")} aria-label="聊天" className="fixed right-2 bottom-2 z-30 inline-flex size-10 items-center justify-center rounded-full border border-(--multica-edge) bg-(--popover) shadow-(--multica-menu-shadow) md:hidden">
       <MessageSquare className="size-[18px]" />
     </a>
   );

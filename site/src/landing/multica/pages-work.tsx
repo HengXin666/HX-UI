@@ -25,7 +25,7 @@ export function InboxScreen({ loc }: { loc: Loc }) {
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className="font-semibold">收件箱</span>
             <span className="truncate text-muted-foreground">{issue.id} {issue.title}</span>
-            <button type="button" onClick={() => (dispatch({ type: "inbox", id: note.id, archived: true }), go("/inbox"))} className="ml-2 inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--mz-hover) hover:text-foreground">
+            <button type="button" onClick={() => (dispatch({ type: "inbox", id: note.id, archived: true }), go("/inbox"))} className="ml-2 inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-(--multica-hover) hover:text-foreground">
               <Archive className="size-3.5" />归档
             </button>
           </div>
@@ -45,7 +45,7 @@ export function InboxScreen({ loc }: { loc: Loc }) {
             {items.map((n) => {
               const i = w.issues.find((x) => x.id === n.issueId);
               return i ? (
-                <a key={n.id} href={href("/inbox", `n=${n.id}`)} onClick={() => dispatch({ type: "inbox", id: n.id, read: true })} className="flex h-9 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-(--mz-hover)">
+                <a key={n.id} href={href("/inbox", `n=${n.id}`)} onClick={() => dispatch({ type: "inbox", id: n.id, read: true })} className="flex h-9 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-(--multica-hover)">
                   <StatusIcon status={i.status} />
                   <span className={`min-w-0 flex-1 truncate ${n.read ? "" : "font-medium"}`}>{i.title}</span>
                   <span className="text-xs text-muted-foreground">{ago(n.at, false)}</span>
@@ -68,7 +68,7 @@ export function ProjectsScreen() {
     <>
       <PageHeader actions={<HeaderButton label="新建项目"><Plus /></HeaderButton>}>
         <span className="inline-flex items-center gap-2 px-2 text-sm font-medium"><FolderOpen className="size-4" />全部项目</span>
-        <label className="ml-2 hidden h-8 items-center gap-1.5 rounded-lg px-2 text-muted-foreground focus-within:bg-(--mz-hover) sm:flex">
+        <label className="ml-2 hidden h-8 items-center gap-1.5 rounded-lg px-2 text-muted-foreground focus-within:bg-(--multica-hover) sm:flex">
           <Search className="size-4" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索项目" aria-label="搜索项目" className="w-28 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground" />
         </label>
@@ -91,7 +91,7 @@ export function ProjectsScreen() {
               const all = w.issues.filter((i) => i.projectId === p.id);
               const done = all.filter((i) => i.status === "done").length;
               return (
-                <tr key={p.id} className="h-9 cursor-pointer hover:bg-(--mz-hover)" onClick={() => go(`/projects/${p.id}`)}>
+                <tr key={p.id} className="h-9 cursor-pointer hover:bg-(--multica-hover)" onClick={() => go(`/projects/${p.id}`)}>
                   <td className="rounded-l-lg pl-3"><a href={href(`/projects/${p.id}`)} className="inline-flex items-center gap-2 font-medium" onClick={(e) => e.stopPropagation()}><span className="text-xs">{p.icon}</span>{p.name}</a></td>
                   <td><ProjectStatus status={p.status} /></td>
                   <td><span className="inline-flex items-center gap-1.5"><PriorityIcon priority={p.priority} />{PRIORITY_LABEL[p.priority]}</span></td>
@@ -110,9 +110,9 @@ export function ProjectsScreen() {
 }
 
 const PROJECT_STATUS: Partial<Record<StatusId, [string, string]>> = {
-  todo: ["计划中", "border border-(--mz-surface-border) text-muted-foreground"],
-  in_progress: ["进行中", "bg-(--mz-warning) text-white"],
-  done: ["已完成", "bg-(--mz-info) text-white"],
+  todo: ["计划中", "border border-(--multica-edge) text-muted-foreground"],
+  in_progress: ["进行中", "bg-(--warning) text-white"],
+  done: ["已完成", "bg-(--info) text-white"],
 };
 
 function ProjectStatus({ status }: { status: StatusId }) {
@@ -146,7 +146,7 @@ export function ViewsScreen() {
       <PageHeader><span className="inline-flex items-center gap-2 px-2 text-sm font-medium"><Layers className="size-4" />全部视图</span></PageHeader>
       <div className="mz-scroll flex-1 overflow-y-auto p-2 md:p-4">
         {w.views.map((v) => (
-          <a key={v.id} href={viewHref(v)} className="flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--mz-hover)">
+          <a key={v.id} href={viewHref(v)} className="flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] hover:bg-(--multica-hover)">
             <Layers className="size-4 text-muted-foreground" />
             <span className="font-medium">{v.name}</span>
             <span className="truncate text-muted-foreground">{v.query ? v.query.replaceAll("&", " · ") : "全部任务"}</span>

@@ -40,7 +40,7 @@ export function PanelSection({ title, actions, children, first, collapsible = tr
 }
 
 export function PanelIconButton({ label, onClick, children, href }: { label: string; onClick?: () => void; children: React.ReactNode; href?: string }) {
-  const c = "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-(--mz-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-3.5";
+  const c = "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-(--multica-hover) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-3.5";
   if (href)
     return (
       <a href={href} aria-label={label} className={c}>
@@ -61,7 +61,7 @@ export function NavRow({ href, active, icon, children, meta, onClick, muted }: {
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-8 min-w-0 items-center gap-2.5 rounded-lg px-3 text-sm outline-none transition-colors hover:bg-(--mz-hover) focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-(--mz-selected) aria-[current=page]:font-medium",
+        "flex h-8 min-w-0 items-center gap-2.5 rounded-lg px-3 text-sm outline-none transition-colors hover:bg-(--multica-hover) focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-(--multica-selected) aria-[current=page]:font-medium",
         muted ? "text-muted-foreground" : "text-foreground/85",
       )}
     >
@@ -75,7 +75,7 @@ export function NavRow({ href, active, icon, children, meta, onClick, muted }: {
 export function MoreRow({ count, open, onToggle }: { count: number; open: boolean; onToggle: () => void }) {
   if (count <= 0) return null;
   return (
-    <button type="button" onClick={onToggle} className="flex h-8 items-center rounded-lg pl-[38px] text-left text-xs text-foreground/70 hover:bg-(--mz-hover)">
+    <button type="button" onClick={onToggle} className="flex h-8 items-center rounded-lg pl-[38px] text-left text-xs text-foreground/70 hover:bg-(--multica-hover)">
       {open ? "收起" : `再显示 ${count} 项...`}
     </button>
   );

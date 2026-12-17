@@ -65,7 +65,7 @@ export function WorkPanel({ loc }: { loc: Loc }) {
       <PanelSection
         collapsible={false}
         title={
-          <a href={href("/inbox")} aria-current={page === "inbox" ? "page" : undefined} className={cn("-ml-1.5 inline-flex h-6 items-center rounded-md px-1.5 text-foreground/80 hover:bg-(--mz-hover)", "bg-muted/80 aria-[current=page]:bg-(--mz-selected) aria-[current=page]:text-foreground")}>
+          <a href={href("/inbox")} aria-current={page === "inbox" ? "page" : undefined} className={cn("-ml-1.5 inline-flex h-6 items-center rounded-md px-1.5 text-foreground/80 hover:bg-(--multica-hover)", "bg-muted/80 aria-[current=page]:bg-(--multica-selected) aria-[current=page]:text-foreground")}>
             收件箱
           </a>
         }
@@ -102,7 +102,7 @@ export function WorkPanel({ loc }: { loc: Loc }) {
             {v.name}
           </NavRow>
         ))}
-        <a href={href("/views")} className="flex h-8 items-center rounded-lg pl-[38px] text-xs text-foreground/70 hover:bg-(--mz-hover)">全部视图</a>
+        <a href={href("/views")} className="flex h-8 items-center rounded-lg pl-[38px] text-xs text-foreground/70 hover:bg-(--multica-hover)">全部视图</a>
       </PanelSection>
 
       <PanelSection title="项目" actions={<PanelIconButton label="新建项目" href={href("/projects")}><Plus /></PanelIconButton>}>
