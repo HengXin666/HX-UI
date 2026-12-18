@@ -4,7 +4,15 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## Unreleased
+## 2.26.0
+
+蓝图卡片里的时间轴轨道: 波形, 音高, 响度, 鼓点, 缩略图和时段块共用一根时间轴, 播放头只改 CSS 变量。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.26.0/hx-ui-2.26.0.tgz
+```
 
 ### 新增
 
