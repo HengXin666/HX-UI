@@ -475,3 +475,46 @@ div.bp-card-img > svg { width: 100%; height: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .bp-node, .bp-wire { transition: none; }
 }
+
+/* TimeTracks: tracks on one time axis (mini DAW strip). Colours: --bp-tt-c (track tone), tokens. */
+.bp-tt { --bp-tt-c: var(--bp-accent, var(--hx-bp-accent, var(--primary))); --bp-tt-line: var(--hx-tt-line, color-mix(in oklab, var(--border) 70%, transparent));
+  height: 100%; min-height: 0; font-size: 10.5px; line-height: 1.2; color: var(--muted-foreground); }
+.bp-tt-body { position: relative; display: flex; flex-direction: column; height: 100%; }
+.bp-tt-plot-col, .bp-tt-cursor-col { position: absolute; top: 0; bottom: 0; left: var(--bp-tt-label); right: 0; }
+.bp-tt-plot-col { z-index: 0; }
+.bp-tt-plot-col[data-seek] { cursor: text; }
+.bp-tt-cursor-col { z-index: 3; pointer-events: none; }
+.bp-tt-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--bp-tt-line); }
+.bp-tt-cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--hx-tt-cursor, var(--destructive));
+  left: calc(var(--hx-tt-at, -1) * 100%);
+  opacity: min(clamp(0, (var(--hx-tt-at, -1) + 0.0001) * 100000, 1), clamp(0, (1.0001 - var(--hx-tt-at, -1)) * 100000, 1)); }
+.bp-tt-track { position: relative; z-index: 1; display: flex; flex: none; pointer-events: none; border-top: 1px solid var(--bp-tt-line); }
+.bp-tt-track:first-child { border-top: 0; }
+.bp-tt-label { width: var(--bp-tt-label); flex: none; padding-right: 6px; display: flex; align-items: center; justify-content: flex-end;
+  white-space: nowrap; overflow: hidden; color: var(--muted-foreground); }
+.bp-tt-plot { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.bp-tt-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bp-tt-wave { fill: none; stroke: var(--bp-tt-c); stroke-width: 1.6; opacity: 0.85; vector-effect: non-scaling-stroke; }
+.bp-tt-join { fill: none; stroke: var(--bp-tt-c); stroke-width: 1; opacity: 0.35; vector-effect: non-scaling-stroke; }
+.bp-tt-note { fill: none; stroke: var(--bp-tt-c); stroke-width: 3.5; stroke-linecap: butt; opacity: 0.75; vector-effect: non-scaling-stroke; }
+.bp-tt-note[data-strong] { opacity: 1; stroke-width: 5; }
+.bp-tt-bar { position: absolute; bottom: 0; box-sizing: border-box; border-left: 1px solid transparent; background-clip: padding-box;
+  background: color-mix(in oklab, var(--bp-tt-c) 35%, transparent); border-radius: 2px 2px 0 0;
+  display: flex; align-items: flex-end; justify-content: center; overflow: visible; }
+.bp-tt-bar[data-strong] { background: var(--bp-tt-c); }
+.bp-tt-bar-label { position: absolute; bottom: 1px; left: 50%; transform: translateX(-50%); color: var(--foreground); font-size: 10px; line-height: 1; white-space: nowrap; }
+.bp-tt-mark { position: absolute; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--bp-tt-c); }
+.bp-tt-row-label { position: absolute; left: 2px; display: flex; align-items: center; font-size: 9px; opacity: 0.7; }
+.bp-tt-img { position: absolute; top: 1px; bottom: 1px; object-fit: cover; box-sizing: border-box; border-left: 1px solid var(--background);
+  border-radius: 2px; background: var(--muted); }
+.bp-tt-span { position: absolute; top: 2px; bottom: 2px; box-sizing: border-box; padding: 0 4px; border: 1px solid color-mix(in oklab, var(--bp-tt-c) 55%, transparent);
+  border-radius: 4px; background: color-mix(in oklab, var(--bp-tt-c) 14%, transparent); color: var(--foreground); font: inherit; font-size: 10px;
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
+button.bp-tt-span { cursor: pointer; }
+button.bp-tt-span:hover { background: color-mix(in oklab, var(--bp-tt-c) 26%, transparent); }
+button.bp-tt-span:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.bp-tt-span[data-strong] { background: color-mix(in oklab, var(--bp-tt-c) 34%, transparent); border-color: var(--bp-tt-c); }
+.bp-tt-empty { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 6px; font-style: italic; opacity: 0.8; }
+.bp-tt-axis { height: 16px; }
+.bp-tt-tick { position: absolute; top: 2px; transform: translateX(-50%); font: 9.5px/1 var(--font-mono, monospace); white-space: nowrap; }
+.bp-tt-tick:first-child { transform: none; }

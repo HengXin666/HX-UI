@@ -78,6 +78,7 @@
 ## 蓝图 (拓展包)
 - 蓝图编辑器不在根入口和核心样式里, 按需引入: 逻辑 "@hx/ui/blueprint" (defineTypes, defineNode, createRegistry, toJSON/fromJSON, applyOps ...), 编辑器 "@hx/ui/blueprint/ui" (Blueprint, BlueprintWorkbench, useBlueprint), 面板 "@hx/ui/blueprint/panels", AI 工具 "@hx/ui/blueprint/agent", 调试 "@hx/ui/blueprint/debug". 源码路径 "@/blueprint", "@/blueprint/ui".
 - 证据板 (只读大图): <Blueprint renderNodeBody={(n) => <NodeCard .../>} trace="both" cull="auto" readOnly wires="chain" wireBundle={(n) => 栏} nodeSummary={(n) => 一行要点} />; wires="chain" 只画追溯链 (没选中时按 wireBundle 汇总), nodeSummary 是缩小时的大字概览; 排版用 laneLayout(graph, registry, { key: (n) => 栏号, count }); 卡片配色用 node accent + --hx-bp-accent-<名> 变量. 文档 #/biz/blueprint-board.
+- 时间轴轨道 (迷你 DAW 条, 卡片体或侧栏里用): <TimeTracks t0 t1 tracks={[{ kind: "wave" | "steps" | "bars" | "marks" | "images" | "spans", id, label, ... }]} grid={拍} onSeek={(t) => ...} />, 来自 "@hx/ui/blueprint/ui"; 播放头写祖先元素的 CSS 变量 --hx-tt-at (0..1), 不重渲染. 文档 #/ui/blueprint-time-tracks.
 - 样式另引, 排在核心样式之后: 不用 Tailwind 引 "@hx/ui/blueprint/styles.css" (跟在 "@hx/ui/styles.css" 后); Tailwind v4 在 CSS 里 @import "@hx/ui/blueprint.css" (跟在 "@hx/ui/tailwind.css" 后).
 
 ## Agent 界面 (拓展包)

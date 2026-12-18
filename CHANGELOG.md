@@ -4,6 +4,12 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+### 新增
+
+- `TimeTracks` (`@hx/ui/blueprint/ui`): 迷你 DAW 条, 几条轨道共用一根时间轴: `wave` 波形, `steps` 钢琴卷帘, `bars` 响度条 (实心 = 重音), `marks` 几行打点, `images` 按时段铺开的缩略图, `spans` 可点的时段块; `grid` 拍线, 自动刻度, `onSeek(t)`. 播放头读祖先元素的 `--hx-tt-at` (0..1), 每帧写变量不重渲染; 画图区带 `data-nodrag`, 放在蓝图卡片体里点它不选卡. 纯函数 `axisTicks` / `tickStep` / `fmtTick` / `wavePath` / `stepsPaths`; 主题变量 `--hx-tt-line`, `--hx-tt-cursor`. 文档 `#/ui/blueprint-time-tracks` (#196)
+
 ## 2.25.0
 
 蓝图证据板收尾: 缩放不再整板重绘, 连线只画追溯链 (没选中时按泳道汇总), 缩小时卡片换成大字概览。

@@ -18,6 +18,10 @@ export { NodeCard } from "./node-card";
 export { wireBundles } from "./bundles";
 export type { WireBundle } from "./bundles";
 export type { NodeCardProps } from "./node-card";
+export { TimeTracks } from "./time-tracks";
+export type { TimeTracksProps, TimeTrack, TimeTrackTone, TimeSpan, TimeMark, TimeImage } from "./time-tracks";
+export { axisTicks, tickStep, fmtTick, wavePath, stepsPaths, TT_W } from "./time-tracks-model";
+export type { StepItem } from "./time-tracks-model";
 // VariablesPanel (for placing the panel outside the canvas) is its own module so <Blueprint> can load it lazily:
 //   import { VariablesPanel } from "@/blueprint/ui/variables-panel";
 export type { VariablesPanelProps } from "./variables-panel";
