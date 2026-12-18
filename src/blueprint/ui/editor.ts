@@ -3,8 +3,10 @@ import { createHistory, type History, type StepOptions } from "../history";
 import { createIdGen, type IdGen } from "../ids";
 import type { BreakpointSpec, DebugBackend, DebugController, DebugEvent, DebugOptions, DebugState } from "../debug";
 import { mergeInner, type ApplyResult, type GraphOp } from "../ops";
+import { traceLineage, type Lineage } from "../lineage";
 import type { Registry } from "../registry";
-import { boundsOf, nodeBox, type Box } from "../size";
+import { boundsOf, type Box } from "../size";
+import { layoutNode } from "./geometry";
 import { subgraphAsGraph, subgraphPath } from "../subgraph";
 import type { BlueprintGraph, GraphValidation, ValidationIssue } from "../types";
 import { validateGraph } from "../validate";
@@ -41,6 +43,9 @@ export type InspectTarget =
   | { readonly kind: "variable"; readonly id: string; /** subgraph id for function locals */ readonly sg?: string | undefined }
   | { readonly kind: "subgraph"; readonly id: string }
   | { readonly kind: "graph" };
+
+/** Trace highlight: off, or the upstream / downstream / both closures of the traced nodes. */
+export type TraceMode = "off" | "up" | "down" | "both";
 
 export const ZOOM = { min: 0.2, max: 2.5 } as const;
 const IDLE: DebugState = { status: "idle", steps: 0, trace: [], values: new Map(), hits: new Map() };
@@ -103,6 +108,10 @@ export class BlueprintEditor {
   notice: string | undefined;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private valCache: { root: BlueprintGraph; sg: string | undefined; v: ViewValidation } | undefined;
+  private traceM: TraceMode = "off";
+  private traceIds: readonly string[] | undefined;
+  private readonly traceListeners = new Set<() => void>();
+  private lineageCache: { graph: BlueprintGraph; mode: TraceMode; key: string; value: Lineage | undefined } | undefined;
 
   constructor(registry: Registry, initial: BlueprintGraph) {
     this.registry = registry;
@@ -428,6 +437,40 @@ export class BlueprintEditor {
     this.bump();
   }
 
+  // ------------------------------------------------------------------ trace (lineage highlight)
+  get traceMode(): TraceMode { return this.traceM; }
+  /**
+   * Highlight the lineage of `roots` (default: follow the selection). The canvas dims every node
+   * and wire off the chain through data attributes, without re-rendering React. "off" clears it.
+   */
+  setTrace(mode: TraceMode, roots?: readonly string[]) {
+    const same = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
+      a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]));
+    if (mode === this.traceM && same(roots, this.traceIds)) return;
+    this.traceM = mode;
+    this.traceIds = roots;
+    this.traceListeners.forEach((l) => l());
+  }
+  /** Nodes whose lineage is traced: the explicit roots from `setTrace`, else the selected nodes. */
+  get traceRoots(): readonly string[] { return this.traceIds ?? this.selection.nodes; }
+  /** The highlighted chain, or undefined when tracing is off or nothing is traced. Cached. */
+  get lineage(): Lineage | undefined {
+    const graph = this.graph;
+    const mode = this.traceM;
+    const roots = mode === "off" ? [] : this.traceRoots;
+    const key = roots.join("\u0000");
+    const c = this.lineageCache;
+    if (c && c.graph === graph && c.mode === mode && c.key === key) return c.value;
+    const value = mode === "off" || !roots.length ? undefined : traceLineage(graph, roots, mode);
+    this.lineageCache = { graph, mode, key, value: value && value.roots.length ? value : undefined };
+    return this.lineageCache.value;
+  }
+  /** Fires when the trace mode or explicit roots change (selection changes fire `subscribe`). */
+  readonly onTrace = (fn: () => void) => {
+    this.traceListeners.add(fn);
+    return () => void this.traceListeners.delete(fn);
+  };
+
   // ------------------------------------------------------------------ viewport
   get viewport(): Viewport { return this.vp; }
   readonly onViewport = (fn: (v: Viewport) => void) => {
@@ -455,7 +498,12 @@ export class BlueprintEditor {
   fit(ids?: readonly string[]) {
     const g = this.graph;
     const want = ids ?? (this.selection.nodes.length ? this.selection.nodes : undefined);
-    const boxes: Box[] = g.nodes.filter((n) => !want || want.includes(n.id)).map((n) => nodeBox(n, this.registry, g));
+    const wanted = want ? new Set(want) : undefined;
+    // layoutNode is cached per node object (nodeBox re-resolves pins every time)
+    const boxes: Box[] = g.nodes.filter((n) => !wanted || wanted.has(n.id)).map((n) => {
+      const l = layoutNode(n, this.registry, g);
+      return { x: n.x, y: n.y, w: l.w, h: l.h };
+    });
     if (!want) boxes.push(...(g.comments ?? []));
     const ins = this.fitInset;
     const fullW = this.el?.clientWidth ?? 800;

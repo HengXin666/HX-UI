@@ -90,6 +90,16 @@ export interface NodeDef {
   readonly kind: NodeKind;
   readonly description?: string;
   readonly width?: number;
+  /**
+   * Extra card height (graph units) below the pins and params, reserved for host content drawn by
+   * `renderNodeBody` (evidence cards, previews). Counted by `nodeSize`, so layout, fit and wires match.
+   */
+  readonly bodyHeight?: number;
+  /**
+   * Accent name for a tinted card: the renderer reads `var(--hx-bp-accent-<name>)` (themeable, see
+   * blueprint.css), falling back to `--hx-bp-accent`. Use it for categories such as provenance kinds.
+   */
+  readonly accent?: string;
   readonly inputs: readonly Pin[];
   readonly outputs: readonly Pin[];
   readonly params: readonly ParamDef[];

@@ -39,7 +39,7 @@ export function nodeSize(node: BlueprintNode, registry: Registry, scope?: Subgra
     ports.outputs.filter((p) => !p.hidden).length,
   );
   const params = def?.params.length ?? 0;
-  return { w, h: M.header + M.pad + rows * M.row + (params ? params * M.paramRow + 6 : 0) + M.pad };
+  return { w, h: M.header + M.pad + rows * M.row + (params ? params * M.paramRow + 6 : 0) + M.pad + (def?.bodyHeight ?? 0) };
 }
 
 export function nodeBox(node: BlueprintNode, registry: Registry, scope?: SubgraphScope): Box {

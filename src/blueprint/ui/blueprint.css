@@ -81,11 +81,6 @@
   user-select: none;
   -webkit-user-select: none;
   background-color: var(--bp-graph-bg);
-  background-image:
-    linear-gradient(var(--bp-grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px),
-    linear-gradient(var(--bp-grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bp-grid-minor) 1px, transparent 1px);
   color: var(--bp-node-fg);
   font-family: var(--font-sans);
   outline: none;
@@ -94,6 +89,16 @@
 .bp-root[data-tool="pan"], .bp-root[data-tool="pan"] * { cursor: grabbing !important; }
 .bp-root[data-tool="space"] { cursor: grab; }
 .bp-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+/* The grid is its own layer, 320px larger than the canvas on every side: a pan only moves it by
+ * (offset mod one major cell), a compositor-only transform, so panning repaints nothing. */
+.bp-grid {
+  position: absolute; inset: -320px; pointer-events: none; will-change: transform;
+  background-image:
+    linear-gradient(var(--bp-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--bp-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-grid-minor) 1px, transparent 1px);
+}
 
 /* ---------------------------------------------------------------- nodes */
 .bp-node {
@@ -343,4 +348,92 @@ input[type="checkbox"].bp-field { width: 13px; height: 13px; padding: 0; accent-
   .bp-pin:hover svg, .bp-pin:active svg, .bp-reroute:hover::before { transform: none; }
   .bp-run-dot[data-status="running"] { animation: none; }
   .bp-root[data-running] .bp-wire-g[data-run] .bp-wire[data-kind="exec"] { animation: none; stroke-dasharray: none; }
+}
+
+/* ============================================================================
+ * Boards: accent cards, host card bodies (renderNodeBody / NodeCard), trace highlight, culling.
+ * Theme variables (--hx-bp-*) default to base tokens; a host theme overrides them. They are
+ * registered in the doc entry's biz.themeVars (site/src/docs/entries/blueprint-board.ts).
+ * ==========================================================================*/
+:root {
+  --hx-bp-accent: var(--muted-foreground);
+  --hx-bp-accent-web: var(--info);
+  --hx-bp-accent-audio: var(--chart-2);
+  --hx-bp-accent-mv: var(--chart-4);
+  --hx-bp-accent-pv: var(--chart-3);
+  --hx-bp-accent-manual: var(--success);
+  --hx-bp-accent-derived: var(--muted-foreground);
+  --hx-bp-accent-ai: var(--brand);
+  --hx-bp-card-head-mix: 16%;
+  --hx-bp-trace-up: var(--chart-3);
+  --hx-bp-trace-down: var(--info);
+  --hx-bp-trace-dim: 0.16;
+  --hx-bp-trace-dim-wire: 0.07;
+}
+.dark {
+  --hx-bp-card-head-mix: 24%;
+  --hx-bp-trace-dim: 0.2;
+  --hx-bp-trace-dim-wire: 0.09;
+}
+
+/* accent cards: a calm tinted header with a dot instead of the solid UE header colour */
+.bp-node[data-accent] .bp-head {
+  background-color: color-mix(in oklab, var(--bp-accent) var(--hx-bp-card-head-mix), var(--bp-node-bg));
+  background-image: none; color: var(--bp-node-fg);
+}
+.bp-node[data-accent] .bp-head::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 999px; background: var(--bp-accent); }
+
+/* host body: fills the bodyHeight area under pins / params */
+.bp-custom { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; contain: strict; padding: 2px 10px 10px; }
+.bp-root[data-lod="low"] .bp-custom > :not([data-bp-keep]),
+.bp-root[data-lod="box"] .bp-custom { visibility: hidden; content-visibility: hidden; }
+
+.bp-card { height: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 11px; line-height: 1.4; color: var(--bp-node-muted); }
+.bp-card-top { display: flex; gap: 8px; min-height: 0; }
+.bp-card-img { width: 52px; height: 52px; flex: none; border-radius: 5px; object-fit: cover; background: var(--bp-field-bg); }
+div.bp-card-img { display: grid; place-items: center; overflow: hidden; color: var(--bp-accent, var(--hx-bp-accent)); }
+div.bp-card-img > svg { width: 100%; height: 100%; }
+.bp-card-lines { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bp-card-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-card-line:first-child { color: var(--bp-node-fg); }
+.bp-card-chart { width: 100%; height: 20px; flex: none; overflow: visible; }
+.bp-card-chart path {
+  fill: none; stroke: var(--bp-accent, var(--hx-bp-accent)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.bp-card-chart[data-kind="wave"] path { stroke-width: 2; opacity: 0.85; }
+.bp-card-quote {
+  margin: 0; padding-left: 7px; border-left: 2px solid color-mix(in oklab, var(--bp-accent, var(--hx-bp-accent)) 60%, transparent);
+  color: var(--bp-node-fg); font-style: italic; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.bp-card-foot { margin-top: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bp-card-link {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; text-decoration: none;
+  color: color-mix(in oklab, var(--bp-accent, var(--hx-bp-accent)) 70%, var(--bp-node-fg));
+}
+.bp-card-link:hover { text-decoration: underline; }
+.bp-card-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-radius: 2px; }
+.bp-card-meta { margin-left: auto; flex: none; font: 10.5px/1 var(--font-mono); }
+
+/* trace: the chain stays, everything else steps back */
+.bp-node { transition: box-shadow 180ms ease-out, opacity 180ms ease-out, filter 180ms ease-out; }
+.bp-root[data-trace] .bp-node:not([data-chain]),
+.bp-root[data-trace] .bp-reroute:not([data-chain]) { opacity: var(--hx-bp-trace-dim); filter: saturate(0.35); }
+.bp-root[data-trace] .bp-wire-g:not([data-chain]) .bp-wire { opacity: var(--hx-bp-trace-dim-wire); }
+.bp-root[data-trace] .bp-wire-g[data-chain] .bp-wire { opacity: 1; stroke-width: 2.25; }
+.bp-root[data-trace] .bp-wire-g[data-chain="up"] .bp-wire { stroke: var(--hx-bp-trace-up); }
+.bp-root[data-trace] .bp-wire-g[data-chain="down"] .bp-wire { stroke: var(--hx-bp-trace-down); }
+.bp-root[data-trace] .bp-node[data-chain="up"]:not([data-selected]),
+.bp-root[data-trace] .bp-node[data-chain="both"]:not([data-selected]) { box-shadow: 0 0 0 1.5px var(--hx-bp-trace-up), var(--bp-node-shadow); }
+.bp-root[data-trace] .bp-node[data-chain="down"]:not([data-selected]) { box-shadow: 0 0 0 1.5px var(--hx-bp-trace-down), var(--bp-node-shadow); }
+
+/* culling (use-board.ts): off-screen nodes and wires take no layout or paint */
+.bp-world [data-cull] { display: none !important; }
+/* large graphs: no per-node transitions (one trace click would animate thousands of layers), and
+ * no soft shadows once zoomed out */
+.bp-root[data-large] .bp-node, .bp-root[data-large] .bp-wire { transition: none; }
+.bp-root[data-large]:not([data-lod="full"]) .bp-node { --bp-node-shadow: 0 0 0 0 transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-node, .bp-wire { transition: none; }
 }

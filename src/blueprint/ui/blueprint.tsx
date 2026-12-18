@@ -4,7 +4,9 @@ import "./blueprint.css";
 import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import type { Registry } from "../registry";
-import type { BlueprintGraph } from "../types";
+import type { BlueprintGraph, BlueprintNode } from "../types";
+import type { TraceMode } from "./editor";
+import { useBoardPaint } from "./use-board";
 import type { MenuOrigin } from "./action-menu";
 import { Breadcrumb, IssuesStrip, Toolbar } from "./chrome";
 import { CommentView } from "./comment-view";
@@ -94,6 +96,26 @@ export interface BlueprintProps {
   readonly toolbar?: boolean;
   /** The floating breadcrumb (top left). Default true. */
   readonly breadcrumb?: boolean;
+  /**
+   * Host content for each node's card body, drawn in the area its definition reserves with
+   * `bodyHeight` (below pins and params). Memoised per node object: pass a stable function
+   * (module level or useCallback). Hidden by CSS when zoomed out (data-lod low / box), except
+   * elements marked `data-bp-keep`. Elements with `data-nodrag` (links, buttons) keep their own clicks.
+   */
+  readonly renderNodeBody?: (node: BlueprintNode) => React.ReactNode;
+  /**
+   * Lineage highlight of the selected nodes (or of the roots given to `editor.setTrace`):
+   * "up" = everything they come from, "down" = everything built on them, "both". Nodes and wires
+   * off the chain are dimmed by CSS only. Default "off".
+   */
+  readonly trace?: TraceMode;
+  /**
+   * Skip layout and paint of nodes and wires outside the view (+ `cullMargin` screens per side).
+   * "auto" (default) turns it on from 200 nodes.
+   */
+  readonly cull?: boolean | "auto";
+  /** Band kept rendered around the view when culling, in screen sizes per side. Default 0.5. */
+  readonly cullMargin?: number;
   /** Ctrl+F and the toolbar's find button call this instead of opening the built-in Find overlay. */
   readonly onFind?: () => void;
   readonly className?: string;
@@ -121,6 +143,7 @@ type Menu = { kind: "actions"; sx: number; sy: number; from?: MenuOrigin | undef
 function BlueprintView({
   editor: ed, readOnly = false, snap = 16, minimap = false, lodThreshold = 0.5, issues = true, wheel = "ctrl", debug = false, variables = false,
   placeKeys = DEFAULT_PLACE_KEYS, toolbar = true, breadcrumb = true, onFind,
+  renderNodeBody, trace, cull = "auto", cullMargin,
   className, children, ...rest
 }: BlueprintProps & { editor: BlueprintHandle }) {
   useSyncExternalStore(ed.subscribe, ed.version, ed.version);
@@ -156,6 +179,12 @@ function BlueprintView({
   };
   const lod = useMemo(() => ({ low: lodThreshold, box: lodThreshold * 0.6 }), [lodThreshold]);
   const { space, cancel } = useCanvas(ed, { root, world, marquee, tip, live }, ui, lod);
+  const cullOn = cull === "auto" ? ed.graph.nodes.length >= 200 : cull;
+  useBoardPaint(ed, root, world, { cull: cullOn, ...(cullMargin !== undefined ? { margin: cullMargin } : {}) });
+  useLayoutEffect(() => {
+    if (trace !== undefined) ed.setTrace(trace);
+  }, [ed, trace]);
+  const renderBody = renderNodeBody ?? ed.renderNodeBody;
 
   useLayoutEffect(() => {
     ed.el = root.current;
@@ -270,12 +299,14 @@ function BlueprintView({
     <div ref={root} tabIndex={0} role="application" aria-roledescription="蓝图编辑器" aria-label={rest["aria-label"] ?? "蓝图编辑器"}
       aria-activedescendant={vm.active !== undefined ? domId(vm.active) : undefined}
       className={cn("bp-root", className)} data-readonly={readOnly || undefined} data-help={help || undefined} data-focus-wires={vm.wires.near ? "" : undefined}
+      data-large={graph.nodes.length >= 500 || undefined}
       onKeyDown={onKeyDown} onKeyUp={onKeyUp} onCopy={(e) => onCopy(e)} onCut={(e) => onCopy(e, true)} onPaste={onPaste}
       onBlur={() => { space.current = false; setPlacing(undefined); }} onPointerEnter={warm} onFocus={warm}>
+      <div className="bp-grid" aria-hidden />
       <div ref={world} className="bp-world">
         {(graph.comments ?? []).map((c) => <CommentView key={c.id} comment={c} selected={ed.selection.comments.includes(c.id)} />)}
-        <Wires graph={graph} registry={ed.registry} selected={vm.wires.selected} bad={vm.wires.bad} near={vm.wires.near} />
-        {vm.nodes.map((n) => <NodeView key={n.node.id} ed={ed} readOnly={readOnly} domId={domId(n.node.id)} {...n} />)}
+        <Wires graph={graph} registry={ed.registry} selected={vm.wires.selected} bad={vm.wires.bad} />
+        {vm.nodes.map((n) => <NodeView key={n.node.id} ed={ed} readOnly={readOnly} domId={domId(n.node.id)} renderBody={renderBody} {...n} />)}
         <svg ref={live} className="bp-wires" aria-hidden />
       </div>
       <div ref={marquee} className="bp-marquee" />

@@ -8,6 +8,8 @@ import { pinPos, typeColor, wirePath } from "./geometry";
  * All wires in ONE svg. Each wire is a <g data-edge> with a wide transparent hit path (hover,
  * click, double-click, right-click) and the visible path. During a drag the canvas rewrites the
  * `d` of the affected paths directly (see `edgePathFor`), React only re-renders on commit.
+ * Selection-dependent marks (`data-near`: wires touching a selected node) are painted directly by
+ * use-board.ts, so selecting a node never re-renders this layer.
  */
 
 export interface WireGeo { readonly d: string; readonly kind: "exec" | "data"; readonly color: string }
@@ -31,11 +33,10 @@ export function edgePathFor(
 }
 
 export const Wires = memo(function Wires({
-  graph, registry, selected, bad, near,
-}: { graph: BlueprintGraph; registry: Registry; selected: string; bad: string; near: string }) {
+  graph, registry, selected, bad,
+}: { graph: BlueprintGraph; registry: Registry; selected: string; bad: string }) {
   const sel = new Set(selected.split("|"));
   const badSet = new Set(bad.split("|"));
-  const nearSet = new Set(near.split("|"));
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   return (
     <svg className="bp-wires" aria-hidden>
@@ -46,7 +47,7 @@ export const Wires = memo(function Wires({
         const dim = byId.get(e.from.node)?.disabled || byId.get(e.to.node)?.disabled;
         return (
           <g key={e.id} className="bp-wire-g" data-edge={e.id} data-selected={sel.has(e.id) || undefined}
-            data-bad={badSet.has(e.id) || undefined} data-near={nearSet.has(e.id) || undefined} data-dim={dim || undefined}>
+            data-bad={badSet.has(e.id) || undefined} data-dim={dim || undefined}>
             <path className="bp-wire-hit" d={w.d} />
             <path className="bp-wire" data-kind={w.kind} d={w.d} style={{ ["--bp-wire" as string]: w.color }} />
           </g>

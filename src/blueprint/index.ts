@@ -33,6 +33,10 @@ export { createHistory } from "./history";
 export type { History, StepOptions } from "./history";
 export { autoLayout, applyLayout, alignNodes, distributeNodes, countOverlaps, countCrossings, findBackEdges } from "./layout";
 export type { Positions, LayoutOptions, AlignMode } from "./layout";
+export { laneLayout } from "./lanes";
+export type { LaneOptions, LaneFrame, LaneLayoutResult } from "./lanes";
+export { graphAdjacency, traceLineage } from "./lineage";
+export type { Adjacency, Lineage, LineageRole, TraceDirection } from "./lineage";
 export { evaluateGraph, findEntries } from "./evaluate";
 export type { EvalOptions, EvalResult, StepEvent, StepTarget } from "./evaluate";
 // The debug session is its own module (import "@/blueprint/debug") so editors that never debug do not ship it.

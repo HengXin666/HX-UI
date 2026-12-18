@@ -10,7 +10,7 @@ import type { NodeViewProps } from "./node-view";
  * what actually changed. Pure function of the editor state.
  */
 export interface ViewModel {
-  readonly nodes: readonly Omit<NodeViewProps, "ed" | "readOnly" | "domId">[];
+  readonly nodes: readonly Omit<NodeViewProps, "ed" | "readOnly" | "domId" | "renderBody">[];
   /** Node the keyboard acts on (aria-activedescendant): the last selected one. */
   readonly active: string | undefined;
   readonly wires: { readonly selected: string; readonly bad: string; readonly near: string };
@@ -59,6 +59,7 @@ export function deriveView(ed: BlueprintEditor): ViewModel {
       badPins: issues.flatMap((i) => (i.pin && i.pin.node === n.id && i.level === "error" ? [`in:${i.pin.pin}`] : [])).join("|"),
       issueLevel: top?.level,
       issueText: top ? ISSUE_LABEL[top.code] : "",
+      accent: def?.accent,
       issueDetail: issues.map((i) => `${ISSUE_LABEL[i.code]}（${i.message}）`).join("\n"),
     };
   });
