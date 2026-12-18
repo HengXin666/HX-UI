@@ -4,6 +4,20 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+蓝图证据板收尾: 缩放不再整板重绘, 连线只画追溯链 (没选中时按泳道汇总), 缩小时卡片换成大字概览。
+
+### 新增
+
+- `wires="all" | "chain"` 与 `wireBundle(node)`: chain 模式只画追溯链上的连线, 链外的 `display: none`; 没选中时同一对分组之间的连线合成一条带条数的汇总线, 条数放在两组之间的空隙. 纯函数 `wireBundles(graph, registry, key)`; 主题变量 `--hx-bp-bundle` (#193)
+- `nodeSummary(node)`: 缩小到 `lodThreshold` 以下时卡片显示标题 + 一行要点的大字概览, 左边 accent 色条; 主题变量 `--hx-bp-ov-title`, `--hx-bp-ov-line`, `--hx-bp-ov-mix` (#193)
+
+### 变更
+
+- 蓝图缩放手势中只改画布变换, 细节层级 `data-lod`, `--bp-z` 与网格格距在停手 120 ms 后写一次, 网格在手势中按自身 transform 缩放; 手势中根元素带 `data-zooming`. 153 卡板子缩放一帧从 70 ms (软件合成) / 203 ms (GPU 合成) 降到 17-19 ms, 2,000 卡压力图缩放从 15-20 fps 到 44-51 fps (#193)
+- `wires="chain"` 时连线层和汇总层画在注释框后面, 卡片不再被拆成几十个合成层 (#193)
+
 ## 2.24.0
 
 蓝图证据板: 节点能放自定义卡片, 点一张卡只亮它的上下游, 固定栏排版, 视口外不画, 两千张卡也能平移。

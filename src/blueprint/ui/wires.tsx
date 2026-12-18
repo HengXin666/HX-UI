@@ -2,6 +2,7 @@ import { memo } from "react";
 import { findPin } from "../ports";
 import type { Registry } from "../registry";
 import type { BlueprintEdge, BlueprintGraph, BlueprintNode } from "../types";
+import { wireBundles } from "./bundles";
 import { pinPos, typeColor, wirePath } from "./geometry";
 
 /**
@@ -53,6 +54,27 @@ export const Wires = memo(function Wires({
           </g>
         );
       })}
+    </svg>
+  );
+});
+
+/**
+ * One stroke per group pair with its wire count (`wires="chain"` + `wireBundle`). Shown while
+ * nothing is traced; hidden by CSS once a chain is. Strokes keep their screen width (non-scaling)
+ * and get thicker with the count; labels read `--bp-z` (set on this svg once the zoom settles).
+ */
+export const WireBundles = memo(function WireBundles({
+  graph, registry, bundle,
+}: { graph: BlueprintGraph; registry: Registry; bundle: (node: BlueprintNode) => string | undefined }) {
+  const list = wireBundles(graph, registry, bundle);
+  return (
+    <svg className="bp-wires bp-bundles" aria-hidden>
+      {list.map((b) => (
+        <g key={b.id} className="bp-bundle" data-bundle={b.id}>
+          <path className="bp-bundle-path" d={b.d} style={{ strokeWidth: Math.min(9, 1.5 + Math.log2(b.count)) }} />
+          <text className="bp-bundle-count" x={b.mid.x} y={b.mid.y}>{b.count}</text>
+        </g>
+      ))}
     </svg>
   );
 });

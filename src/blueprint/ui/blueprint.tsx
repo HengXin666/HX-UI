@@ -20,7 +20,7 @@ import { isTypingTarget, matchShortcut } from "./shortcuts";
 import { useBlueprint, type BlueprintHandle } from "./use-blueprint";
 import { useCanvas } from "./use-canvas";
 import { deriveView } from "./view-model";
-import { Wires } from "./wires";
+import { WireBundles, Wires } from "./wires";
 import { lazyPart } from "./lazy-part";
 import { DEFAULT_PLACE_KEYS } from "./shortcuts";
 export { DEFAULT_PLACE_KEYS };
@@ -47,7 +47,8 @@ const warm = () => {
  *   <Blueprint registry={registry} defaultValue={graph} />                 uncontrolled
  *   const bp = useBlueprint({ registry, initial }); <Blueprint editor={bp} />   full API
  *
- * Layers (back to front): grid (root background) > comments > wires (one svg) > nodes > live wire,
+ * Layers (back to front): grid (root background) > comments > wires (one svg) > nodes > live wire (wires="chain":
+ * bundles and wires go behind the comments),
  * then screen-space overlays (marquee, tooltip, menus, chrome). Keys only act while this editor
  * has focus, so two editors on a page never clash.
  */
@@ -116,6 +117,24 @@ export interface BlueprintProps {
   readonly cull?: boolean | "auto";
   /** Band kept rendered around the view when culling, in screen sizes per side. Default 0.5. */
   readonly cullMargin?: number;
+  /**
+   * Which wires are painted. "all" (default): every wire (dimmed off the chain while tracing).
+   * "chain": only the traced chain's wires; the others are display: none (no paint at all). With
+   * nothing traced, `wireBundle` draws the summary; without it no wires show until a card is picked.
+   * In "chain" mode wires and bundles draw behind comment boxes (keeps the cards in few compositor layers).
+   */
+  readonly wires?: "all" | "chain";
+  /**
+   * Group key per node for the wire summary (`wires="chain"`, nothing traced): all wires between two
+   * groups fold into one stroke with a count. Return undefined to leave a node out. Pass a stable function.
+   */
+  readonly wireBundle?: (node: BlueprintNode) => string | undefined;
+  /**
+   * Overview cards for zoomed-out boards: below `lodThreshold` each card shows its title and this
+   * key line in large type, on its accent colour strip, instead of the header and body. Memoised per
+   * node object; pass a stable function. Return undefined for a title-only overview.
+   */
+  readonly nodeSummary?: (node: BlueprintNode) => React.ReactNode;
   /** Ctrl+F and the toolbar's find button call this instead of opening the built-in Find overlay. */
   readonly onFind?: () => void;
   readonly className?: string;
@@ -143,7 +162,7 @@ type Menu = { kind: "actions"; sx: number; sy: number; from?: MenuOrigin | undef
 function BlueprintView({
   editor: ed, readOnly = false, snap = 16, minimap = false, lodThreshold = 0.5, issues = true, wheel = "ctrl", debug = false, variables = false,
   placeKeys = DEFAULT_PLACE_KEYS, toolbar = true, breadcrumb = true, onFind,
-  renderNodeBody, trace, cull = "auto", cullMargin,
+  renderNodeBody, trace, cull = "auto", cullMargin, wires = "all", wireBundle, nodeSummary,
   className, children, ...rest
 }: BlueprintProps & { editor: BlueprintHandle }) {
   useSyncExternalStore(ed.subscribe, ed.version, ed.version);
@@ -215,6 +234,8 @@ function BlueprintView({
 
   const graph = ed.graph;
   const vm = deriveView(ed);
+  const chain = wires === "chain";
+  const wireLayer = <Wires graph={graph} registry={ed.registry} selected={vm.wires.selected} bad={vm.wires.bad} />;
 
   const setPlacing = (type: string | undefined) => {
     ed.placing = type;
@@ -299,14 +320,19 @@ function BlueprintView({
     <div ref={root} tabIndex={0} role="application" aria-roledescription="蓝图编辑器" aria-label={rest["aria-label"] ?? "蓝图编辑器"}
       aria-activedescendant={vm.active !== undefined ? domId(vm.active) : undefined}
       className={cn("bp-root", className)} data-readonly={readOnly || undefined} data-help={help || undefined} data-focus-wires={vm.wires.near ? "" : undefined}
-      data-large={graph.nodes.length >= 500 || undefined}
+      data-large={graph.nodes.length >= 500 || undefined} data-wires={chain ? "chain" : undefined}
+      data-overview={nodeSummary ? "" : undefined}
       onKeyDown={onKeyDown} onKeyUp={onKeyUp} onCopy={(e) => onCopy(e)} onCut={(e) => onCopy(e, true)} onPaste={onPaste}
       onBlur={() => { space.current = false; setPlacing(undefined); }} onPointerEnter={warm} onFocus={warm}>
       <div className="bp-grid" aria-hidden />
       <div ref={world} className="bp-world">
+        {/* wires="chain": the few painted wires and the bundles go behind the comments. A sparse svg between the
+            comments and the cards made the browser split the cards into dozens of compositor layers (65 vs 11 measured) */}
+        {chain && wireBundle ? <WireBundles graph={graph} registry={ed.registry} bundle={wireBundle} /> : null}
+        {chain ? wireLayer : null}
         {(graph.comments ?? []).map((c) => <CommentView key={c.id} comment={c} selected={ed.selection.comments.includes(c.id)} />)}
-        <Wires graph={graph} registry={ed.registry} selected={vm.wires.selected} bad={vm.wires.bad} />
-        {vm.nodes.map((n) => <NodeView key={n.node.id} ed={ed} readOnly={readOnly} domId={domId(n.node.id)} renderBody={renderBody} {...n} />)}
+        {chain ? null : wireLayer}
+        {vm.nodes.map((n) => <NodeView key={n.node.id} ed={ed} readOnly={readOnly} domId={domId(n.node.id)} renderBody={renderBody} summary={nodeSummary} {...n} />)}
         <svg ref={live} className="bp-wires" aria-hidden />
       </div>
       <div ref={marquee} className="bp-marquee" />
