@@ -63,7 +63,7 @@ export function DisplayMenu({ loc, layout }: { loc: Loc; layout: Layout }) {
           <Row label="分组">
             <Select value={d.group} onValueChange={(v) => setDisplay({ group: v as GroupBy })}>
               <SelectTrigger size="sm" className="h-8 w-36 text-[13px]" aria-label="分组"><SelectValue /></SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" align="end">
                 {(Object.keys(GROUP_LABEL) as GroupBy[]).map((g) => <SelectItem key={g} value={g}>{GROUP_LABEL[g]}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -73,7 +73,7 @@ export function DisplayMenu({ loc, layout }: { loc: Loc; layout: Layout }) {
               <span className="inline-flex size-8 items-center justify-center rounded-md border border-(--multica-edge) text-muted-foreground"><ArrowUpDown className="size-3.5" /></span>
               <Select value={d.sort} onValueChange={(v) => setDisplay({ sort: v as SortBy })}>
                 <SelectTrigger size="sm" className="h-8 w-36 text-[13px]" aria-label="排序"><SelectValue /></SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" align="end">
                   {(Object.keys(SORT_LABEL) as SortBy[]).map((s) => <SelectItem key={s} value={s}>{SORT_LABEL[s]}</SelectItem>)}
                 </SelectContent>
               </Select>
