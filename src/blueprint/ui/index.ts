@@ -15,6 +15,8 @@ export type { UseBlueprintOptions, BlueprintHandle } from "./use-blueprint";
 export { BlueprintEditor, ZOOM } from "./editor";
 export type { EditorSelection, SelectMode, Viewport, ViewValidation, RunOptions, InspectTarget, TraceMode } from "./editor";
 export { NodeCard } from "./node-card";
+export { wireBundles } from "./bundles";
+export type { WireBundle } from "./bundles";
 export type { NodeCardProps } from "./node-card";
 // VariablesPanel (for placing the panel outside the canvas) is its own module so <Blueprint> can load it lazily:
 //   import { VariablesPanel } from "@/blueprint/ui/variables-panel";

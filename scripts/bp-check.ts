@@ -1354,6 +1354,40 @@ await check("culling: index, band, flags, wire bounds contain the curve, 2,000 /
   assert.ok(cull.rectInside([1, 1, 2, 2], [0, 0, 3, 3]) && !cull.rectInside([1, 1, 4, 2], [0, 0, 3, 3]));
 });
 
+await check("wire bundles: one stroke per group pair, counts add up, inner wires left out, deterministic", async () => {
+  const { wireBundles } = await import("../src/blueprint/ui/bundles.ts");
+  const { registry, graph, laneOf } = boardFixture(2000, 3000);
+  const laid = bp.applyLayout(graph, bp.laneLayout(graph, registry, { key: (n) => laneOf.get(n.id)!, count: 5 }).positions);
+  const key = (n: { id: string }) => `lane${laneOf.get(n.id)}`;
+  const t0 = performance.now();
+  const list = wireBundles(laid, registry, key);
+  const ms = performance.now() - t0;
+  const pairs = new Map<string, number>();
+  for (const e of laid.edges) {
+    const a = key({ id: e.from.node }), b = key({ id: e.to.node });
+    if (a !== b) pairs.set(`${a}->${b}`, (pairs.get(`${a}->${b}`) ?? 0) + 1);
+  }
+  assert.deepEqual(new Map(list.map((b) => [b.id, b.count])), pairs);
+  assert.ok(list.length < 12, `${list.length} bundles for ${laid.edges.length} wires`);
+  assert.deepEqual(wireBundles(laid, registry, key), list);
+  // a bundle runs from the right edge of its source lane to the left edge of its target lane
+  const b = list.find((x) => x.id === "lane0->lane1")!;
+  const xs = (l: number) => laid.nodes.filter((n) => laneOf.get(n.id) === l).map((n) => [n.x, n.x + bp.nodeSize(n, registry, laid).w]);
+  const [x1, x2] = [Math.max(...xs(0).map((v) => v[1]!)), Math.min(...xs(1).map((v) => v[0]!))];
+  const d = b.d.match(/-?[\d.]+/g)!.map(Number);
+  assert.ok(Math.abs(d[0]! - x1) < 0.1 && Math.abs(d[6]! - x2) < 0.1, b.d);
+  assert.ok(b.mid.x > x1 && b.mid.x < x2);
+  // count labels sit between lanes, never over a card
+  for (const x of list) {
+    const hit = laid.nodes.find((n) => { const s = bp.nodeSize(n, registry, laid); return x.mid.x > n.x && x.mid.x < n.x + s.w && x.mid.y > n.y && x.mid.y < n.y + s.h; });
+    assert.equal(hit, undefined, `${x.id} label over ${hit?.id}`);
+  }
+  // nodes without a key are left out
+  assert.equal(wireBundles(laid, registry, (n) => (laneOf.get(n.id) === 0 ? undefined : key(n))).some((x) => x.from === "lane0"), false);
+  assert.ok(ms < 50, `bundles ${ms.toFixed(1)}ms`);
+  console.log(`     bundles: ${list.length} strokes for ${laid.edges.length} wires in ${ms.toFixed(1)}ms`);
+});
+
 console.log(`\n${passed} checks passed`);
 
 // ---------------------------------------------------------------------------

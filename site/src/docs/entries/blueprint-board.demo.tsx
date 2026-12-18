@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Blueprint, NodeCard, useBlueprint, type BlueprintHandle, type TraceMode } from "@/blueprint/ui";
 import type { BlueprintGraph, BlueprintNode } from "@/blueprint";
 import type { DemoProps } from "../types";
-import { boardRegistry, CARDS, KIND_LABEL, KINDS, karaokeBoard, stressBoard, type CardData } from "./blueprint-board.data";
+import { boardRegistry, CARDS, KIND_LABEL, KINDS, karaokeBoard, laneOf, stressBoard, type CardData } from "./blueprint-board.data";
 
 // 演示数据为虚构. 卡拉 OK 制作的出处网络: 来源 -> 研究与证据 -> 歌曲数据 -> 逐句蓝图 -> 成品.
 // 点一张卡片, 它的上游和下游整条链高亮, 其余变暗; 拖动空白或卡片平移, 滚轮缩放.
@@ -43,6 +43,13 @@ function renderCard(node: BlueprintNode) {
     />
   );
 }
+
+/** Wire summary groups (wires="chain", nothing traced) and the overview line when zoomed out; module-level = stable. */
+const laneKey = (node: BlueprintNode) => String(laneOf(node));
+const summary = (node: BlueprintNode) => {
+  const c = CARDS.get(node.id);
+  return c?.lines?.[0] ?? c?.quote;
+};
 
 export interface BenchResult {
   nodes: number;
@@ -166,6 +173,9 @@ function Board({ stress, v }: { stress: boolean; v: DemoProps["values"] }) {
         trace={String(v.trace) as TraceMode}
         cull={v.cull === "auto" ? "auto" : v.cull === "on"}
         minimap={Boolean(v.minimap)}
+        wires={v.wires === "chain" ? "chain" : "all"}
+        wireBundle={laneKey}
+        nodeSummary={v.overview ? summary : undefined}
         breadcrumb={false}
         issues={false}
         wheel="zoom"

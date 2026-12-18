@@ -41,6 +41,8 @@ export interface NodeViewProps {
   readonly accent: string | undefined;
   /** Host content for the card body (`renderNodeBody`); drawn in the `bodyHeight` area. */
   readonly renderBody: ((node: BlueprintNode) => ReactNode) | undefined;
+  /** Key line of the overview card shown when zoomed out (`nodeSummary`); undefined = no overview. */
+  readonly summary: ((node: BlueprintNode) => ReactNode) | undefined;
 }
 
 /**
@@ -51,6 +53,21 @@ const CustomBody = memo(function CustomBody({ node, render, top }: { node: Bluep
   const content = render(node);
   if (content === null || content === undefined || content === false) return null;
   return <div className="bp-custom" style={{ top }}>{content}</div>;
+});
+
+/**
+ * Overview card (`nodeSummary`): the title and one key line in large type over the whole card,
+ * shown by CSS instead of the header and body when zoomed out (data-lod low / box). Memoised like
+ * CustomBody, so a zoom never re-renders it.
+ */
+const Overview = memo(function Overview({ node, title, render }: { node: BlueprintNode; title: string; render: (node: BlueprintNode) => ReactNode }) {
+  const line = render(node);
+  return (
+    <div className="bp-ov" aria-hidden>
+      <div className="bp-ov-title">{title}</div>
+      {line === null || line === undefined || line === false || line === "" ? null : <div className="bp-ov-line">{line}</div>}
+    </div>
+  );
 });
 
 export const NodeView = memo(function NodeView(p: NodeViewProps) {
@@ -109,6 +126,7 @@ export const NodeView = memo(function NodeView(p: NodeViewProps) {
         </div>
       )}
       {!node.collapsed && p.renderBody ? <CustomBody node={node} render={p.renderBody} top={layout.h - bodyH} /> : null}
+      {p.summary ? <Overview node={node} title={p.title} render={p.summary} /> : null}
       {p.issueLevel ? (
         <div className="bp-banner" data-level={p.issueLevel} title={p.issueDetail}>
           {p.issueLevel === "error" ? "错误" : "警告"}：{p.issueText}
