@@ -13,7 +13,9 @@ export type { DebugDockProps, DockTab } from "./debug-dock";
 export { useBlueprint } from "./use-blueprint";
 export type { UseBlueprintOptions, BlueprintHandle } from "./use-blueprint";
 export { BlueprintEditor, ZOOM } from "./editor";
-export type { EditorSelection, SelectMode, Viewport, ViewValidation, RunOptions, InspectTarget } from "./editor";
+export type { EditorSelection, SelectMode, Viewport, ViewValidation, RunOptions, InspectTarget, TraceMode } from "./editor";
+export { NodeCard } from "./node-card";
+export type { NodeCardProps } from "./node-card";
 // VariablesPanel (for placing the panel outside the canvas) is its own module so <Blueprint> can load it lazily:
 //   import { VariablesPanel } from "@/blueprint/ui/variables-panel";
 export type { VariablesPanelProps } from "./variables-panel";

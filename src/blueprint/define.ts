@@ -101,6 +101,10 @@ export interface NodeDecl<
   readonly kind?: NodeKind;
   readonly description?: string;
   readonly width?: number;
+  /** Extra card height for host content (`renderNodeBody`). */
+  readonly bodyHeight?: number;
+  /** Accent name: tints the card with `--hx-bp-accent-<name>`. */
+  readonly accent?: string;
   readonly inputs?: I;
   readonly outputs?: O;
   readonly params?: P;
@@ -164,6 +168,8 @@ interface LooseDecl {
   readonly kind?: NodeKind;
   readonly description?: string;
   readonly width?: number;
+  readonly bodyHeight?: number;
+  readonly accent?: string;
   readonly inputs?: readonly Pin[];
   readonly outputs?: readonly Pin[];
   readonly params?: readonly ParamDef[];
@@ -197,6 +203,8 @@ function buildNodeDef(decl: LooseDecl, execTypes: ReadonlySet<string>): NodeDef 
     params,
     ...(decl.description !== undefined ? { description: decl.description } : {}),
     ...(decl.width !== undefined ? { width: decl.width } : {}),
+    ...(decl.bodyHeight ? { bodyHeight: decl.bodyHeight } : {}),
+    ...(decl.accent !== undefined ? { accent: decl.accent } : {}),
     ...(decl.internal ? { internal: true } : {}),
     ...(decl.evaluate ? { evaluate: decl.evaluate } : {}),
     ...(decl.validate ? { validate: decl.validate } : {}),

@@ -1126,6 +1126,234 @@ await check("M6 development-only nodes run normally, are skipped in shipping run
   assert.deepEqual((await bp.evaluateGraph(sq, reg, { entry: "s" })).trace, ["s", "q", "d", "p1", "p2"]);
 });
 
+// ---------------------------------------------------------------------------
+// Boards: trace (lineage), lane layout, viewport culling, card bodies
+
+/** Evidence-board fixture: 5 lanes, `n` nodes, about `m` forward wires, deterministic (LCG). */
+function boardFixture(n: number, m: number) {
+  const types = bp.defineTypes({ ev: { color: "hx-bp-accent-web" } });
+  const kinds = ["src", "ev", "data", "line", "out"];
+  const nodeDefs = kinds.map((k, lane) => types.defineNode({
+    id: `board.${k}`, title: k, category: "Board", kind: "pure", width: 220, bodyHeight: 64 + lane * 4, accent: lane === 0 ? "web" : "derived",
+    inputs: lane ? [{ id: "in", type: "ev", multi: true, default: null }] : [],
+    outputs: lane < 4 ? [{ id: "out", type: "ev", multi: true }] : [],
+  }));
+  const registry = bp.createRegistry(types, nodeDefs);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const nodes: Graph["nodes"][number][] = [];
+  const share = [0.18, 0.3, 0.2, 0.24, 0.08];
+  const lanes: string[][] = [[], [], [], [], []];
+  for (let i = 0; i < n; i++) {
+    let r = rnd(), lane = 0;
+    while (lane < 4 && r > share[lane]!) { r -= share[lane]!; lane++; }
+    const id = `n${String(i).padStart(4, "0")}`;
+    lanes[lane]!.push(id);
+    nodes.push({ id, type: `board.${kinds[lane]}`, x: 0, y: 0 });
+  }
+  const laneOf = new Map(lanes.flatMap((ids, l) => ids.map((id) => [id, l] as const)));
+  const edges: Graph["edges"][number][] = [];
+  const seen = new Set<string>();
+  for (let tries = 0; edges.length < m && tries < m * 20; tries++) {
+    const a = Math.floor(rnd() * 4);
+    const b = Math.min(4, a + 1 + (rnd() < 0.15 ? 1 : 0));
+    const from = lanes[a]![Math.floor(rnd() * lanes[a]!.length)];
+    const to = lanes[b]![Math.floor(rnd() * lanes[b]!.length)];
+    if (!from || !to || seen.has(from + to)) continue;
+    seen.add(from + to);
+    edges.push({ id: `e${edges.length}`, from: { node: from, pin: "out" }, to: { node: to, pin: "in" } });
+  }
+  return { registry, graph: { nodes, edges } as Graph, laneOf };
+}
+
+await check("trace: upstream / downstream / both closures, roles, wires, cycles, unknown roots", () => {
+  const E = (id: string, a: string, b: string) => ({ id, from: { node: a, pin: "out" }, to: { node: b, pin: "in" } });
+  const g = {
+    nodes: ["s1", "s2", "s3", "e1", "e2", "d1", "d2", "o1", "x"].map((id) => ({ id, type: "t", x: 0, y: 0 })),
+    edges: [E("a", "s1", "e1"), E("b", "s2", "e1"), E("c", "e1", "d1"), E("d", "d1", "o1"), E("e", "s3", "e2"), E("f", "e2", "d2"), E("g", "e2", "d1"), E("h", "o1", "o1")],
+  } as Graph;
+  const up = bp.traceLineage(g, ["d1"], "up");
+  assert.deepEqual([...up.nodes.keys()].sort(), ["d1", "e1", "e2", "s1", "s2", "s3"]);
+  assert.deepEqual([...up.edges.keys()].sort(), ["a", "b", "c", "e", "g"]);
+  assert.equal(up.nodes.get("d1"), "root");
+  assert.ok([...up.edges.values()].every((d) => d === "up"));
+  const down = bp.traceLineage(g, ["e2"], "down");
+  assert.deepEqual([...down.nodes.keys()].sort(), ["d1", "d2", "e2", "o1"]);
+  assert.deepEqual([...down.edges.keys()].sort(), ["d", "f", "g"]); // the self-loop "h" is ignored
+  const both = bp.traceLineage(g, ["e1"], "both");
+  assert.deepEqual([...both.nodes.keys()].sort(), ["d1", "e1", "o1", "s1", "s2"]); // siblings (s3, e2) are not on the chain
+  assert.equal(both.nodes.get("s1"), "up");
+  assert.equal(both.nodes.get("o1"), "down");
+  // a node upstream of one root and downstream of another
+  const two = bp.traceLineage(g, ["s1", "o1"], "both");
+  assert.equal(two.nodes.get("e1"), "both");
+  assert.equal(two.nodes.get("s1"), "root");
+  // unknown roots ignored; empty roots = empty lineage
+  assert.deepEqual(bp.traceLineage(g, ["nope"], "both").nodes.size, 0);
+  assert.deepEqual(bp.traceLineage(g, ["x", "nope"], "both").roots, ["x"]);
+  // cycles terminate
+  const cyc = { nodes: g.nodes, edges: [E("1", "s1", "e1"), E("2", "e1", "d1"), E("3", "d1", "s1")] } as Graph;
+  assert.equal(bp.traceLineage(cyc, ["e1"], "both").nodes.size, 3);
+  // adjacency built once per graph object
+  assert.equal(bp.graphAdjacency(g), bp.graphAdjacency(g));
+});
+
+await check("trace: 2,000-node board, cost follows the chain (adjacency cached, 500 traces < 250ms)", () => {
+  const { graph } = boardFixture(2000, 3000);
+  bp.graphAdjacency(graph);
+  const t0 = performance.now();
+  let total = 0;
+  for (let i = 0; i < 500; i++) total += bp.traceLineage(graph, [graph.nodes[(i * 37) % 2000]!.id], "both").nodes.size;
+  const ms = performance.now() - t0;
+  assert.ok(total > 500, "chains are not empty");
+  assert.ok(ms < 250, `500 traces took ${ms.toFixed(1)}ms`);
+  console.log(`     trace: ${(ms / 500 * 1000).toFixed(0)}µs per trace, mean chain ${(total / 500).toFixed(1)} nodes`);
+});
+
+await check("trace: editor setTrace / selection follow / cache / onTrace", async () => {
+  const { BlueprintEditor } = await import("../src/blueprint/ui/editor.ts");
+  const ed = new BlueprintEditor(reg, demoGraph);
+  let fired = 0;
+  ed.onTrace(() => fired++);
+  assert.equal(ed.traceMode, "off");
+  ed.select(["cmp"]);
+  assert.equal(ed.lineage, undefined, "off: no lineage");
+  ed.setTrace("up");
+  assert.equal(fired, 1);
+  const l1 = ed.lineage!;
+  assert.ok(l1.nodes.has("a") && l1.nodes.has("b") && l1.nodes.get("cmp") === "root" && !l1.nodes.has("print"));
+  assert.equal(ed.lineage, l1, "cached while graph / mode / roots are the same");
+  ed.setTrace("up"); // no change, no event
+  assert.equal(fired, 1);
+  ed.select(["branch"]); // follows the selection
+  assert.notEqual(ed.lineage, l1);
+  assert.equal(ed.lineage!.nodes.get("branch"), "root");
+  ed.setTrace("down", ["a"]); // explicit roots win over the selection
+  assert.deepEqual(ed.traceRoots, ["a"]);
+  assert.ok(ed.lineage!.nodes.has("cmp") && !ed.lineage!.nodes.has("b"));
+  ed.clearSelection();
+  assert.ok(ed.lineage, "explicit roots survive a cleared selection");
+  ed.setTrace("both");
+  assert.equal(ed.lineage, undefined, "back to following the (empty) selection");
+  ed.setTrace("off");
+  assert.equal(fired, 4);
+});
+
+await check("lanes: fixed lanes, ordered, no overlaps, deterministic, fewer crossings than id order", () => {
+  const { registry, graph, laneOf } = boardFixture(240, 360);
+  const opts = { key: (n: { id: string }) => laneOf.get(n.id)!, count: 5, gap: 160, width: 260 };
+  const r = bp.laneLayout(graph, registry, opts);
+  assert.equal(r.lanes.length, 5);
+  for (let i = 1; i < 5; i++) assert.ok(r.lanes[i]!.x >= r.lanes[i - 1]!.x + r.lanes[i - 1]!.w + 160 - 1e-6, "lanes left to right with the gap");
+  const laid = bp.applyLayout(graph, r.positions);
+  for (const n of laid.nodes) {
+    const f = r.lanes[laneOf.get(n.id)!]!;
+    const w = bp.nodeSize(n, registry, laid).w;
+    assert.ok(n.x >= f.x - 1 && n.x + w <= f.x + f.w + 1, `${n.id} inside its lane`);
+  }
+  assert.equal(bp.countOverlaps(laid, registry), 0);
+  // deterministic, also when the input order is shuffled
+  const again = bp.laneLayout({ ...graph, nodes: [...graph.nodes].reverse() }, registry, opts);
+  assert.deepEqual([...again.positions].sort(), [...r.positions].sort());
+  // ordering sweeps beat the id order
+  const naive = bp.laneLayout(graph, registry, { ...opts, iterations: 0 });
+  assert.ok(r.crossings < naive.crossings, `crossings ${r.crossings} < ${naive.crossings}`);
+  // autoLayout with lanes = laneLayout
+  assert.deepEqual([...bp.autoLayout(graph, registry, { lanes: opts })].sort(), [...r.positions].sort());
+});
+
+await check("lanes: untangles a crossed pair, reserves empty lanes, sub-columns for wires inside a lane", () => {
+  const { registry } = boardFixture(1, 0);
+  const N = (id: string, t: string) => ({ id, type: t, x: 0, y: 0 });
+  const E = (id: string, a: string, b: string) => ({ id, from: { node: a, pin: "out" }, to: { node: b, pin: "in" } });
+  // ids put a1 above a2 and b2 above b1: a1 -> b1, a2 -> b2 crosses in id order
+  const g = { nodes: [N("a1", "board.src"), N("a2", "board.src"), N("b1", "board.ev"), N("b0", "board.ev")], edges: [E("x", "a1", "b1"), E("y", "a2", "b0")] } as Graph;
+  const lane = (n: { id: string }) => (n.id.startsWith("a") ? 0 : 1);
+  const r = bp.laneLayout(g, registry, { key: lane, count: 4 });
+  assert.equal(r.crossings, 0);
+  assert.ok(r.positions.get("a1")!.y < r.positions.get("a2")!.y === r.positions.get("b1")!.y < r.positions.get("b0")!.y);
+  assert.equal(r.lanes.length, 4, "count reserves empty lanes");
+  // a wire inside lane 1 puts its target in a second sub-column
+  const g2 = { ...g, edges: [...g.edges, E("z", "b0", "b1")] } as Graph;
+  const r2 = bp.laneLayout(g2, registry, { key: lane });
+  assert.equal(r2.lanes[1]!.columns, 2);
+  assert.ok(r2.positions.get("b1")!.x > r2.positions.get("b0")!.x);
+});
+
+await check("lanes: wrap turns long columns into row-major grids, no overlaps, lanes stay ordered", () => {
+  const { registry, graph, laneOf } = boardFixture(600, 900);
+  const key = (n: { id: string }) => laneOf.get(n.id)!;
+  const tall = bp.laneLayout(graph, registry, { key, count: 5 });
+  const r = bp.laneLayout(graph, registry, { key, count: 5, wrap: 30 });
+  assert.ok(r.lanes[0]!.h < tall.lanes[0]!.h / 3, `wrapped board is much shorter (${r.lanes[0]!.h} vs ${tall.lanes[0]!.h})`);
+  assert.ok(r.lanes.every((l) => l.columns >= Math.ceil(l.nodes / 30)));
+  const laid = bp.applyLayout(graph, r.positions);
+  assert.equal(bp.countOverlaps(laid, registry), 0);
+  for (const n of laid.nodes) {
+    const f = r.lanes[key(n)]!;
+    assert.ok(n.x >= f.x - 1 && n.x + bp.nodeSize(n, registry, laid).w <= f.x + f.w + 1, `${n.id} inside its lane`);
+  }
+  for (let i = 1; i < 5; i++) assert.ok(r.lanes[i]!.x > r.lanes[i - 1]!.x + r.lanes[i - 1]!.w);
+  assert.deepEqual([...bp.laneLayout(graph, registry, { key, count: 5, wrap: 30 }).positions], [...r.positions], "deterministic");
+});
+
+await check("cards: bodyHeight counts in nodeSize, accent survives defineNode", () => {
+  const { registry } = boardFixture(1, 0);
+  const def = registry.node("board.src")!;
+  assert.equal(def.bodyHeight, 64);
+  assert.equal(def.accent, "web");
+  const n = { id: "x", type: "board.src", x: 0, y: 0 };
+  const M = bp.NODE_METRICS;
+  assert.equal(bp.nodeSize(n, registry).h, M.header + M.pad + M.row + M.pad + 64);
+  assert.equal(bp.nodeSize({ ...n, collapsed: true }, registry).h, M.header, "collapsed cards drop the body");
+});
+
+await check("culling: index, band, flags, wire bounds contain the curve, 2,000 / 3,000 pass < 1ms", async () => {
+  const cull = await import("../src/blueprint/ui/cull.ts");
+  const geo = await import("../src/blueprint/ui/geometry.ts");
+  const { registry, graph, laneOf } = boardFixture(2000, 3000);
+  const laid = bp.applyLayout(graph, bp.laneLayout(graph, registry, { key: (n) => laneOf.get(n.id)!, count: 5 }).positions);
+  const idx = cull.buildCullIndex(laid, registry);
+  assert.equal(idx.nodes.ids.length, 2000);
+  assert.ok(idx.edges.ids.length >= 2900);
+  // a 1280x800 view at zoom 1 on the top-left corner sees a handful of nodes, not the board
+  const v = { x: 40, y: 40, z: 1 };
+  const flags = cull.visibleFlags(idx.nodes, cull.cullRect(v, 1280, 800, 0.5));
+  const seen = flags.reduce((s, f) => s + f, 0);
+  assert.ok(seen > 0 && seen < 200, `visible nodes ${seen}`);
+  // every visible flag is right
+  const rect = cull.cullRect(v, 1280, 800, 0.5);
+  laid.nodes.forEach((n, i) => {
+    const s = bp.nodeSize(n, registry, laid);
+    const hit = n.x <= rect[2] && n.x + s.w >= rect[0] && n.y <= rect[3] && n.y + s.h >= rect[1];
+    assert.equal(flags[i], hit ? 1 : 0, n.id);
+  });
+  // wire bounds contain the drawn bezier, forward and backward
+  for (const [x1, y1, x2, y2] of [[0, 0, 400, 300], [400, 0, 0, 300], [0, 0, 10, -50], [0, 0, -600, 20]] as const) {
+    const b = cull.wireBounds(x1, y1, x2, y2);
+    const d = geo.wirePath(x1, y1, x2, y2).match(/-?[\d.]+/g)!.map(Number);
+    const [p0x, p0y, c1x, c1y, c2x, c2y, p1x, p1y] = d as [number, number, number, number, number, number, number, number];
+    for (let t = 0; t <= 1; t += 0.05) {
+      const u = 1 - t;
+      const x = u * u * u * p0x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * p1x;
+      const y = u * u * u * p0y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * p1y;
+      assert.ok(x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3], `curve point inside bounds (${x1},${y1})->(${x2},${y2})`);
+    }
+  }
+  const t0 = performance.now();
+  const out = new Uint8Array(idx.nodes.ids.length);
+  const outE = new Uint8Array(idx.edges.ids.length);
+  for (let i = 0; i < 200; i++) {
+    const r = cull.cullRect({ x: -i * 50, y: -i * 120, z: 0.6 }, 1280, 800, 0.5);
+    cull.visibleFlags(idx.nodes, r, out);
+    cull.visibleFlags(idx.edges, r, outE);
+  }
+  const ms = (performance.now() - t0) / 200;
+  assert.ok(ms < 1, `cull pass ${ms.toFixed(3)}ms`);
+  console.log(`     cull: ${(ms * 1000).toFixed(0)}µs per pass over 2,000 nodes + ${idx.edges.ids.length} wires`);
+  assert.ok(cull.rectInside([1, 1, 2, 2], [0, 0, 3, 3]) && !cull.rectInside([1, 1, 4, 2], [0, 0, 3, 3]));
+});
+
 console.log(`\n${passed} checks passed`);
 
 // ---------------------------------------------------------------------------

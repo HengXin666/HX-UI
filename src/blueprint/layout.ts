@@ -1,3 +1,4 @@
+import { laneLayout, type LaneOptions } from "./lanes";
 import type { Registry } from "./registry";
 import { boxesOverlap, nodeBox, nodeSize } from "./size";
 import type { BlueprintEdge, BlueprintGraph } from "./types";
@@ -21,6 +22,11 @@ export interface LayoutOptions {
   readonly iterations?: number;
   /** Node ids that keep their current position. */
   readonly preserve?: readonly string[];
+  /**
+   * Fixed lanes (columns chosen by the host) instead of rank-by-path: see `laneLayout`.
+   * `nodeGap` / `iterations` above apply when the lane options do not set their own.
+   */
+  readonly lanes?: LaneOptions;
 }
 
 interface LNode { id: string; w: number; h: number; rank: number; y: number }
@@ -30,6 +36,16 @@ export function autoLayout(graph: BlueprintGraph, registry: Registry, opts: Layo
   const gapY = opts.nodeGap ?? 40;
   const iterations = opts.iterations ?? 4;
   if (!graph.nodes.length) return new Map();
+  if (opts.lanes) {
+    const lane = laneLayout(graph, registry, {
+      ...(opts.nodeGap !== undefined ? { nodeGap: opts.nodeGap } : {}),
+      ...(opts.iterations !== undefined ? { iterations: opts.iterations } : {}),
+      ...opts.lanes,
+    });
+    const keep = new Set(opts.preserve ?? []);
+    if (!keep.size) return lane.positions;
+    return new Map(graph.nodes.map((n) => [n.id, keep.has(n.id) ? { x: n.x, y: n.y } : lane.positions.get(n.id)!]));
+  }
 
   const nodes = new Map<string, LNode>();
   for (const n of graph.nodes) nodes.set(n.id, { id: n.id, ...nodeSize(n, registry, graph), rank: 0, y: 0 });

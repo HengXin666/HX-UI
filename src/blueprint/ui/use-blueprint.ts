@@ -3,7 +3,7 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { Registry } from "../registry";
 import { fromText as parseText, toText as printText } from "../text";
-import type { BlueprintGraph } from "../types";
+import type { BlueprintGraph, BlueprintNode } from "../types";
 import { copyText, pasteText } from "./commands";
 import { BlueprintEditor } from "./editor";
 
@@ -26,6 +26,8 @@ export interface UseBlueprintOptions {
   /** Controlled value: when it differs from the editor's document, the editor adopts it. */
   readonly value?: BlueprintGraph;
   readonly onChange?: (graph: BlueprintGraph) => void;
+  /** Host content per card body; the `renderNodeBody` prop of <Blueprint> overrides it. Pass a stable function. */
+  readonly renderNodeBody?: (node: BlueprintNode) => React.ReactNode;
 }
 
 export type BlueprintHandle = BlueprintEditor & {
@@ -33,6 +35,8 @@ export type BlueprintHandle = BlueprintEditor & {
   toText(selectionOnly?: boolean): string;
   /** Replace the document with parsed text (one undo step), or paste it at the pointer. */
   fromText(text: string, mode?: "replace" | "paste"): { ok: boolean; errors: readonly string[] };
+  /** Set by `useBlueprint({ renderNodeBody })`. */
+  renderNodeBody?: ((node: BlueprintNode) => React.ReactNode) | undefined;
 };
 
 const EMPTY: BlueprintGraph = { nodes: [], edges: [] };
@@ -56,6 +60,7 @@ export function useBlueprint(opts: UseBlueprintOptions): BlueprintHandle {
   const [ed] = useState(() => withTextApi(new BlueprintEditor(opts.registry, opts.value ?? opts.initial ?? EMPTY)));
   useSyncExternalStore(ed.subscribe, ed.version, ed.version);
   ed.onChange = opts.onChange;
+  ed.renderNodeBody = opts.renderNodeBody;
   useLayoutEffect(() => {
     if (opts.value) ed.syncValue(opts.value);
   }, [ed, opts.value]);

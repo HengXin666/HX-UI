@@ -4,6 +4,22 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+蓝图证据板: 节点能放自定义卡片, 点一张卡只亮它的上下游, 固定栏排版, 视口外不画, 两千张卡也能平移。
+
+### 新增
+
+- 蓝图 `renderNodeBody(node)` (`<Blueprint>` 与 `useBlueprint`): 节点体放自定义内容, 按节点缓存, 缩小时隐藏 (`data-bp-keep` 的元素保留); 节点定义新增 `bodyHeight` (计入 `nodeSize`) 与 `accent`; 无 hook 的 `NodeCard` (文字行, 缩略图, 迷你波形, 引文, 链接, 元信息) (#190)
+- 链路追踪: `trace="off|up|down|both"`, `editor.setTrace(mode, roots?)` / `traceRoots` / `lineage` / `onTrace`; 纯函数 `graphAdjacency` 与 `traceLineage`. 只改 `data-chain` / `data-trace` 属性, 由 CSS 淡出其余节点 (#190)
+- `laneLayout(graph, registry, { key, count, gap, width, columnGap, nodeGap, iterations, wrap, wrapGap })`, 也可写 `autoLayout(..., { lanes })`: 固定栏, 重心扫描减少交叉, 结果确定 (#190)
+- 视口裁剪 `cull` (`"auto"` 从 200 个节点起开) 与 `cullMargin`: 视口外节点和连线不画, 平移缩放不触发 React 渲染 (#190)
+- 主题变量 `--hx-bp-accent`, `--hx-bp-accent-{web,audio,mv,pv,manual,derived,ai}` 与追链颜色, 淡出程度; 文档 `#/biz/blueprint-board` (#190)
+
+### 变更
+
+- 蓝图缩放不再在根上写 `--bp-z` (2,000 张卡时每帧要重算约 5.5 万个元素); 网格单独一层; 选中节点不再重渲染连线层; fit 用 id 集合和缓存尺寸 (#190)
+
 ## 2.23.0
 
 Multica 皮肤: `data-skin="multica"` 把原生组件换成 Multica 的锌灰样子, 和复刻页同一套令牌; Agent 对话行换成 DeepSeek Harness 的源码。

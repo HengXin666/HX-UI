@@ -31,7 +31,7 @@ export interface CanvasRefs {
 }
 
 type Gesture =
-  | { t: "pan"; px: number; py: number; button: number; moved: boolean; target: MenuTarget | undefined }
+  | { t: "pan"; px: number; py: number; button: number; moved: boolean; target: MenuTarget | undefined; clear?: boolean }
   | { t: "marquee"; sx: number; sy: number; mode: SelectMode; moved: boolean }
   | ({ t: "drag"; sx: number; sy: number; moved: boolean; click?: string | undefined } & DragSet)
   | { t: "resize"; id: string; sx: number; sy: number; w: number; h: number; el: HTMLElement; moved: boolean }
@@ -177,6 +177,8 @@ export function createPointer(
       else if (!was) ed.select([id]);
       const now = ed.selection;
       if (!ed.readOnly && now.nodes.includes(id)) g = { t: "drag", sx, sy, moved: false, click: was && !e.shiftKey && !mod ? id : undefined, ...collectDrag(ed, root, now.nodes, now.comments, { node: id }) };
+      // read-only boards: a card is a click target (select / trace), dragging it pans the view
+      else if (ed.readOnly) g = { t: "pan", px: sx, py: sy, button: 0, moved: false, target: undefined };
       return;
     }
     const edge = t.closest<HTMLElement>("[data-edge]")?.dataset.edge;
@@ -189,8 +191,9 @@ export function createPointer(
       if (id && !r.errors.length) ed.select([id]);
       return;
     }
-    if (e.pointerType === "touch") {
-      g = { t: "pan", px: sx, py: sy, button: 0, moved: false, target: undefined };
+    if (e.pointerType === "touch" || ed.readOnly) {
+      // touch, and read-only boards: dragging empty canvas pans, a plain click clears the selection
+      g = { t: "pan", px: sx, py: sy, button: 0, moved: false, target: undefined, clear: ed.readOnly && !e.shiftKey && !mod };
       return;
     }
     g = { t: "marquee", sx, sy, mode: e.shiftKey ? "add" : mod ? "remove" : "replace", moved: false };
@@ -268,6 +271,7 @@ export function createPointer(
     const { sx, sy } = local(e);
     switch (cur.t) {
       case "pan":
+        if (cur.clear && !cur.moved) ed.clearSelection();
         if (cur.button === 2 && !cur.moved) {
           const t = cur.target;
           if (!t) uiRef.current.openActions(sx, sy);

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { ResolvedPin } from "../ports";
 import type { Registry } from "../registry";
 import { REROUTE } from "../registry";
@@ -37,12 +37,27 @@ export interface NodeViewProps {
   readonly issueText: string;
   readonly issueDetail: string;
   readonly readOnly: boolean;
+  /** Accent name from the node definition (`NodeDef.accent`): tints the card. */
+  readonly accent: string | undefined;
+  /** Host content for the card body (`renderNodeBody`); drawn in the `bodyHeight` area. */
+  readonly renderBody: ((node: BlueprintNode) => ReactNode) | undefined;
 }
+
+/**
+ * Host body content. Memoised on the node object and the render function: graph updates are
+ * immutable, so only nodes that changed run `render` again. Selection, trace, pan and zoom never do.
+ */
+const CustomBody = memo(function CustomBody({ node, render, top }: { node: BlueprintNode; render: (node: BlueprintNode) => ReactNode; top: number }) {
+  const content = render(node);
+  if (content === null || content === undefined || content === false) return null;
+  return <div className="bp-custom" style={{ top }}>{content}</div>;
+});
 
 export const NodeView = memo(function NodeView(p: NodeViewProps) {
   const { ed, node, layout, kind, selected } = p;
   const reg = ed.registry;
-  const style = { transform: `translate(${node.x}px, ${node.y}px)`, width: layout.w, height: layout.h };
+  const style: React.CSSProperties = { transform: `translate(${node.x}px, ${node.y}px)`, width: layout.w, height: layout.h };
+  if (p.accent) (style as Record<string, string | number>)["--bp-accent"] = `var(--hx-bp-accent-${p.accent}, var(--hx-bp-accent))`;
 
   if (node.type === REROUTE) {
     const t = layout.inputs[0]?.type ?? "any";
@@ -55,7 +70,9 @@ export const NodeView = memo(function NodeView(p: NodeViewProps) {
   const conn = new Set(p.connected.split("|"));
   const bad = new Set(p.badPins.split("|"));
   const rows = Math.max(layout.inputs.length, layout.outputs.length);
-  const params = reg.node(node.type)?.params ?? [];
+  const def = reg.node(node.type);
+  const params = def?.params ?? [];
+  const bodyH = def?.bodyHeight ?? 0;
   // disabled: a dashed line shows where exec passes straight through (first exec in -> first exec out)
   const passIn = node.disabled ? layout.inputs.find((x) => x.exec) : undefined;
   const passOut = node.disabled ? layout.outputs.find((x) => x.exec) : undefined;
@@ -65,7 +82,7 @@ export const NodeView = memo(function NodeView(p: NodeViewProps) {
     <div className="bp-node" id={p.domId} data-node={node.id} data-kind={kind} data-selected={selected || undefined}
       data-active={p.active || undefined} data-breakpoint={p.breakpoint || undefined} data-disabled={node.disabled || undefined}
       data-devonly={(!node.disabled && node.devOnly) || undefined}
-      data-collapsed={node.collapsed || undefined} role="group" aria-label={node.disabled ? `${p.title}（已禁用）` : p.title} style={style}>
+      data-collapsed={node.collapsed || undefined} data-accent={p.accent} data-card={p.renderBody && bodyH ? "" : undefined} role="group" aria-label={node.disabled ? `${p.title}（已禁用）` : p.title} style={style}>
       {node.comment ? <div className="bp-note" data-pinned={node.commentPinned || undefined}>{node.comment}</div> : null}
       {a && b && !node.collapsed ? (
         <svg className="bp-pass" aria-hidden width={layout.w} height={layout.h}>
@@ -91,6 +108,7 @@ export const NodeView = memo(function NodeView(p: NodeViewProps) {
           ) : null}
         </div>
       )}
+      {!node.collapsed && p.renderBody ? <CustomBody node={node} render={p.renderBody} top={layout.h - bodyH} /> : null}
       {p.issueLevel ? (
         <div className="bp-banner" data-level={p.issueLevel} title={p.issueDetail}>
           {p.issueLevel === "error" ? "错误" : "警告"}：{p.issueText}
