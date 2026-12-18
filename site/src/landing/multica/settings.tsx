@@ -69,7 +69,7 @@ function ControlView({ c }: { c: Control }) {
     return (
       <Select value={value} onValueChange={setValue}>
         <SelectTrigger size="sm" className="w-44 text-[13px]"><SelectValue /></SelectTrigger>
-        <SelectContent>{c.options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+        <SelectContent position="popper" align="end">{c.options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
       </Select>
     );
   if (c.kind === "input") return <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={c.placeholder} className="h-8 w-full rounded-lg border sm:w-56 border-input bg-transparent px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />;
@@ -128,7 +128,7 @@ function Appearance() {
         <Line label="主题" hint="全局的颜色, 边框, 阴影和圆角">
           <Select value={theme} onValueChange={setTheme}>
             <SelectTrigger size="sm" className="w-36 text-[13px]" aria-label="主题"><SelectValue /></SelectTrigger>
-            <SelectContent>{["默认", "高对比"].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+            <SelectContent position="popper" align="end">{["默认", "高对比"].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
           </Select>
         </Line>
       </Card>
@@ -136,13 +136,13 @@ function Appearance() {
         <Line label="西文字体">
           <Select value={p.latin} onValueChange={(v) => setPrefs({ latin: v as Prefs["latin"] })}>
             <SelectTrigger size="sm" className="w-36 text-[13px]" aria-label="西文字体"><SelectValue /></SelectTrigger>
-            <SelectContent>{Object.entries(LATIN).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+            <SelectContent position="popper" align="end">{Object.entries(LATIN).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
           </Select>
         </Line>
         <Line label="中文字体" hint="汉字字形, 日文, 韩文跟着这里走">
           <Select value={p.cjk} onValueChange={(v) => setPrefs({ cjk: v as Prefs["cjk"] })}>
             <SelectTrigger size="sm" className="w-36 text-[13px]" aria-label="中文字体"><SelectValue /></SelectTrigger>
-            <SelectContent>{Object.entries(CJK).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+            <SelectContent position="popper" align="end">{Object.entries(CJK).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
           </Select>
         </Line>
         <Line label="字号" hint="以 14px 为基准放大或缩小整个界面">

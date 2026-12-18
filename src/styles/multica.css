@@ -23,6 +23,11 @@
     box-shadow: var(--multica-menu-shadow);
   }
 
+  /* 菜单项: 外壳 12px 圆角, 内边距 4px, 项取同心的 8px, 悬停高亮不再是贴着弧边的方块 */
+  [data-skin="multica"] :is([data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"], [data-slot="context-menu-item"], [data-slot="context-menu-checkbox-item"], [data-slot="context-menu-radio-item"], [data-slot="context-menu-sub-trigger"]) {
+    border-radius: var(--radius-lg);
+  }
+
   /* 对话框: 浮层底色 (暗色比画布亮一级), 12px 圆角, 大投影; 遮罩是令牌 --hx-overlay-bg */
   [data-skin="multica"] [data-slot="dialog-content"] {
     border-radius: var(--radius-xl);
