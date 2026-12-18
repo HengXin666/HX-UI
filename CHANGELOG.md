@@ -4,9 +4,15 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## Unreleased
+## 2.24.0
 
 蓝图证据板: 节点能放自定义卡片, 点一张卡只亮它的上下游, 固定栏排版, 视口外不画, 两千张卡也能平移。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.24.0/hx-ui-2.24.0.tgz
+```
 
 ### 新增
 
