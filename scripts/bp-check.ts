@@ -1388,6 +1388,29 @@ await check("wire bundles: one stroke per group pair, counts add up, inner wires
   console.log(`     bundles: ${list.length} strokes for ${laid.edges.length} wires in ${ms.toFixed(1)}ms`);
 });
 
+await check("TimeTracks: 刻度步长与刻度, 波形, 钢琴卷帘", async () => {
+  const tt = await import("../src/blueprint/ui/time-tracks-model.ts");
+  assert.equal(tt.tickStep(12), 2);
+  assert.equal(tt.tickStep(3), 0.5);
+  assert.equal(tt.tickStep(600), 60);
+  assert.equal(tt.tickStep(1200), 120);
+  assert.deepEqual(tt.axisTicks(47.7, 58.2), [48, 50, 52, 54, 56, 58]);
+  assert.deepEqual(tt.axisTicks(1.1, 2.4), [1.25, 1.5, 1.75, 2, 2.25]);
+  assert.equal(tt.fmtTick(65), "1:05");
+  assert.equal(tt.fmtTick(47.5), "0:47.5");
+  assert.equal(tt.wavePath([], 20), "");
+  const w = tt.wavePath([0, 1], 20);
+  assert.equal(w, "M250,9.7V10.3M750,1V19");          // 静音留一根细线, 满幅贴边 (留 1 px)
+  const x = (t: number) => t / 10;
+  const p = tt.stepsPaths([{ t0: 0, t1: 1, v: 60 }, { t0: 1, t1: 2, v: 64, strong: true }, { t0: 2, t1: 3, v: null }, { t0: 3, t1: 4, v: 62 }], x, 26);
+  assert.equal(p.notes, "M0,23H99.4M300,13H399.4");   // 最低音贴底, 中间音在中间
+  assert.equal(p.strong, "M100,3H199.4");             // 重音单独一条 path, 最高音贴顶
+  assert.equal(p.join, "M99.4,23L100,3");             // null 断开连线, 隔得远的不连
+  assert.deepEqual(tt.stepsPaths([{ t0: 0, t1: 1, v: null }], x, 26), { join: "", notes: "", strong: "" });
+  const r = tt.stepsPaths([{ t0: 0, t1: 1, v: 100 }], x, 26, [0, 50]);
+  assert.equal(r.notes, "M0,3H99.4");                 // range 外的值夹到边上
+});
+
 console.log(`\n${passed} checks passed`);
 
 // ---------------------------------------------------------------------------
