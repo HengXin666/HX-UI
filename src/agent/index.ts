@@ -1,10 +1,11 @@
 /**
  * @hx/ui/agent: Agent 界面拓展包 (不进根入口).
  * 样式: Tailwind v4 使用方引 "@hx/ui/agent.css" (排在 tailwind.css 之后); 不用 Tailwind 的引 "@hx/ui/agent/styles.css" (排在 styles.css 之后).
- * 可选能力单独入口: "@hx/ui/agent/mermaid" (需装 mermaid), "@hx/ui/agent/math" (需装 @streamdown/math katex).
+ * 可选能力单独入口: "@hx/ui/agent/mermaid" (需装 mermaid), "@hx/ui/agent/math" (需装 @streamdown/math katex), "@hx/ui/agent/chart" (数据图表围栏, 按需加载 recharts).
  */
 // 流式 Markdown 与代码块
-export { Markdown, type MarkdownProps } from "./markdown/markdown";
+export { Markdown, type MarkdownProps, type MarkdownSize } from "./markdown/markdown";
+export { cjk, createCjkPlugin, resolveMarkdownPlugins, type MarkdownPlugins } from "./markdown/plugins";
 export type { FenceRenderer, FenceRendererProps, FenceRenderers } from "./markdown/context";
 export { parseFence, splitInfo, normalizeLang, LANG_ALIAS, type FenceMeta } from "./markdown/fence";
 export { CodeBlock, type CodeBlockProps, type CodeTheme } from "./code/code-block";

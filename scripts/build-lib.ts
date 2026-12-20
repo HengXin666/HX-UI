@@ -101,6 +101,7 @@ const copies: [string, string][] = [
   ["src/agent/flow.css", "dist/agent/flow.css"],
   ["src/agent/turn.css", "dist/agent/turn.css"],
   ["src/agent/voice.css", "dist/agent/voice.css"],
+  ["src/agent/markdown/article.css", "dist/agent/markdown/article.css"],
   ["src/components/ui/spin.css", "dist/components/ui/spin.css"],
   // DSH transcript rows (src/agent/dsh): dsh.css and every stylesheet it imports
   ...walk(join(ROOT, "src/agent/dsh"))

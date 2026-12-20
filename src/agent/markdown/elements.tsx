@@ -88,10 +88,40 @@ function Anchor({ node: _node, href = "", className, children, onClick, ...rest 
 
 const strip = <T extends HastProps>({ node: _n, ...rest }: T) => rest;
 
+type HastChild = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown> };
+
+/** 段落里只有一张图 (前后只有空白) 时返回那张图的属性 */
+function soleImage(node: ExtraProps["node"]): { src?: string; alt?: string; title?: string } | null {
+  const kids = ((node as { children?: HastChild[] } | undefined)?.children ?? []).filter((c) => !(c.type === "text" && !c.value?.trim()));
+  if (kids.length !== 1 || kids[0].type !== "element" || kids[0].tagName !== "img") return null;
+  const p = kids[0].properties ?? {};
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
+  return { src: str(p.src), alt: str(p.alt), title: str(p.title) };
+}
+
+/** 长文的图: figure + figcaption (题注取 title, 没有就取 alt); 圆角跟令牌, 宽度不超过正文栏 */
+function ArticleFigure({ src, alt, title }: { src?: string; alt?: string; title?: string }) {
+  const caption = title ?? alt;
+  return (
+    <figure data-slot="md-figure" className="hx-md-figure">
+      <img src={src} alt={alt ?? ""} title={title} loading="lazy" className="hx-md-figure-img block max-w-full border bg-muted" />
+      {caption && <figcaption className="hx-md-figure-caption text-center text-muted-foreground">{caption}</figcaption>}
+    </figure>
+  );
+}
+
+function Paragraph(p: HastProps) {
+  const { size } = useMarkdownSettings();
+  const img = size === "article" ? soleImage(p.node) : null;
+  // <figure> 不能放在 <p> 里: 独占一段的图直接替换掉这个段落
+  if (img) return <ArticleFigure {...img} />;
+  return <p className="my-3 leading-7 first:mt-0 last:mb-0" {...strip(p)} />;
+}
+
 export const markdownComponents: Components = {
   code: Code as Components["code"],
   a: Anchor as Components["a"],
-  p: (p: HastProps) => <p className="my-3 leading-7 first:mt-0 last:mb-0" {...strip(p)} />,
+  p: Paragraph as Components["p"],
   h1: (p: HastProps) => <h1 className="mt-6 mb-3 text-[1.6em] leading-tight font-semibold tracking-tight first:mt-0" {...strip(p)} />,
   h2: (p: HastProps) => <h2 className="mt-6 mb-3 text-[1.35em] leading-snug font-semibold tracking-tight first:mt-0" {...strip(p)} />,
   h3: (p: HastProps) => <h3 className="mt-5 mb-2 text-[1.15em] font-semibold first:mt-0" {...strip(p)} />,

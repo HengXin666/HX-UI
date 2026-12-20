@@ -1,0 +1,103 @@
+/*
+ * <Markdown size="article">: 长文排版 (文章阅读页, 博客, 文档). sm / base 不受影响.
+ * 每个数值都是一个 CSS 变量 (下面的 var(--hx-md-article-font-size, 17px) 等), 这里只在使用处给默认值 (var(--x, 默认)), 宿主在任意祖先上声明即可覆盖:
+ *   .reader { --hx-md-article-font-size: 18px; --hx-md-article-line-height: 1.9; }
+ * 规则不进 @layer, 盖过元素上的 Tailwind 工具类; 只用令牌, 不写色值.
+ */
+.hx-md[data-size="article"] {
+  font-size: var(--hx-md-article-font-size, 17px);
+  line-height: var(--hx-md-article-line-height, 1.85);
+}
+
+/* 正文: 段距 (约 1em) 大于行距 ((1.85 - 1) × 17px ≈ 14px) */
+.hx-md[data-size="article"] p,
+.hx-md[data-size="article"] li {
+  line-height: var(--hx-md-article-line-height, 1.85);
+}
+.hx-md[data-size="article"] > p {
+  margin-block: var(--hx-md-article-paragraph-gap, 1em);
+}
+
+/* 标题当路牌: 上间距至少是下间距的两倍 */
+.hx-md[data-size="article"] > h2 {
+  font-size: var(--hx-md-article-h2-size, 22px);
+  line-height: 1.4;
+  margin-top: var(--hx-md-article-h2-space-above, 2em);
+  margin-bottom: var(--hx-md-article-h2-space-below, 0.75em);
+}
+.hx-md[data-size="article"] > h3 {
+  font-size: var(--hx-md-article-h3-size, 19px);
+  line-height: 1.45;
+  margin-top: var(--hx-md-article-h3-space-above, 1.6em);
+  margin-bottom: var(--hx-md-article-h3-space-below, 0.6em);
+}
+
+/* 块: 列表, 引用, 代码块, 图, 表格, 图表围栏按长文节奏留白 */
+.hx-md[data-size="article"] > :is(ul, ol, blockquote, figure, div, pre) {
+  margin-block: var(--hx-md-article-block-gap, 1.5em);
+}
+.hx-md[data-size="article"] > div > :is([data-slot], figure, pre) {
+  margin-block: 0;
+}
+.hx-md[data-size="article"] li + li {
+  margin-top: var(--hx-md-article-list-item-gap, 0.4em);
+}
+.hx-md[data-size="article"] blockquote {
+  padding-left: 1.1em;
+}
+.hx-md[data-size="article"] blockquote > p {
+  margin-block: 0.6em;
+}
+.hx-md[data-size="article"] > hr {
+  margin-block: calc(var(--hx-md-article-block-gap, 1.5em) * 1.5);
+}
+
+/* 表格: 跟正文差一档 (15px), 放不下时在自己的框里横向滚动, 不撑破正文栏 */
+.hx-md[data-size="article"] [data-slot="md-table"] {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.hx-md[data-size="article"] [data-slot="md-table"] table {
+  font-size: var(--hx-md-article-table-font-size, 15px);
+  line-height: 1.6;
+}
+.hx-md[data-size="article"] [data-slot="md-table"] :is(th, td) {
+  padding: 0.55em 0.9em;
+  /* 单元格不折行 (不把 "DDR5 6000 16G×2" 拆成一列单字): 列放不下时整张表变宽, 在自己的框里横向滚动 */
+  white-space: nowrap;
+}
+
+/* 图: figure + figcaption, 题注 13px 居中 */
+.hx-md[data-size="article"] .hx-md-figure {
+  margin-inline: 0;
+}
+.hx-md[data-size="article"] .hx-md-figure-img {
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--hx-md-article-image-radius, var(--radius-lg));
+}
+.hx-md[data-size="article"] .hx-md-figure-caption {
+  margin-top: 0.75em;
+  font-size: var(--hx-md-article-caption-size, 13px);
+  line-height: 1.6;
+}
+
+.hx-md[data-size="article"] > :first-child {
+  margin-top: 0;
+}
+.hx-md[data-size="article"] > :last-child {
+  margin-bottom: 0;
+}
+
+/* 手机: 正文 16px, H2 20px */
+@media (max-width: 639px) {
+  .hx-md[data-size="article"] {
+    font-size: var(--hx-md-article-font-size-mobile, 16px);
+  }
+  .hx-md[data-size="article"] > h2 {
+    font-size: var(--hx-md-article-h2-size-mobile, 20px);
+  }
+  .hx-md[data-size="article"] > h3 {
+    font-size: var(--hx-md-article-h3-size-mobile, 18px);
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "@hx/ui",
-  "version": "2.26.0",
+  "version": "2.27.0",
   "description": "HX-UI 2: React 19 + Tailwind v4 + shadcn/ui + Motion + Recharts 的组件库 (基础件, 图表, 蓝图编辑器, Agent 界面, 特效)",
   "license": "Apache-2.0",
   "repository": {
@@ -57,6 +57,14 @@
     "./agent/mermaid": {
       "types": "./dist/agent/fences/mermaid-entry.d.ts",
       "default": "./dist/agent/fences/mermaid-entry.js"
+    },
+    "./agent/chart": {
+      "types": "./dist/agent/fences/chart-entry.d.ts",
+      "default": "./dist/agent/fences/chart-entry.js"
+    },
+    "./agent/chart/spec": {
+      "types": "./dist/agent/fences/chart-spec.d.ts",
+      "default": "./dist/agent/fences/chart-spec.js"
     },
     "./agent/math": {
       "types": "./dist/agent/fences/math-entry.d.ts",
@@ -193,6 +201,7 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.2",
+    "@streamdown/cjk": "^1.0.7",
     "@tanstack/react-table": "^8.21.3",
     "@types/geojson": "^7946.0.16",
     "class-variance-authority": "^0.7.1",

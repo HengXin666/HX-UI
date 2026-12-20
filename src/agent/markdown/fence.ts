@@ -52,7 +52,7 @@ export const LANG_ALIAS: Record<string, string> = {
 };
 
 /** 渲染成图 / 公式而不是代码的语言 */
-export const DIAGRAM_LANGS = new Set(["mermaid", "svg", "math", "latex", "katex", "tex"]);
+export const DIAGRAM_LANGS = new Set(["mermaid", "svg", "math", "latex", "katex", "tex", "chart"]);
 
 export const DEFAULT_COLLAPSE = 0;
 

@@ -32,9 +32,10 @@ export const agentMarkdown: DocEntry = {
   usage: (v) => `import { Markdown } from "@hx/ui/agent";
 import { mermaidFences } from "@hx/ui/agent/mermaid";      // 可选: npm i mermaid
 import { math, mathFences } from "@hx/ui/agent/math";      // 可选: npm i @streamdown/math katex
+import { chartFences } from "@hx/ui/agent/chart";          // 可选: \`\`\`chart 数据图表 (area / bar / gauge)
 import "katex/dist/katex.min.css";
 
-const fences = { ...mermaidFences, ...mathFences, chart: MyChart }; // 自定义围栏: ({ code, lang, meta, incomplete }) => ReactNode
+const fences = { ...mermaidFences, ...mathFences, ...chartFences, plot: MyPlot }; // 自定义围栏: ({ code, lang, meta, incomplete }) => ReactNode
 
 export function Answer({ text, generating }: { text: string; generating: boolean }) {
   return (
@@ -50,10 +51,10 @@ export function Answer({ text, generating }: { text: string; generating: boolean
     { name: "animated", type: "boolean", default: "跟随 streaming", description: "新到的文字淡入（只动 opacity）。" },
     { name: "caret", type: "boolean", default: "true", description: "流式时最后一段末尾的光标；DSH 皮肤的回复关掉它。" },
     { name: "fences", type: "Record<string, FenceRenderer>", description: "按语言注册的围栏渲染器，拿到 { code, lang, meta, incomplete, theme }；incomplete 表示围栏还没闭合。内置 svg，mermaid / 公式从可选入口引。" },
-    { name: "plugins", type: "{ math?, cjk? }", description: "Streamdown 插件：$$ 公式（@hx/ui/agent/math 的 math）、中日韩标点。" },
+    { name: "plugins", type: "{ math?, cjk?: CjkPlugin | false }", default: "cjk 开", description: "Streamdown 插件：$$ 公式（@hx/ui/agent/math 的 math）；中日韩友好的强调默认开（**别等。**想等 也能加粗），{ cjk: false } 关掉。" },
     { name: "codeTheme", type: '"dark" | "auto"', default: '"dark"', description: "代码配色：dark 不论亮暗都是 One Dark Pro 面板；auto 亮色 One Light。" },
     { name: "codeCollapse", type: "number", default: "0", description: "代码块超过多少行折叠；围栏里写 collapse=N 优先。" },
     { name: "onLinkClick", type: "(href, e) => boolean | void", description: "链接点击，返回 true 阻止默认跳转（例如把文件路径交给编辑器打开）。" },
-    { name: "size", type: '"base" | "sm"', default: '"base"', description: "sm 是紧凑排版，思考过程和工具输出里用。" },
+    { name: "size", type: '"base" | "sm" | "article"', default: '"base"', description: "sm 是紧凑排版，思考过程和工具输出里用；article 是长文排版（17px / 行高 1.85，图片带题注，表格 15px），见「长文 Markdown」。" },
   ],
 };

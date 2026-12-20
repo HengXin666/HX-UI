@@ -1,7 +1,7 @@
 /**
  * Agent 拓展包的逻辑自检.  Run: node scripts/agent-check.ts   (Node 22.18+, 直接跑 TS)
  * 只测纯逻辑 (档位样式的单调分级, 实时上下文与累计 tokens 的分开标签, 上下文构成 / 演变 / 事件, 推理强度升降档, 渐变档位条的吸附 / 键盘 / 强度, 累计与本次请求的缓存命中率, planCalls=hidden 的过滤, 计划树 / 待办派生, 按 Agent 区分的速率, 模型与推理强度选择, 围栏 meta, 组合代码块切块, 部分 JSON, 事件 reducer, 多 Agent 树与选择器, 实时用量 / 速率, 会话编排块的范围, 轨迹账本,
- * diff, ANSI, 活动摘要 / 分段, AI SDK 适配, 工具数据提取, 会话贴底跟随 (底部容差, 滚动区变矮), 轮次标题去重, 客户端品牌识别).
+ * diff, ANSI, 活动摘要 / 分段, AI SDK 适配, 工具数据提取, 会话贴底跟随 (底部容差, 滚动区变矮), 轮次标题去重, 客户端品牌识别, 中文加粗 (cjk 默认开), chart 围栏 JSON 校验).
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
 import assert from "node:assert/strict";
@@ -1094,6 +1094,87 @@ await check("上下文页: 每次请求的轮 / 步 / 耗时 / 步骤简报, 按
   assert.equal(tm.activeMs, 90, "两条助手消息各自从开始到结束");
   assert.equal(tm.slices.find((x) => x.key === "tools")?.ms, 10);
   assert.equal(tm.strip.reduce((a, x) => a + x.end - x.start, 0), 90, "条带铺满活跃时间, 不重叠");
+});
+
+await check("中文加粗: cjk 默认开, 闭合 ** 前是中文标点也能加粗; 英文不变; cjk: false 回到 CommonMark", async () => {
+  const { resolveMarkdownPlugins } = await import("../src/agent/markdown/plugins.ts");
+  const { unified } = await import("unified");
+  const remarkParse = (await import("remark-parse")).default;
+  const remarkGfm = (await import("remark-gfm")).default;
+  const remarkRehype = (await import("remark-rehype")).default;
+  const { toHtml } = await import("hast-util-to-html");
+  // 和 Streamdown 的顺序一致: cjk.remarkPluginsBefore -> GFM -> cjk.remarkPluginsAfter
+  const render = (md: string, plugins?: Parameters<typeof resolveMarkdownPlugins>[0]) => {
+    const { cjk } = resolveMarkdownPlugins(plugins);
+    const p = unified().use(remarkParse).use(cjk?.remarkPluginsBefore ?? []).use(remarkGfm, {}).use(cjk?.remarkPluginsAfter ?? []).use(remarkRehype);
+    return toHtml(p.runSync(p.parse(md)) as Parameters<typeof toHtml>[0]);
+  };
+  assert.ok(resolveMarkdownPlugins().cjk, "默认带 cjk");
+  assert.equal(resolveMarkdownPlugins({ cjk: false }).cjk, undefined, "cjk: false 关掉");
+  assert.equal(render("先说结论: **别等。**想等的话"), "<p>先说结论: <strong>别等。</strong>想等的话</p>");
+  assert.equal(render("**别等。**想等 和 **别等**想等"), "<p><strong>别等。</strong>想等 和 <strong>别等</strong>想等</p>");
+  assert.equal(render("先说结论: **别等。**想等的话", { cjk: false }), "<p>先说结论: **别等。**想等的话</p>", "关掉后是 CommonMark 原规则");
+  for (const [md, html] of [
+    ["This is **bold**, and *em* here.", "<p>This is <strong>bold</strong>, and <em>em</em> here.</p>"],
+    ["**Wait.** Then buy", "<p><strong>Wait.</strong> Then buy</p>"],
+    ["a**b**c and snake_case_name", "<p>a<strong>b</strong>c and snake_case_name</p>"],
+    ["~~old~~ new", "<p><del>old</del> new</p>"],
+  ] as const) {
+    assert.equal(render(md), html, `英文 ${md}`);
+    assert.equal(render(md), render(md, { cjk: false }), `英文和关掉 cjk 时一样: ${md}`);
+  }
+});
+
+await check("chart 围栏: parseChartFence 三种 type, 丢掉颜色字段, 错误一行说明, 不抛错", async () => {
+  const { parseChartFence, CHART_TYPES } = await import("../src/agent/fences/chart-spec.ts");
+  const { sniffChartFence } = await import("../src/agent/fences/chart-spec.ts");
+  assert.deepEqual([...CHART_TYPES], ["area", "bar", "gauge"]);
+  const area = parseChartFence(`{"type": "area", "title": "金百达 DDR5 6000 16G×2 京东自营到手价", "unit": "元",
+ "x": "d", "series": [{"key": "p", "label": "到手价", "color": "#ff0000"}],
+ "data": [{"d": "11/01", "p": 899}, {"d": "12/19", "p": 1069}], "color": "red"}`);
+  assert.ok(area.ok);
+  assert.deepEqual(area.spec, {
+    type: "area",
+    title: "金百达 DDR5 6000 16G×2 京东自营到手价",
+    unit: "元",
+    x: "d",
+    series: [{ key: "p", label: "到手价" }],
+    data: [{ d: "11/01", p: 899 }, { d: "12/19", p: 1069 }],
+  }, "颜色字段不进结果");
+  const bar = parseChartFence({ type: "bar", x: "m", horizontal: true, series: [{ key: "a" }, { key: "b", label: "B" }], data: [{ m: "1月", a: 3, b: null }, { m: 2, a: 4 }] });
+  assert.ok(bar.ok && bar.spec.type === "bar");
+  assert.deepEqual(bar.ok && bar.spec.type === "bar" && bar.spec.data, [{ m: "1月", a: 3, b: null }, { m: 2, a: 4, b: null }], "缺的系列值是 null (缺口)");
+  assert.equal(bar.ok && bar.spec.type === "bar" && bar.spec.horizontal, true);
+  const gauge = parseChartFence('{"type":"gauge","value":72,"max":100,"label":"本月额度已用","unit":"%"}');
+  assert.deepEqual(gauge, { ok: true, spec: { type: "gauge", unit: "%", value: 72, max: 100, label: "本月额度已用" } });
+  const bad: [unknown, RegExp][] = [
+    ["", /空/],
+    ['{"type": "area", "x": "d", "series": [{"key": "p"}], "data": [{"d": "11/01", "p": 899},', /JSON 解析失败/],
+    ["[1,2]", /JSON 对象/],
+    ['{"type":"pie"}', /type 要是 "area" \/ "bar" \/ "gauge", 不认 "pie"/],
+    ['{"x":"d"}', /缺 type/],
+    ['{"type":"area","series":[{"key":"p"}],"data":[{"d":1,"p":1}]}', /要有 x/],
+    ['{"type":"area","x":"d","series":[],"data":[{"d":1}]}', /series 要是非空数组/],
+    ['{"type":"bar","x":"d","series":[{"label":"a"}],"data":[{"d":1}]}', /series\[0\]\.key/],
+    ['{"type":"bar","x":"d","series":[{"key":"a"},{"key":"a"}],"data":[{"d":1}]}', /重复/],
+    ['{"type":"bar","x":"d","series":[{"key":"d"}],"data":[{"d":1}]}', /不能和 x/],
+    ['{"type":"area","x":"d","series":[{"key":"p"}],"data":[]}', /data 要是非空数组/],
+    ['{"type":"area","x":"d","series":[{"key":"p"}],"data":[{"p":1}]}', /data\[0\]\.d \(x 轴\)/],
+    ['{"type":"area","x":"d","series":[{"key":"p"}],"data":[{"d":"a","p":"899"}]}', /data\[0\]\.p 要是数字/],
+    ['{"type":"area","x":"d","stacked":"yes","series":[{"key":"p"}],"data":[{"d":"a","p":1}]}', /stacked/],
+    ['{"type":"area","x":"d","title":3,"series":[{"key":"p"}],"data":[{"d":"a","p":1}]}', /title 要是字符串/],
+    ['{"type":"gauge","value":"72"}', /value 要是数字/],
+    ['{"type":"gauge","value":1,"min":10,"max":5}', /max \(5\) 要大于 min \(10\)/],
+    [null, /JSON 对象/],
+  ];
+  for (const [input, re] of bad) {
+    const r = parseChartFence(input);
+    assert.equal(r.ok, false, `应失败: ${String(input)}`);
+    assert.match(!r.ok ? r.error : "", re);
+    assert.ok(!r.ok && !r.error.includes("\n"), "错误只有一行");
+  }
+  assert.deepEqual(sniffChartFence('{"type": "bar", "title": "显存 \\"对比\\"", "x": "m", "da'), { type: "bar", title: '显存 "对比"' }, "流式半截 JSON 猜 type 和 title");
+  assert.deepEqual(sniffChartFence('{"ty'), {});
 });
 
 console.log(`\nagent-check: ${passed} 项通过`);

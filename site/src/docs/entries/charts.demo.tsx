@@ -42,6 +42,9 @@ const SPARK0 = {
   ord: [3200, 3500, 3400, 3900, 4300, 4812],
   ref: [2.6, 2.4, 2.5, 2.1, 1.9, 1.8],
 };
+// 金百达 DDR5 6000 16G×2 京东自营到手价, 一个月 899 -> 1069 (+19%)
+const DDR5 = [899, 899, 919, 929, 939, 949, 969, 989, 999, 1019, 1029, 1039, 1049, 1039, 1059, 1069, 1069].map((p, i) => ({ d: `#${i + 1}`, p }));
+const ZERO = [0, "auto"] as const;
 const yuan = (n: number) => `${Math.round(n / 10000)}万`;
 const wan = (n: number) => `¥${(n / 10000).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} 万`;
 const pct = (a: number, b: number) => `${a >= b ? "+" : ""}${(((a - b) / b) * 100).toFixed(1)}%`;
@@ -51,6 +54,7 @@ export default function ChartsDemo({ values }: DemoProps) {
   const type = String(values.type);
   const series2 = Boolean(values.compare);
   const reduced = useReducedMotion();
+  const domain = values.domain === "zero" ? ZERO : "auto";
   const rnd = React.useRef(seeded(7));
   const jitter = (v: number, k = 0.35) => Math.round(v * (1 - k + rnd.current() * k * 2));
 
@@ -129,9 +133,17 @@ export default function ChartsDemo({ values }: DemoProps) {
             ¥{last.rev.toLocaleString("zh-CN")}{" "}
             {prev && <span className={`text-sm font-normal ${last.rev >= prev.rev ? "text-success" : "text-destructive"}`}>{pct(last.rev, prev.rev)}</span>}
           </p>
-          <AreaTrend className="mt-4" data={trend} x="m" stacked={Boolean(values.stacked)} valueFormatter={yuan}
+          <AreaTrend className="mt-4" data={trend} x="m" stacked={Boolean(values.stacked)} valueFormatter={yuan} domain={domain}
             animation={{ match: { dataKey: "id" } }}
             series={series2 ? [{ key: "rev", label: "营收" }, { key: "cost", label: "成本" }] : [{ key: "rev", label: "营收" }]} />
+        </>
+      )}
+      {type === "price" && (
+        <>
+          <p className="text-sm text-muted-foreground">金百达 DDR5 6000 16G×2 · 京东自营 · 近 {DDR5.length} 次到手价</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">¥{DDR5[DDR5.length - 1].p.toLocaleString("zh-CN")}</p>
+          <AreaTrend className="mt-4" data={DDR5} x="d" height={200} domain={domain} valueFormatter={(n) => `¥${n}`}
+            series={[{ key: "p", label: "到手价" }]} />
         </>
       )}
       {type === "bar" && (
@@ -163,14 +175,15 @@ export default function ChartsDemo({ values }: DemoProps) {
       {type === "sparkline" && (
         <div className="grid gap-3 sm:grid-cols-3">
           {([
-            ["营收", `¥${sparkLast(spark.rev)} 万`, spark.rev, "var(--chart-1)"],
-            ["订单", sparkLast(spark.ord).toLocaleString("zh-CN"), spark.ord, "var(--chart-2)"],
-            ["退款率", `${sparkLast(spark.ref)}%`, spark.ref, "var(--chart-3)"],
-          ] as const).map(([l, v, d, c]) => (
+            ["营收", `¥${sparkLast(spark.rev)} 万`, spark.rev, "var(--chart-1)", domain],
+            // 订单是计数, 退款率是占比: 从 0 起
+            ["订单", sparkLast(spark.ord).toLocaleString("zh-CN"), spark.ord, "var(--chart-2)", ZERO],
+            ["退款率", `${sparkLast(spark.ref)}%`, spark.ref, "var(--chart-3)", ZERO],
+          ] as const).map(([l, v, d, c, dom]) => (
             <div key={l} className="rounded-xl border p-3">
               <p className="text-xs text-muted-foreground">{l}</p>
               <p className="mt-0.5 font-semibold tabular-nums">{v}</p>
-              <div className="mt-2" role="img" aria-label={`${l} 近 ${d.length} 期走势`}><Sparkline values={[...d]} color={c} offset={spark.offset} /></div>
+              <div className="mt-2" role="img" aria-label={`${l} 近 ${d.length} 期走势`}><Sparkline values={[...d]} color={c} offset={spark.offset} domain={dom} /></div>
             </div>
           ))}
         </div>
