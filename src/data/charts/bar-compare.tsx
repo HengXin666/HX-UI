@@ -17,11 +17,13 @@ interface BarCompareProps {
   height?: number;
   className?: string;
   legend?: boolean;
+  /** 数值轴刻度的格式, 默认紧凑数字 (1.2万) */
+  valueFormatter?: (v: number) => string;
   animation?: ChartAnimationOptions;
 }
 
 /** 分组 / 堆叠柱状图, 可横向. */
-export function BarCompare({ data, x, series, stacked, horizontal, height = 260, className, legend = series.length > 1, animation }: BarCompareProps) {
+export function BarCompare({ data, x, series, stacked, horizontal, height = 260, className, legend = series.length > 1, valueFormatter, animation }: BarCompareProps) {
   const anim = useChartAnimation({ match: "index", ...animation }, data.length);
   return (
     <ChartContainer config={toConfig(series)} className={cn("w-full", className)} style={{ height }}>
@@ -29,13 +31,13 @@ export function BarCompare({ data, x, series, stacked, horizontal, height = 260,
         <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 3" />
         {horizontal ? (
           <>
-            <XAxis type="number" hide />
+            <XAxis type="number" hide tickFormatter={valueFormatter ?? formatCompact} />
             <YAxis type="category" dataKey={x} tickLine={false} axisLine={false} width={72} />
           </>
         ) : (
           <>
             <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={8} />
-            <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={formatCompact} />
+            <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={valueFormatter ?? formatCompact} />
           </>
         )}
         <ChartTooltip cursor={{ fill: "var(--muted)", opacity: 0.6 }} content={<ChartTooltipContent />} />

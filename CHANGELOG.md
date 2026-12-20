@@ -4,6 +4,41 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.27.0
+
+HX-AIOA 信息流重做的组件缺口 (#199): 封面墙 (瀑布流, 封面卡, 无图封面件), 文章流 (条目, 配图网格, 计数按钮), 阅读页 (骨架, 目录, 阅读进度, 接着读, 长文 Markdown, 图表围栏), 以及两个 bug. 新组件都先进「业务特化」(consumers: HengXin666/HX-AIOA).
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.27.0/hx-ui-2.27.0.tgz
+```
+
+### 新增
+
+- `Masonry` (`@hx/ui/ui/masonry`): 瀑布流, 按容器宽度断点分列, 追加一页已有卡片不换列不跳, 列数变化才重排, 图片晚到只推同列后续; `onEndReached` 触发一次直到 items 变化, `loading` 占位卡; 纯函数在 `masonry-model`; 主题变量 `--hx-masonry-*`. 文档 `#/biz/masonry` (#200)
+- `CoverCard` (`@hx/ui/ui/cover-card`): 封面 + 两行标题 + 一行元信息, 封面左下纯文字标记, 整卡一个链接或按钮, `CoverCard.Skeleton`; 主题变量 `--hx-cover-card-*`. 文档 `#/biz/cover-card` (#201)
+- `TrendCover` / `GaugeCover` / `TextCover` (`@hx/ui/data`): 没有图片的条目用的卡片封面: 大字价格 + 说明 + 面积走势, 仪表弧 + 大字, 按容器宽度自动缩字的大字标题 (最小 18px, 最多 3 行). 封面 aria-hidden, 纯函数 `trendCoverAriaLabel` / `gaugeCoverAriaLabel` / `textCoverAriaLabel` 生成卡片的可访问描述; 主题变量 `--hx-cover-*`. 文档 `#/biz/cover-parts` (#202)
+- `niceDomain(values, domain)` 与类型 `YDomain` (`@hx/ui/data`), 纯函数, 服务端可调 (#203)
+- `ArticleRow` (`@hx/ui/ui/article-row`): 文章流条目, 作者行 + 标题 + 摘要 + 右侧单图 / 下方多图 + 计数行; 标题链接铺满整行, 计数按钮单独可聚焦; 摘要按行高 × 行数限高不露半行; 窄容器单图 96px; `ArticleRow.Skeleton`; 主题变量 `--hx-article-row-*`. 文档 `#/biz/article-row` (#204)
+- `ImageGrid` (`@hx/ui/ui/image-grid`): 配图网格, 1 / 2 / 3 格固定比例 cover 裁切, 超出叠 "共 N 张", 加载淡入, 失败留占位, 有 onOpen 时每格是按钮; 主题变量 `--hx-image-grid-*`. 文档 `#/biz/image-grid` (#205)
+- 阅读页一组: `ArticleReader` 居中正文栏 + 粘顶目录 / 互动栏, 按容器宽度变手机布局, 与作者条 `Byline` (#206); `Toc` 跟随滚动高亮, 跳转让出页头, hash 深链接, 窄屏抽屉 (#208); `ReadingProgress` 按正文滚动的细进度条, 只动 scaleX (#209); `NextUp` 文末接着读, 滚到底继续拉进入下一篇 (#211); 共用 `useScrollProgress` (`@hx/ui/hooks/use-scroll-progress`) 与 `useReaderLayout`. 文档 `#/biz/article-reader` 等
+- `Markdown` (`@hx/ui/agent`) `size="article"`: 长文排版 (17px / 行高 1.85, H2 路牌, 图片 figure + 题注, 表格 15px 横向滚动), 数值是 `--hx-md-article-*` 变量; sm / base 不变. 文档 `#/biz/markdown-article` (#207)
+- `StatActions` (`@hx/ui/ui/stat-actions`): 互动计数栏, 每项是可切换 (aria-pressed) / 链接 / 动作三选一; row 横排, rail 竖排 (↑ ↓ roving tabindex); 可访问名含数字; `formatCount` (服务端安全, `stat-actions-model`): 999 / 1 万 / 1.2 万 / 3.4 亿; 主题变量 `--hx-stat-actions-*`. 文档 `#/biz/stat-actions` (#210)
+- `@hx/ui/agent/chart`: ```chart 数据图表围栏 `chartFences` / `ChartFence`, area / bar / gauge 映射到 AreaTrend / BarCompare / Gauge, 流式占位, 出错不抛; `parseChartFence()` 与 JSON 类型服务端可用 (纯 Node 引 `@hx/ui/agent/chart/spec`). `BarCompare` 新增 `valueFormatter`. 文档 `#/biz/chart-fence` (#213)
+
+### 变更
+
+- `AreaTrend` 与 `Sparkline` 新增 `domain`, 默认 `"auto"`: y 轴下限不再从 0 起, 按 min − (max − min) × 10% 向下取整到整齐刻度, 面积从可见下限填起, 提示框仍是原值; 堆叠图的自动下限仍按 0. `Sparkline` 的 `height` 也接受 CSS 长度 (#203)
+
+### 修复
+
+- `Markdown` 默认按中日韩友好的规则解析强调: `**别等。**想等` 现在加粗 (新依赖 `@streamdown/cjk`); `plugins={{ cjk: false }}` 关掉 (#212)
+
+### Migration
+
+- 用 `AreaTrend` / `Sparkline` 画计数或占比, 并且希望从 0 起的地方, 加 `domain={[0, "auto"]}`.
+
 ## 2.26.0
 
 蓝图卡片里的时间轴轨道: 波形, 音高, 响度, 鼓点, 缩略图和时段块共用一根时间轴, 播放头只改 CSS 变量。

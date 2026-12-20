@@ -3,14 +3,15 @@
  * 包内路径: "@hx/ui/data". 3D 图表在 "@hx/ui/data/3d" (./charts3d), 需要额外装 three + @react-three/*.
  */
 // 纯工具来自服务端安全的 helpers (服务端组件里能直接调用), 组件和 hook 来自各自的客户端模块
-export { formatCompact, toConfig, ANIMATION_POINT_LIMIT, ganttDate, aShareMinutes, valueAreaOf } from "./charts/helpers";
+export { formatCompact, toConfig, ANIMATION_POINT_LIMIT, ganttDate, aShareMinutes, valueAreaOf, niceDomain, trendCoverAriaLabel, gaugeCoverAriaLabel, textCoverAriaLabel } from "./charts/helpers";
 export { AreaTrend } from "./charts/area-trend";
 export { useChartAnimation } from "./charts/animation";
 export type { ChartAnimationOptions, MatchSpec } from "./charts/animation";
-export type { SeriesSpec } from "./charts/helpers";
+export type { SeriesSpec, YDomain } from "./charts/helpers";
 export { BarCompare } from "./charts/bar-compare";
 export { Donut } from "./charts/donut";
 export { Sparkline, type SparklineProps } from "./charts/sparkline";
+export { TrendCover, GaugeCover, TextCover, type TrendCoverProps, type GaugeCoverProps, type TextCoverProps } from "./charts/covers";
 export { DataTable } from "./table/data-table";
 export type { ColumnDef, ColumnMeta } from "./table/data-table";
 export { ComboChart } from "./charts/combo-chart";

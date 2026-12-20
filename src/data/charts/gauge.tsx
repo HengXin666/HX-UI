@@ -4,6 +4,7 @@ import { animate, m, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useId } from "react";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
 import { cn } from "@/lib/utils";
+import { arcGeometry } from "./helpers";
 
 export interface GaugeBand {
   /** 到这个值为止用这个颜色 */
@@ -35,15 +36,7 @@ interface GaugeProps {
   className?: string;
 }
 
-const polar = (cx: number, cy: number, r: number, deg: number) => {
-  const a = ((deg - 90) * Math.PI) / 180;
-  return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
-};
-const arcPath = (cx: number, cy: number, r: number, a0: number, a1: number) => {
-  const [x0, y0] = polar(cx, cy, r, a0);
-  const [x1, y1] = polar(cx, cy, r, a1);
-  return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
-};
+const { polar, path: arcPath } = arcGeometry;
 
 /** 仪表盘: 单个指标与目标的距离 (健康分, 达成率, 负载). 数值变化时弧和数字一起过渡. */
 export function Gauge({ value, min = 0, max = 100, label, format = (v) => String(Math.round(v)), bands, color = "var(--chart-1)", trackColor = "var(--border)", sweep = 240, size = 220, thickness = 14, variant = "arc", className }: GaugeProps) {

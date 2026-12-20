@@ -28,6 +28,8 @@ export interface MarkdownSettings {
   codeVariant?: CodeVariant;
   /** 文件路径 / 链接点击: 返回 true 表示已处理, 不再走默认跳转 */
   onLinkClick?: (href: string, e: React.MouseEvent) => boolean | void;
+  /** 排版尺寸; "article" 时独占一段的图片渲染成 figure + figcaption */
+  size?: "sm" | "base" | "article";
 }
 
 export const MarkdownSettingsContext = React.createContext<MarkdownSettings>({ fences: {}, codeTheme: "dark", codeCollapse: 0 });

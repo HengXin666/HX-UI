@@ -3,6 +3,7 @@
  * 覆盖 Tree (tree-model.ts): 摊平可见行与 aria 位置, WAI-ARIA 方向键导航, 字母跳转, 展开集合, 连选, 级联勾选, 拖放落点与移动;
  * 代码编辑框 (code-editor-model.ts): 装饰切段, 并排 diff 配对, Tab 缩进, 增量高亮的行对齐;
  * 终端 (terminal-model.ts): 令牌配色映射, 高度夹取, 快捷键条按键序列与粘住的 Ctrl;
+ * 瀑布流 (masonry-model.ts): 断点列数, 追加不换列, 列数变化重排, 高度变化只推同列后续;
  * 展开动效 (motion/unfold.ts): 缓动与反解, 参数归一, 列表合并, 逐行关键帧规划 (自上而下揭示, 反向收起, 打断接续, 视口裁剪).
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
@@ -488,6 +489,83 @@ await check("column-resize: withWidth 回默认, 方向键步长", () => {
   assert.equal(cr.keyWidth(COLS[1], 100, 1, false), 108);
   assert.equal(cr.keyWidth(COLS[1], 100, -1, true), 68);
   assert.equal(cr.keyWidth(COLS[1], 60, -1, true), 56);
+});
+
+const mm = await import("../src/components/ui/masonry-model.ts");
+const H = (o: Record<string, number>) => new Map<string | number, number>(Object.entries(o));
+
+await check("masonry: 容器宽度断点取列数, 固定列数", () => {
+  const cols = { 0: 2, 720: 2, 1024: 3 };
+  assert.equal(mm.columnCount(0, cols), 2);
+  assert.equal(mm.columnCount(1023, cols), 2);
+  assert.equal(mm.columnCount(1024, cols), 3);
+  assert.equal(mm.columnCount(300, { 480: 2, 900: 4 }), 2, "比最小断点还窄时取最小断点");
+  assert.equal(mm.columnCount(9999, 3), 3);
+});
+
+await check("masonry: 追加一页时已有卡片不换列, 新卡依次进最短列", () => {
+  const h1 = H({ a: 300, b: 100, c: 120, d: 80, e: 200, f: 90 });
+  const p1 = mm.placeNew(new Map(), ["a", "b", "c", "d", "e", "f"], h1, 3, 10);
+  assert.deepEqual([...p1], [["a", 0], ["b", 1], ["c", 2], ["d", 1], ["e", 2], ["f", 1]]);
+  // 下一页到了, 并且前一页的卡高度也变了 (图片加载): 已有分配一个都不动
+  const h2 = new Map([...h1, ["a", 50], ["g", 100], ["h", 100]]);
+  const p2 = mm.placeNew(p1, ["a", "b", "c", "d", "e", "f", "g", "h"], h2, 3, 10);
+  for (const [k, c] of p1) assert.equal(p2.get(k), c, `${k} 换列了`);
+  // 列高 (含 gap): 0 列 60, 1 列 300, 2 列 340 -> g, h 都进 0 列
+  assert.equal(p2.get("g"), 0);
+  assert.equal(p2.get("h"), 0);
+  assert.equal(mm.placeNew(p2, ["a", "b", "c", "d", "e", "f", "g", "h"], h2, 3, 10), p2, "没有新 key 时返回同一张表");
+});
+
+await check("masonry: 列数变化才整体重排", () => {
+  const keys = ["a", "b", "c", "d", "e", "f"];
+  const h = H({ a: 300, b: 100, c: 120, d: 80, e: 200, f: 90 });
+  const three = mm.relayout(keys, h, 3, 10);
+  const two = mm.relayout(keys, h, 2, 10);
+  assert.deepEqual([...two], [["a", 0], ["b", 1], ["c", 1], ["d", 1], ["e", 0], ["f", 1]]);
+  assert.notDeepEqual([...two], [...three]);
+  // 旧表里列号越界的 key 视为未分配 (宿主列数变了却没清表时也不会放进不存在的列)
+  const stale = mm.placeNew(three, keys, h, 2, 10);
+  for (const c of stale.values()) assert.ok(c < 2);
+});
+
+await check("masonry: 卡片高度变化只移动同一列后面的卡", () => {
+  const keys = ["a", "b", "c", "d", "e", "f"];
+  const h = H({ a: 300, b: 100, c: 120, d: 80, e: 200, f: 90 });
+  const assign = mm.relayout(keys, h, 3, 10);
+  const before = mm.positions(keys, assign, h, 3, 10);
+  const grown = new Map([...h, ["b", 160]]); // b 在 1 列, 后面同列有 d, f
+  const after = mm.positions(keys, assign, grown, 3, 10);
+  const top = (p: typeof before, k: string) => p.items.get(k)!.top;
+  for (const k of ["a", "c", "e", "b"]) assert.equal(top(after, k), top(before, k), `${k} 不该动`);
+  for (const k of ["d", "f"]) assert.equal(top(after, k), top(before, k) + 60, `${k} 该下移 60`);
+  assert.deepEqual(after.columns, [before.columns[0], before.columns[1] + 60, before.columns[2]]);
+  assert.equal(mm.contentHeight(after.columns, 10), Math.max(...after.columns) - 10);
+});
+
+await check("masonry: 占位卡从最短列开始放", () => {
+  const sk = mm.placeSkeletons([310, 120, 200], [100, 100], 10);
+  assert.deepEqual(sk.items, [{ col: 1, top: 120 }, { col: 2, top: 200 }]);
+  assert.deepEqual(sk.columns, [310, 230, 310]);
+});
+
+const sam = await import("../src/components/ui/stat-actions-model.ts");
+
+await check("stat-actions formatCount: 999 原样, 9999 → 1 万, 12345 → 1.2 万, 亿进位, 繁体 / 其他 locale", () => {
+  assert.equal(sam.formatCount(999), "999");
+  assert.equal(sam.formatCount(9994), "9994");
+  assert.equal(sam.formatCount(9999), "1 万");
+  assert.equal(sam.formatCount(12345), "1.2 万");
+  assert.equal(sam.formatCount(1234567), "123 万");
+  assert.equal(sam.formatCount(99940000), "9994 万");
+  assert.equal(sam.formatCount(99950000), "1 亿");
+  assert.equal(sam.formatCount(340000000), "3.4 亿");
+  assert.equal(sam.formatCount(12345, "zh-TW"), "1.2 萬");
+  assert.equal(sam.formatCount(12345, "en"), "12.3K");
+  assert.equal(sam.formatCount(Number.NaN), "");
+  assert.equal(sam.statLabel("赞同", "6"), "赞同, 6");
+  assert.equal(sam.statLabel("群里", "14", "条"), "群里, 14 条");
+  assert.equal(sam.statLabel("分享", null), "分享");
 });
 
 console.log(`\n${passed} checks passed`);
