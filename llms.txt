@@ -20,6 +20,7 @@
 - Slider(value: number[], thumbLabels?: string[], formatValue?: (v) => string): 两个值即区间
 - ConfirmDialog(trigger?, title, description?, tone?: "default"|"destructive", confirmText?, confirmLabel?, onConfirm: () => void|Promise) from "@/components/ui/confirm-dialog": 异步提交, 失败留在原处, 输入名称确认; imperative: `if (await confirm({title, tone, confirmText?, onConfirm?}))` → Promise<boolean>, mount <ConfirmHost /> once (same module)
 - Steps(items: {value?, title, description?, meta?, status?: "done"|"current"|"todo"|"error", disabled?}[], orientation?: "horizontal"|"vertical", value?, onValueChange?, statusLabels?) from "@/components/ui/steps": 步骤条, 横向在窄容器自动转纵向, current 带 aria-current="step"
+- DocShell(sections: {id, label, items?: {id, label}[]}[], header?, navTitle="章节", tocTitle="本页目录", navFooter?, offset=80, scrollContainer?, updateHash=true) from "@/components/ui/doc-shell": 文档页框架, 左栏章节 + 右栏当前章节的小节, 滚动高亮 (最后一个顶边越过 offset 的锚点), 窄屏换成横滑章节条; 变量 --hx-doc-shell-*
 - DialogContent(showCloseButton?, dismissible?: boolean = true) from "@/components/ui/dialog": dismissible=false 时点遮罩 / Esc 不关, 只能按钮或受控 open 关
 - Sheet + SheetContent(side?: "right"|"left"|"bottom"|"top"); toast.success/error/warning/info/promise from "sonner" (根部放 <Toaster />)
 - Alert(variant?: "default"|"info"|"success"|"warning"|"destructive") + AlertTitle/AlertDescription/AlertAction

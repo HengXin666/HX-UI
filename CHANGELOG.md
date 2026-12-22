@@ -4,6 +4,12 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+### 新增
+
+- `DocShell` (`@hx/ui/ui/doc-shell`), 业务特化: `sections` 给章节和小节, 左栏列章节, 右栏列当前章节的小节, 滚动时两栏高亮当前项, 点击平滑跳到锚点 (减弱动效时直接跳); 窄屏收起两栏, 换成横滑章节条; `scrollContainer` 支持自带滚动容器, `updateHash` 可关. 主题变量 `--hx-doc-shell-max`, `-nav`, `-toc`, `-top`, `-active`, `-active-bg`, `-rail`. 文档 `#/biz/doc-shell` (#215)
+
 ## 2.26.0
 
 蓝图卡片里的时间轴轨道: 波形, 音高, 响度, 鼓点, 缩略图和时段块共用一根时间轴, 播放头只改 CSS 变量。
