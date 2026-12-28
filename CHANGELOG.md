@@ -4,7 +4,15 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## Unreleased
+## 2.28.0
+
+自研带色文件与目录图标 FileIcon (#218), VS Code 图标主题式, 先给 HX-AIOA 作用域文件页用。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.28.0/hx-ui-2.28.0.tgz
+```
 
 ### 新增
 
