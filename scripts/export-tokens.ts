@@ -3,7 +3,7 @@
  *   node scripts/export-tokens.ts [输出目录, 默认 dist]
  *
  *   dist/tokens.json      theme.css 里的亮 / 暗令牌, 每个皮肤 (data-theme 强调色, data-skin 材质) 合并后的完整一套, 颜色给 sRGB 十六进制;
- *                         圆角 (px), 动效时长与缓动, 字体, 图标集版本
+ *                         圆角 (px), 动效时长与缓动, 字体, 字号阶与字距, 毛玻璃模糊 (px), 投影 (亮 / 暗, 皮肤改过的另列), 图标集版本
  *   dist/components.json  src/components/ui 下每个 cva 定义的变体与尺寸, 供其它端对照实现
  * 不引新依赖: CSS 与 cva 都只解析库里自己的写法.
  */
@@ -20,7 +20,7 @@ const THEME_CSS = ["theme.css"].map((f) => join(ROOT, "src", "styles", f));
 const UI_DIR = join(ROOT, "src", "components", "ui");
 const SCHEMA = "hx-ui-tokens/1";
 const ROOT_FONT_PX = 16;
-const RADIUS_STEPS: Record<string, number> = { sm: -4, md: -2, lg: 0, xl: 4, "2xl": 10 };
+const RADIUS_STEPS: Record<string, number> = { sm: -4, md: -2, lg: 0, xl: 4, "2xl": 10, "3xl": 16 };
 const SKIN = /\[data-(?:theme|skin)="([a-z]+)"\]/;
 const DARK = ".dark";
 
@@ -111,6 +111,12 @@ function motion(base: Vars) {
   return { duration, easing };
 }
 
+/** 取某个前缀的变量, 去掉前缀; 投影这类不是纯颜色的值先展开 var() 再原样保留. */
+function prefixed(vars: Vars, prefix: string): Vars {
+  const all = resolveVars(vars);
+  return Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]));
+}
+
 function tokens() {
   const css = THEME_CSS.map((f) => readFileSync(f, "utf8")).join("\n");
   const raw: Record<string, Record<Mode, Vars>> = { base: { light: {}, dark: {} } };
@@ -129,6 +135,14 @@ function tokens() {
     colors({ ...base.light, ...(mode === "dark" ? base.dark : {}), ...skin.light, ...(mode === "dark" ? skin.dark : {}) });
   const skins: Record<string, Record<Mode, Vars>> = {};
   for (const [name, skin] of Object.entries(raw)) if (name !== "base") skins[name] = { light: merged("light", skin), dark: merged("dark", skin) };
+  const skinShadows: Record<string, Record<Mode, Vars>> = {};
+  for (const [name, skin] of Object.entries(raw)) {
+    if (name === "base" || !Object.keys({ ...skin.light, ...skin.dark }).some((k) => k.startsWith("shadow-"))) continue;
+    skinShadows[name] = {
+      light: prefixed({ ...base.light, ...skin.light }, "shadow-"),
+      dark: prefixed({ ...base.light, ...base.dark, ...skin.light, ...skin.dark }, "shadow-"),
+    };
+  }
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   return {
     $schema: SCHEMA,
@@ -138,6 +152,9 @@ function tokens() {
     radius: radius(base.light),
     motion: motion(base.light),
     font: { sans: font["font-sans"] ?? "", mono: font["font-mono"] ?? "" },
+    type: { size: prefixed(base.light, "text-"), tracking: prefixed(base.light, "tracking-") },
+    blur: Object.fromEntries(Object.entries(prefixed(base.light, "blur-")).map(([k, v]) => [k, parseFloat(v)])),
+    shadow: { light: prefixed(base.light, "shadow-"), dark: prefixed({ ...base.light, ...base.dark }, "shadow-"), skins: skinShadows },
     icons: { set: "lucide", version: (pkg.dependencies?.["lucide-react"] ?? "") as string },
   };
 }

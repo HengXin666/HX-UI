@@ -88,6 +88,18 @@
   /* 临界阻尼弹簧 (stiffness 520, damping 46) 的采样, 约 300ms 到位, 不过冲; 给只能用 CSS 过渡的滑块 */
   --ease-settle: linear(0, 0.112 6.25%, 0.315 12.5%, 0.508 18.75%, 0.662 25%, 0.775 31.25%, 0.853 37.5%, 0.906 43.75%, 0.94 50%, 0.977 62.5%, 0.992 75%, 0.998 87.5%, 1);
   --dur-settle: 400ms;
+
+  /* 字号阶: 展示标题, 区块标题, 小标题, 正文, 辅助文字, 角标; 落地页与文档页共用 */
+  --text-display: 3.75rem;
+  --text-title: 2.125rem;
+  --text-heading: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-small: 0.8125rem;
+  --text-micro: 0.75rem;
+  --tracking-display: -0.04em;
+  --tracking-title: -0.02em;
+  /* 毛玻璃 (吸顶导航, 浮层通知, 吸顶筛选条) 的模糊半径 */
+  --blur-glass: 18px;
 }
 
 .dark {
@@ -358,6 +370,7 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 16px);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -401,6 +414,16 @@
   --shadow-float: var(--shadow-float);
   --ease-out: var(--ease-out);
   --ease-spring: var(--ease-spring);
+
+  --text-display: var(--text-display);
+  --text-title: var(--text-title);
+  --text-heading: var(--text-heading);
+  --text-body: var(--text-body);
+  --text-small: var(--text-small);
+  --text-micro: var(--text-micro);
+  --tracking-display: var(--tracking-display);
+  --tracking-title: var(--tracking-title);
+  --blur-glass: var(--blur-glass);
 }
 
 @layer base {
