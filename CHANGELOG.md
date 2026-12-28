@@ -4,7 +4,15 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## Unreleased
+## 2.29.0
+
+FileIcon 改读 VS Code 图标主题, 默认带 Material Icon Theme (MIT), 图标按需加载 (#218)。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.29.0/hx-ui-2.29.0.tgz
+```
 
 ### 变更
 
