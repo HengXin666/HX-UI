@@ -37,8 +37,8 @@ export interface BizMeta {
   consumers: [string, ...string[]];
   /** 为什么需要它, 为什么现有组件组合不出来 */
   why: string;
-  /** HX-UI 里登记它的 issue 号 */
-  issue: number;
+  /** HX-UI issue 号, 或跨仓库引用 "owner/repo#N" */
+  issue: number | `${string}/${string}#${number}`;
   /** 只服务某个品牌时写品牌名 */
   brand?: string;
   /** 满足什么条件可以晋升为通用 */
