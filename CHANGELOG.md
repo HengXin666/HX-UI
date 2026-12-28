@@ -4,6 +4,28 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.30.0
+
+官网与落地页用的通用令牌进库 (HengXin666/HX-AIOA#2266): 字号阶, 字距, 毛玻璃模糊, 3xl 圆角; `tokens.json` 同时导出这些与投影, 不用 Web 的端 (HX-AIOA 官网的静态构建, 安卓) 不再各自抄一份.
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.30.0/hx-ui-2.30.0.tgz
+```
+
+### 新增
+
+- 令牌 `--text-display` (3.75rem), `--text-title` (2.125rem), `--text-heading` (1.25rem), `--text-body` (0.9375rem), `--text-small` (0.8125rem), `--text-micro` (0.75rem); Tailwind 工具类 `text-display` 等
+- 令牌 `--tracking-display` (-0.04em), `--tracking-title` (-0.02em); 工具类 `tracking-display`, `tracking-title`
+- 令牌 `--blur-glass` (18px); 工具类 `blur-glass`, `backdrop-blur-glass`
+- 令牌 `--radius-3xl` (圆角基准 + 16px, 默认 28px); 工具类 `rounded-3xl` 跟着圆角基准走
+- `dist/tokens.json` 新增 `type` (`size`, `tracking`), `blur` (px), `shadow` (`light`, `dark`, 皮肤改过的在 `skins`), `radius` 多一档 `3xl`
+
+### 变更
+
+- `rounded-3xl` 从 Tailwind 默认的 1.5rem 改成跟圆角基准走 (默认 28px), 与 sm 到 2xl 同一套算法; 库里只有 Agent 用户消息的编辑框用到, 圆角大 4px
+
 ## 2.29.0
 
 FileIcon 改读 VS Code 图标主题, 默认带 Material Icon Theme (MIT), 图标按需加载 (#218)。
