@@ -37,4 +37,4 @@ npm run dev           # 文档站
 npx tsc -b && npm run check
 ```
 
-命令, 边界和发版流程见 [AGENTS.md](./AGENTS.md). 许可: Apache-2.0.
+命令, 边界和发版流程见 [AGENTS.md](./AGENTS.md). 许可: Apache-2.0. 随包分发的第三方代码和资产 (含 `FileIcon` 默认图标主题 [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme), MIT) 见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

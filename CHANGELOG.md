@@ -4,6 +4,20 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+### 变更
+
+- `FileIcon` (`@hx/ui/ui/file-icon`) 改读 VS Code 文件图标主题, 默认带 [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) 5.41.0 (MIT, 1199 个图标, 颜色是主题自己的): 名字按 VS Code 规则解析 (fileNames, 多段扩展名长的优先, languageIds, folderNames / folderNamesExpanded, 亮色页面用 light 段). 主题 JSON 和 SVG 是懒加载分块 (`dist/vendor/material-icon-theme/`), 第一次渲染先画同尺寸中性占位, 主包不增加图标数据. `name / folder / open / kind / size / title` 用法不变, `kind` 的语义种类 (skill, memory, wiki, context / rules 及其目录) 落到主题对应的图标. 新增 `theme` 属性与 `FileIconThemeProvider` 换主题, `preloadFileIcons` 预加载; 纯函数解析器 `resolveIcon` / `resolveFileIcon` / `languageOf` 在 `@hx/ui/ui/file-icon-theme` (#218)
+
+### 移除
+
+- 2.28.0 的手绘字形和 `file-icon-model` / `file-icon-glyphs` (`fileIconOf`, `fileKindOf`, `folderKindOf`, `FILE_KINDS`, `FOLDER_KINDS`, `FILE_ICON_COLORS`), 以及主题变量 `--hx-file-icon-*`
+
+### Migration
+
+- 用 `fileIconOf(name)` 判断种类的, 改用 `resolveFileIcon(theme, name, { folder, kind })` 拿主题里的图标 id; 覆盖 `--hx-file-icon-*` 的, 改为换一套主题 (`theme` / `FileIconThemeProvider`)
+
 ## 2.28.0
 
 自研带色文件与目录图标 FileIcon (#218), VS Code 图标主题式, 先给 HX-AIOA 作用域文件页用。

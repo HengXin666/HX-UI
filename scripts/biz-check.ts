@@ -1,6 +1,7 @@
 /**
  * 令牌色与业务特化条目的检查 (CONTRIBUTING.md「业务特化组件」).
- * 1. src 下的 ts / tsx 不新增裸色值 (hex, rgb, hsl, oklch): 令牌和主题文件 (src/styles, *.css) 除外, 已有的按 scripts/color-baseline.json 只减不增
+ * 1. src 下的 ts / tsx 不新增裸色值 (hex, rgb, hsl, oklch): 令牌和主题文件 (src/styles, *.css) 除外, 已有的按 scripts/color-baseline.json 只减不增.
+ *    src/vendor/ 是脚本生成的第三方数据 (如 Material Icon Theme 的 SVG, scripts/gen-file-icon-theme.ts), 颜色是上游图标自己的, 不是组件样式, 不扫
  * 2. 带 biz 元数据的文档条目: 有演示, 组件文件存在且没有裸色值, 读到的 --hx-* 变量都在 themeVars 里登记, 默认值只引用令牌
  * 3. 复刻页 site/src/landing/<brand>/ (docs/refs/landing-rules.md): 裸色值只在 tokens.css, tokens.css 只在 [data-landing="<brand>"] 下声明自定义属性, 有 manifest.ts 和 docs/refs/<brand>.md
  * Run: node scripts/biz-check.ts [--update-baseline]
@@ -30,7 +31,7 @@ function walk(dir: string, out: string[] = [], match = /\.tsx?$/): string[] {
 const counts: Record<string, number> = {}
 for (const f of walk(join(ROOT, "src"))) {
   const r = rel(f)
-  if (r.startsWith("src/styles/")) continue
+  if (r.startsWith("src/styles/") || r.startsWith("src/vendor/")) continue
   const n = count(readFileSync(f, "utf8"))
   if (n) counts[r] = n
 }

@@ -5,3 +5,5 @@
 @source not "../../dist";
 @source not "../../scripts";
 @source not "../../*.tgz";
+/* 生成的第三方数据 (图标主题 SVG), 没有类名 */
+@source not "../vendor";
