@@ -120,8 +120,10 @@ for (const [from, to] of copies) {
 // dist 根上的 index.js 只做再导出, 没有类名, 不列: 实测 (tailwindcss 4.3.5) 根上的 "./*.js" 或 "./index.js"
 // 会让整个 dist 被扫描, 蓝图的工具类又回到核心 CSS 里.
 const EXTENSIONS = new Set(["blueprint", "agent"]);
+// dist/vendor 是生成的第三方数据 (FileIcon 的图标主题), 没有类名, 也不扫
+const NO_CLASSES = new Set(["vendor"]);
 const coreSources = readdirSync(DIST)
-  .filter((d) => statSync(join(DIST, d)).isDirectory() && !EXTENSIONS.has(d))
+  .filter((d) => statSync(join(DIST, d)).isDirectory() && !EXTENSIONS.has(d) && !NO_CLASSES.has(d))
   .sort()
   .map((d) => `@source "./${d}/**/*.js";`);
 writeFileSync(

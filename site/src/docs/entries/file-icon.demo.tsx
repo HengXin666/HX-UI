@@ -1,23 +1,21 @@
 import * as React from "react";
-import { FileIcon, FILE_KINDS, FOLDER_KINDS, type FileKind, type FolderKind } from "@/components/ui/file-icon";
+import { FileIcon } from "@/components/ui/file-icon";
 import { Tree, type TreeNode } from "@/components/ui/tree";
 import { cn } from "@/lib/utils";
 import type { DemoProps } from "../types";
 
-/** 每个种类挑一个代表文件名, 网格里显示 */
-const SAMPLE: Record<FileKind, string> = {
-  file: "data.bin", text: "notes.txt", markdown: "guide.md", mdx: "intro.mdx", json: "tsconfig.json", yaml: "ci.yml", toml: "pyproject.toml",
-  ts: "index.ts", js: "vite.config.mjs", tsx: "App.tsx", jsx: "Button.jsx", css: "theme.css", scss: "base.scss", html: "index.html", svg: "logo.svg", image: "cover.webp",
-  python: "main.py", shell: "deploy.sh", rust: "lib.rs", go: "server.go", java: "Main.java", kotlin: "App.kt", c: "util.c", cpp: "engine.cpp", header: "util.h", sql: "schema.sql",
-  lock: "pnpm-lock.yaml", env: ".env.local", git: ".gitignore", docker: "Dockerfile", package: "package.json", readme: "README.md", license: "LICENSE",
-  skill: "SKILL.md", memory: "MEMORY.md", wiki: "onboarding.md", context: "AGENTS.md",
-};
-const FOLDER_SAMPLE: Record<FolderKind, string> = {
-  folder: "packages", skills: "skills", memory: "memory", wiki: "wiki", context: "rules", claude: ".claude",
-  src: "src", docs: "docs", test: "tests", github: ".github", node_modules: "node_modules", assets: "assets",
-};
-/** 只能靠 kind 认出来的 (wiki 页没有固定文件名) */
-const KIND_ONLY = new Set<string>(["wiki"]);
+/** 常见文件: [名字, kind?] */
+const FILES: [string, string?][] = [
+  ["App.tsx"], ["index.ts"], ["index.d.ts"], ["vite.config.mjs"], ["Button.jsx"], ["main.py"], ["lib.rs"], ["server.go"], ["Main.java"], ["App.kt"],
+  ["engine.cpp"], ["util.h"], ["deploy.sh"], ["schema.sql"], ["theme.css"], ["base.scss"], ["index.html"], ["logo.svg"], ["cover.webp"], ["intro.mdx"],
+  ["guide.md"], ["notes.txt"], ["tsconfig.json"], ["ci.yml"], ["pyproject.toml"], ["package.json"], ["pnpm-lock.yaml"], ["Cargo.lock"], [".env.local"], [".gitignore"],
+  ["Dockerfile"], ["README.md"], ["LICENSE"], ["data.bin"], ["SKILL.md"], ["AGENTS.md"], ["MEMORY.md", "memory"], ["onboarding.md", "wiki"], ["frontend.md", "rules"],
+];
+/** 常见目录: [名字, kind?] */
+const FOLDERS: [string, string?][] = [
+  ["src"], ["components"], ["docs"], ["tests"], [".github"], ["node_modules"], ["assets"], ["images"], ["scripts"], ["packages"],
+  [".claude"], ["skills"], ["memory", "memory"], ["wiki", "wiki"], ["rules"], ["prompts"], [".cursor"], ["whatever"],
+];
 
 const f = (path: string, kind?: string): TreeNode => {
   const name = path.slice(path.lastIndexOf("/") + 1);
@@ -31,9 +29,9 @@ const d = (path: string, children: TreeNode[], kind?: string): TreeNode => {
 /** HX-AIOA 作用域文件页: 一个作用域下的技能, 记忆, wiki 和规则 */
 const NODES: TreeNode[] = [
   d(".claude", [d(".claude/skills", [d(".claude/skills/release", [f(".claude/skills/release/SKILL.md"), f(".claude/skills/release/bump.sh")])]), f(".claude/settings.json")]),
-  d("memory", [f("memory/MEMORY.md"), f("memory/2026-12-28.md")]),
-  d("wiki", [f("wiki/onboarding.md", "wiki"), f("wiki/deploy.md", "wiki"), d("wiki/images", [f("wiki/images/arch.svg"), f("wiki/images/flow.png")])]),
-  d("rules", [f("rules/AGENTS.md"), f("rules/frontend.md", "context")]),
+  d("memory", [f("memory/MEMORY.md", "memory"), f("memory/2026-12-28.md", "memory")], "memory"),
+  d("wiki", [f("wiki/onboarding.md", "wiki"), f("wiki/deploy.md", "wiki"), d("wiki/images", [f("wiki/images/arch.svg"), f("wiki/images/flow.png")])], "wiki"),
+  d("rules", [f("rules/AGENTS.md"), f("rules/frontend.md", "rules")]),
   d("src", [d("src/components", [f("src/components/FileTree.tsx"), f("src/components/file-tree.css")]), f("src/main.ts"), f("src/api.py")]),
   d("tests", [f("tests/scope.test.ts")]),
   d(".github", [d(".github/workflows", [f(".github/workflows/ci.yml")])]),
@@ -56,20 +54,20 @@ function Grid({ size }: { size: number }) {
   return (
     <div className="flex flex-col gap-3">
       <div className={cols}>
-        {(Object.keys(FILE_KINDS) as FileKind[]).map((k) => (
-          <Cell key={k} size={size} label={SAMPLE[k]} icon={<FileIcon name={SAMPLE[k]} kind={KIND_ONLY.has(k) ? k : undefined} size={size} title={FILE_KINDS[k][1]} />} />
+        {FILES.map(([name, kind]) => (
+          <Cell key={name} size={size} label={kind ? `${name} · ${kind}` : name} icon={<FileIcon name={name} kind={kind} size={size} />} />
         ))}
       </div>
       <div className={cols}>
-        {(Object.keys(FOLDER_KINDS) as FolderKind[]).map((k) => (
+        {FOLDERS.map(([name, kind]) => (
           <Cell
-            key={k}
+            key={name}
             size={size}
-            label={`${FOLDER_SAMPLE[k]}/`}
+            label={`${name}/`}
             icon={
               <span className="flex items-center gap-1">
-                <FileIcon name={FOLDER_SAMPLE[k]} folder size={size} title={FOLDER_KINDS[k][1]} />
-                <FileIcon name={FOLDER_SAMPLE[k]} folder open size={size} />
+                <FileIcon name={name} kind={kind} folder size={size} />
+                <FileIcon name={name} kind={kind} folder open size={size} />
               </span>
             }
           />

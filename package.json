@@ -157,6 +157,7 @@
     "check:dsh": "node scripts/dsh-skin.ts",
     "check:components": "node scripts/ui-check.ts && node scripts/file-icon-check.ts && node scripts/signature-check.ts && node scripts/storage-scan-check.ts",
     "check:biz": "node scripts/biz-check.ts",
+    "gen:file-icons": "node scripts/gen-file-icon-theme.ts",
     "check": "npm run check:budgets && npm run check:client && npm run check:components && npm run check:biz"
   },
   "peerDependencies": {
