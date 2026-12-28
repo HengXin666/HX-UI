@@ -4,6 +4,12 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+### 新增
+
+- `FileIcon` (`@hx/ui/ui/file-icon`): 自研的带色文件与目录图标, 16 网格手绘, 浅色填充 + 同色描边; 37 种文件 (语言, 配置, 图片, 锁文件, Git, Docker, README, LICENSE, 技能 / 记忆 / Wiki / 规则) 和 12 种目录, 目录分开合两态; `kind` 直接指定种类; 纯函数 `fileIconOf` / `fileKindOf` / `folderKindOf` 在 `file-icon-model` (服务端可用); 主题变量 `--hx-file-icon-*`. 文档 `#/biz/file-icon` (#218)
+
 ## 2.27.0
 
 HX-AIOA 信息流重做的组件缺口 (#199): 封面墙 (瀑布流, 封面卡, 无图封面件), 文章流 (条目, 配图网格, 计数按钮), 阅读页 (骨架, 目录, 阅读进度, 接着读, 长文 Markdown, 图表围栏), 以及两个 bug. 新组件都先进「业务特化」(consumers: HengXin666/HX-AIOA).
