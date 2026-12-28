@@ -1,6 +1,6 @@
 {
   "name": "@hx/ui",
-  "version": "2.30.0",
+  "version": "2.31.0",
   "description": "HX-UI 2: React 19 + Tailwind v4 + shadcn/ui + Motion + Recharts 的组件库 (基础件, 图表, 蓝图编辑器, Agent 界面, 特效)",
   "license": "Apache-2.0",
   "repository": {
@@ -155,7 +155,7 @@
     "check:agent": "node scripts/agent-check.ts",
     "check:client": "node scripts/check-client.ts",
     "check:dsh": "node scripts/dsh-skin.ts",
-    "check:components": "node scripts/ui-check.ts && node scripts/file-icon-check.ts && node scripts/signature-check.ts && node scripts/storage-scan-check.ts",
+    "check:components": "node scripts/ui-check.ts && node scripts/option-select-check.ts && node scripts/file-icon-check.ts && node scripts/signature-check.ts && node scripts/storage-scan-check.ts",
     "check:biz": "node scripts/biz-check.ts",
     "gen:file-icons": "node scripts/gen-file-icon-theme.ts",
     "check": "npm run check:budgets && npm run check:client && npm run check:components && npm run check:biz"
