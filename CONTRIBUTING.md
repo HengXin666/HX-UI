@@ -34,7 +34,7 @@
 ### 分类只靠元数据
 
 - 组件按它的种类放 (`src/components/ui`, `src/interactions` ...), 不建业务专用目录
-- 文档条目 (`site/src/docs/entries/<slug>.ts`) 写 `biz` 字段: `consumers` (哪些仓库在用, 如 `HengXin666/HX-AIOA`), `why` (为什么现有组件组合不出来), `issue` (HX-UI issue 号), `themeVars` (组件变量登记), 可选 `brand` (只服务某个品牌), `promote` (满足什么条件可以晋升为通用)
+- 文档条目 (`site/src/docs/entries/<slug>.ts`) 写 `biz` 字段: `consumers` (哪些仓库在用, 如 `HengXin666/HX-AIOA`), `why` (为什么现有组件组合不出来), `issue` (HX-UI issue 号, 或跨仓库引用 `"owner/repo#N"`), `themeVars` (组件变量登记), 可选 `brand` (只服务某个品牌), `promote` (满足什么条件可以晋升为通用)
 - `section` 和 `group` 照常写它晋升后该去的分区和分组; 有 `biz` 时文档站把它放进「业务特化」, 按消费方分组
 - 晋升为通用: 删掉 `biz` 字段, 地址从 `#/biz/<slug>` 回到原分区. 晋升条件: 第二个仓库要用, 或 API 已经不带业务字段
 

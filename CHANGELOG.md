@@ -4,6 +4,22 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.31.0
+
+HX-Email 前端改用 HX-UI 时缺的两件进库, 业务特化 (HengXin666/HX-Email#48): 页头 PageHeader, 选项数组选择器 OptionSelect。统计块沿用已有的 `StatTile` (`@hx/ui/data`)。
+
+安装:
+
+```bash
+pnpm add https://github.com/HengXin666/HX-UI/releases/download/v2.31.0/hx-ui-2.31.0.tgz
+```
+
+### 新增
+
+- `PageHeader` (`@hx/ui/ui/page-header`): 标题 + 副标题 + 右侧 `actions`, 可选 `leading` (侧栏开关 / 返回), `sticky` 吸顶毛玻璃; 390px 下标题副标题各自单行截断, 操作区不压缩, `subtitleMobile="hide"` 可隐藏副标题; server-safe; 主题变量 `--hx-page-header-{bg,border,height,blur,z}`
+- `OptionSelect` (`@hx/ui/ui/option-select`): Select 的 `options` 数组写法, 值可为 `""` 或 number, `onValueChange` 回传原类型, `group` 自动分组, `null` 为受控未选; 纯函数 `toOptionKey` / `fromOptionKey` / `groupOptions` 在 `@hx/ui/ui/option-select-model`
+- 文档站业务特化条目的 `issue` 可写跨仓库引用 `"owner/repo#N"`
+
 ## 2.30.0
 
 官网与落地页用的通用令牌进库 (HengXin666/HX-AIOA#2266): 字号阶, 字距, 毛玻璃模糊, 3xl 圆角; `tokens.json` 同时导出这些与投影, 不用 Web 的端 (HX-AIOA 官网的静态构建, 安卓) 不再各自抄一份.

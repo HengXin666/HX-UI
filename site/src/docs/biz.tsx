@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 import type { BizMeta, DocEntry, ThemeVar } from "./types";
 
 const GUIDE = "https://github.com/HengXin666/HX-UI/blob/main/CONTRIBUTING.md#业务特化组件";
-const ISSUE = (n: number) => `https://github.com/HengXin666/HX-UI/issues/${n}`;
+const ISSUE = (n: BizMeta["issue"]) =>
+  typeof n === "number" ? `https://github.com/HengXin666/HX-UI/issues/${n}` : `https://github.com/${n.replace("#", "/issues/")}`;
 
 const RULES = [
   { no: "01", title: "只用令牌", body: "颜色, 圆角, 阴影只走令牌和主题变量, 组件文件里没有裸色值。npm run check 会查。" },
@@ -71,7 +72,7 @@ export function BizFacts({ biz, home }: { biz: BizMeta; home: DocEntry["home"] }
         <Fact label="为什么">{biz.why}</Fact>
         {biz.promote && <Fact label="晋升条件">{biz.promote}</Fact>}
         {home && <Fact label="晋升后">{`${sectionOf(home.section).title} / ${home.group}`}</Fact>}
-        <Fact label="Issue"><a href={ISSUE(biz.issue)} target="_blank" rel="noreferrer" className="text-[var(--cat-ink)] hover:underline">#{biz.issue}</a></Fact>
+        <Fact label="Issue"><a href={ISSUE(biz.issue)} target="_blank" rel="noreferrer" className="text-[var(--cat-ink)] hover:underline">{typeof biz.issue === "number" ? `#${biz.issue}` : biz.issue}</a></Fact>
       </dl>
       {biz.themeVars.length > 0 && <ThemeVarTable vars={biz.themeVars} className="mt-4" />}
     </aside>
