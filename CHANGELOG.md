@@ -10,6 +10,8 @@
 
 主题即插件的外壳一层 (HengXin666/HX-AIOA 主题插件方案 H2): 窗口材质与基准字号, 和皮肤正交。
 
+插件界面件 1.13 要映射的三个基础件 (HengXin666/HX-AIOA 插件界面件方案 H4): 指标卡, 时间线, 工具条。都是通用件, 颜色只走语义令牌。
+
 ### 新增
 
 - 皮肤 `seed` (`data-skin="seed"`, `src/styles/seed.css`): 宿主写 14 个 `--hx-seed-*` (canvas sidebar sheet card border text text-muted accent accent-text link success warning danger code-bg) 与 `--hx-contrast` (0..1), 其余令牌 (含 `--accent` 悬停底, `--input`, `--ring`, `--sidebar-*`, `--brand-soft`, 图表 5 色) 用 `color-mix(in oklab, ...)` 推导; 没写的取默认 seed, 深色优先, 等于 HX-AIOA v4 外观原型的默认预设; 和 `data-theme` 强调色同开时听 seed (强调色就是 `--hx-seed-accent`); `ThemeSkin` 与 `THEME_SKINS` 多一个 `"seed"`
@@ -23,6 +25,10 @@
 - 基准字号 `--hx-font-size`: `text-sm` 就是它, `text-xs` / `text-base` / `text-lg` / `text-xl` 按原来的差值跟着走; 不写时与 Tailwind 默认值相同
 - `dist/tokens.json` 新段 `material` (每档合并后的数值令牌, 字号变量名); 已有键不变
 - 文档站 `#/ui/material`: 三档与五档材质, 字号, 壁纸层
+- `Metric` + `MetricGroup` (`@hx/ui/ui/metric`): 名称, 等宽数值, 单位, 变化徽标 (方向箭头 + 语气, `invert` 让涨是坏事), 迷你走势线, 说明; `variant` card / plain, `size` sm / default / lg; 只有语义 `tone`, 不收任意颜色; 纯函数 `sparkPath` / `trendTone` 在 `@hx/ui/ui/metric-model`; server-safe; 主题变量 `--hx-metric-spark` `--hx-metric-min`
+- `Timeline` (`@hx/ui/ui/timeline`): 竖排节点 + 连线, 每项 标题 / 谁 / 时间 / 正文, 语气只染节点, 节点可换图标, `live` 脉冲 (减弱动效时不动), 时间在行尾或左侧一列, `density`; server-safe; 主题变量 `--hx-timeline-rail` `--hx-timeline-dot`
+- `Toolbar` 与零件 `ToolbarButton` `ToolbarToggleGroup` `ToolbarToggleItem` `ToolbarSeparator` `ToolbarSpacer` `ToolbarSearch` `ToolbarLink` `ToolbarGroup` (`@hx/ui/ui/toolbar`): WAI-ARIA toolbar (Radix Toolbar), 整条一个 Tab 位, 方向键 / Home / End 移动焦点, 搜索框自己一个 Tab 位; `variant` default / outline / muted; 主题变量 `--hx-toolbar-bg`
+- 文档站 `#/ui/metric` `#/ui/timeline` `#/ui/toolbar`; `dist/components.json` 多 `metric` `timeline` `toolbar` 三条变体
 
 ## 2.31.0
 

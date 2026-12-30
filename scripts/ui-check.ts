@@ -4,7 +4,8 @@
  * 代码编辑框 (code-editor-model.ts): 装饰切段, 并排 diff 配对, Tab 缩进, 增量高亮的行对齐;
  * 终端 (terminal-model.ts): 令牌配色映射, 高度夹取, 快捷键条按键序列与粘住的 Ctrl;
  * 瀑布流 (masonry-model.ts): 断点列数, 追加不换列, 列数变化重排, 高度变化只推同列后续;
- * 展开动效 (motion/unfold.ts): 缓动与反解, 参数归一, 列表合并, 逐行关键帧规划 (自上而下揭示, 反向收起, 打断接续, 视口裁剪).
+ * 展开动效 (motion/unfold.ts): 缓动与反解, 参数归一, 列表合并, 逐行关键帧规划 (自上而下揭示, 反向收起, 打断接续, 视口裁剪);
+ * 指标卡 (metric-model.ts): 走势线归一与收口, 涨跌语气.
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
 import assert from "node:assert/strict";
@@ -566,6 +567,33 @@ await check("stat-actions formatCount: 999 原样, 9999 → 1 万, 12345 → 1.2
   assert.equal(sam.statLabel("赞同", "6"), "赞同, 6");
   assert.equal(sam.statLabel("群里", "14", "条"), "群里, 14 条");
   assert.equal(sam.statLabel("分享", null), "分享");
+});
+
+const mtm = await import("../src/components/ui/metric-model.ts");
+
+await check("metric sparkPath: 归一到框内, 最小值贴底 (留 pad), 最大值贴顶, 面积收口到底边", () => {
+  const { line, area } = mtm.sparkPath([0, 10, 5], 100, 20, 2);
+  assert.equal(line, "M0 18 L50 2 L100 10");
+  assert.equal(area, "M0 18 L50 2 L100 10 L100 20 L0 20 Z");
+});
+
+await check("metric sparkPath: 全相等画中线, 少于 2 个有限值为空, 非有限值跳过但保留横向位置", () => {
+  assert.equal(mtm.sparkPath([3, 3, 3], 10, 10).line, "M0 5 L5 5 L10 5");
+  assert.deepEqual(mtm.sparkPath([7], 10, 10), { line: "", area: "" });
+  assert.deepEqual(mtm.sparkPath([Number.NaN, 1], 10, 10), { line: "", area: "" });
+  assert.equal(mtm.sparkPath([0, Number.NaN, 4], 8, 10, 0).line, "M0 10 L8 0");
+  assert.deepEqual(mtm.sparkPath([1, 2], 0, 10), { line: "", area: "" });
+});
+
+await check("metric trendTone: 涨 success 跌 destructive 平 muted, invert 互换, 显式 tone 优先", () => {
+  assert.equal(mtm.trendTone("up"), "success");
+  assert.equal(mtm.trendTone("down"), "destructive");
+  assert.equal(mtm.trendTone("flat"), "muted");
+  assert.equal(mtm.trendTone(undefined), "muted");
+  assert.equal(mtm.trendTone("up", true), "destructive");
+  assert.equal(mtm.trendTone("down", true), "success");
+  assert.equal(mtm.trendTone("up", false, "warning"), "warning");
+  assert.equal(mtm.TREND_LABEL.up, "上升");
 });
 
 console.log(`\n${passed} checks passed`);
