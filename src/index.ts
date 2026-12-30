@@ -50,3 +50,5 @@ export { Stage, StageScreen } from "./stage/stage";
 export type { StageProps, StageScreenProps, StageHandle, StageDevice, StageBackground, StageArrange } from "./stage/stage";
 export { SHOTS, MOTIONS, resolveShot, resolveMotion, sampleMotion } from "./stage/shots";
 export type { Shot, ShotName, ShotInput, StageMotion, StageKeyframe, MotionName, MotionInput, StageEase } from "./stage/shots";
+export { THEME_MATERIALS, SHELL_LOOKS, FONT_SIZE_VAR, shellLookAttrs } from "./hooks/material";
+export type { ThemeMaterial, ShellLook } from "./hooks/material";

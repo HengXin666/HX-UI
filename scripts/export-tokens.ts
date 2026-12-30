@@ -136,6 +136,25 @@ function prefixed(vars: Vars, prefix: string): Vars {
   return Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]));
 }
 
+/*
+ * 窗口材质 (material.css): [data-material] 是缺省档 (flat) 的全部数值令牌, 各档只写和它不同的; 导出时每档合并成完整一套, 值原样保留
+ * (长度, 投影, 百分比). :has(壁纸层) 与减少透明度的分支是运行时条件, 不导出.
+ */
+const MATERIAL_CSS = join(ROOT, "src", "styles", "material.css");
+const MATERIAL = /^\[data-material(?:="([a-z]+)")?\]$/;
+
+function materials() {
+  const levels: Record<string, Vars> = {};
+  for (const b of blocks(readFileSync(MATERIAL_CSS, "utf8"))) {
+    const m = b.selector.match(MATERIAL);
+    if (m) levels[m[1] ?? ""] = { ...levels[m[1] ?? ""], ...b.vars };
+  }
+  const base = levels[""] ?? {};
+  const out: Record<string, Vars> = { flat: base };
+  for (const [name, vars] of Object.entries(levels)) if (name) out[name] = { ...base, ...vars };
+  return { attribute: "data-material", default: "flat", fontSizeVar: "--hx-font-size", levels: out };
+}
+
 function tokens() {
   const css = THEME_CSS.map((f) => readFileSync(f, "utf8")).join("\n");
   const raw: Record<string, Record<Mode, Vars>> = { base: { light: {}, dark: {} } };
@@ -187,6 +206,7 @@ function tokens() {
     type: { size: prefixed(base.light, "text-"), tracking: prefixed(base.light, "tracking-") },
     blur: Object.fromEntries(Object.entries(prefixed(base.light, "blur-")).map(([k, v]) => [k, parseFloat(v)])),
     shadow: { light: prefixed(base.light, "shadow-"), dark: prefixed({ ...base.light, ...base.dark }, "shadow-"), skins: skinShadows },
+    material: materials(),
     icons: { set: "lucide", version: (pkg.dependencies?.["lucide-react"] ?? "") as string },
   };
 }

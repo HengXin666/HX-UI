@@ -1,0 +1,196 @@
+/*
+ * 窗口材质 (data-material): 和皮肤 (data-skin, 颜色) 正交的另一条轴, 只换外壳的质感: 圆角, 阴影, 模糊, 发丝边, 内容面与外壳的缝, 噪点.
+ *   flat   平面质感 (默认档, Kettu / Antigravity 式): 内容面浮在外壳上, 8px 缝, 发丝边, 无投影
+ *   paper  纸面: 小圆角, 实色描边, 很浅的投影, 一层噪点
+ *   glass  毛玻璃: 大圆角, 侧栏 / 浮层模糊, 高光边; 有 ShellBackdrop (壁纸层) 时内容面和侧栏半透明
+ *   relief 浮雕: 浮起投影 + 顶部内高光, 弱描边, 适合配壁纸
+ *   solid  实色: 4px 圆角, 无投影, 1px 实线, 高对比 (终端风)
+ * 不写 data-material 时这里一条都不生效, 画面与以前完全一样.
+ * 每档就是一组数值令牌 (--hx-sheet-* --hx-blur-* --hx-elevation-* ...), 宿主可以在同一元素上单项覆盖 (主题文件的 tokens 白名单).
+ * 外壳区域: HX-UI 的 Sidebar (variant="inset") + SidebarInset, 或宿主自己打的 data-hx-region="window | sidebar | sheet | popover | dialog".
+ * 主人的三档常用入口见 SHELL_LOOKS (hooks/material.ts): 平面 = flat 且缝为 0, 内容面取外壳底; 嵌板 = flat; 壁纸 = glass + ShellBackdrop.
+ * 无障碍: 系统减少透明度时模糊归零, 面不透明; 壁纸层另见 ShellBackdrop.
+ */
+
+[data-material] {
+  /* 缺省 = flat; 下面各档只写和它不同的 */
+  --radius: 0.5rem;
+  --hx-sheet-gap: 0.5rem;
+  --hx-sheet-radius: 0.75rem;
+  --hx-sheet-bg: var(--background);
+  --hx-sheet-edge: 0 0 0 1px var(--hx-border-subtle, var(--border));
+  --hx-sheet-shadow: 0 0 #0000;
+  --hx-sheet-alpha: 100%;
+  --hx-sidebar-alpha: 100%;
+  --hx-shell-alpha: 100%;
+  --hx-hairline: 1px;
+  --hx-elevation-card: 0 0 #0000;
+  --hx-elevation-float: var(--shadow-float);
+  --hx-blur-sidebar: 0px;
+  --hx-blur-surface: 0px;
+  --hx-blur-overlay: 0px;
+  --hx-noise: 0;
+}
+
+[data-material="paper"] {
+  --radius: 0.375rem;
+  --hx-sheet-radius: 0.5rem;
+  --hx-sheet-edge: 0 0 0 1px var(--border);
+  --hx-sheet-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+  --hx-elevation-card: 0 1px 2px oklch(0 0 0 / 0.05);
+  --hx-noise: 0.045;
+}
+
+[data-material="glass"] {
+  --radius: 0.625rem;
+  --hx-sheet-radius: 0.875rem;
+  --hx-sheet-edge: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 0 0 1px var(--hx-border-subtle, var(--border));
+  --hx-sheet-shadow: 0 24px 60px -24px oklch(0 0 0 / 0.6);
+  --hx-elevation-card: inset 0 1px 0 oklch(1 0 0 / 0.04);
+  --hx-blur-sidebar: 18px;
+  --hx-blur-surface: 14px;
+  --hx-blur-overlay: 24px;
+}
+/* 只有铺了壁纸层时才透: 没有壁纸时半透明的面只会让颜色发灰 */
+[data-material="glass"]:has([data-slot="shell-backdrop"]) {
+  --hx-sheet-alpha: 62%;
+  --hx-sidebar-alpha: 0%;
+  --hx-shell-alpha: 0%;
+}
+
+[data-material="relief"] {
+  --radius: 0.625rem;
+  --hx-sheet-edge: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 0 0 1px var(--hx-border-subtle, var(--border));
+  --hx-sheet-shadow: 0 2px 6px oklch(0 0 0 / 0.18), 0 18px 40px -16px oklch(0 0 0 / 0.5);
+  --hx-elevation-card: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 2px 8px -2px oklch(0 0 0 / 0.3);
+}
+[data-material="relief"]:has([data-slot="shell-backdrop"]) {
+  --hx-sidebar-alpha: 0%;
+  --hx-shell-alpha: 0%;
+}
+
+[data-material="solid"] {
+  --radius: 0.25rem;
+  --hx-sheet-gap: 0.375rem;
+  --hx-sheet-radius: 0.25rem;
+  --hx-sheet-edge: 0 0 0 1px var(--hx-border-strong, var(--input));
+  --hx-elevation-float: 0 0 0 1px var(--hx-border-strong, var(--input));
+}
+
+/*
+ * 写在 <html> 上时: 本文件由 theme.css 在开头 @import, 后面 :root / .dark / 皮肤块里的 --radius 与上面的 [data-material] 同级或更高, 会把它盖掉.
+ * 其它令牌都是材质独有的, 只有 --radius 要在根元素上再写一次, 抬到 (0,4,0); 值与上面各档一致 (scripts/material-check.ts 核对).
+ */
+:root:root[data-material][data-material] { --radius: 0.5rem; }
+:root:root[data-material="paper"][data-material] { --radius: 0.375rem; }
+:root:root[data-material="glass"][data-material] { --radius: 0.625rem; }
+:root:root[data-material="relief"][data-material] { --radius: 0.625rem; }
+:root:root[data-material="solid"][data-material] { --radius: 0.25rem; }
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-material], [data-material]:has([data-slot="shell-backdrop"]) {
+    --hx-sheet-alpha: 100%;
+    --hx-sidebar-alpha: 100%;
+    --hx-shell-alpha: 100%;
+    --hx-blur-sidebar: 0px;
+    --hx-blur-surface: 0px;
+    --hx-blur-overlay: 0px;
+  }
+}
+
+/* 组件材质: 只按 data-slot / data-hx-region 挑元素, 组件代码不分叉; 放在 utilities 层末尾, 压得过组件自带的 m-2 rounded-xl shadow-sm */
+@layer utilities {
+  /* 外壳 (窗口底): 有壁纸层时让出来 */
+  [data-material] :is([data-hx-region="window"], [data-slot="sidebar-wrapper"]:has(> [data-slot="sidebar"][data-variant="inset"])) {
+    background-color: color-mix(in oklab, var(--canvas, var(--sidebar)) var(--hx-shell-alpha), transparent);
+  }
+
+  /* 侧栏: 外壳上的一层, glass 时模糊 */
+  [data-material] :is([data-hx-region="sidebar"], [data-slot="sidebar"][data-variant="inset"] [data-slot="sidebar-inner"]) {
+    background-color: color-mix(in oklab, var(--sidebar) var(--hx-sidebar-alpha), transparent);
+    backdrop-filter: blur(var(--hx-blur-sidebar));
+  }
+
+  /* 内容面 (sheet): 缝, 圆角, 发丝边, 投影, 透明度, 模糊, 噪点 */
+  [data-material] [data-hx-region="sheet"] {
+    margin: var(--hx-sheet-gap);
+    border-radius: var(--hx-sheet-radius);
+  }
+  [data-material] :is([data-hx-region="sheet"], [data-slot="sidebar"][data-variant="inset"] ~ [data-slot="sidebar-inset"]) {
+    background-color: color-mix(in oklab, var(--hx-sheet-bg) var(--hx-sheet-alpha), transparent);
+    box-shadow: var(--hx-sheet-edge), var(--hx-sheet-shadow);
+    backdrop-filter: blur(var(--hx-blur-surface));
+  }
+  @media (width >= 48rem) {
+    [data-material] [data-slot="sidebar"][data-variant="inset"] ~ [data-slot="sidebar-inset"] {
+      margin: var(--hx-sheet-gap);
+      margin-left: 0;
+      border-radius: var(--hx-sheet-radius);
+    }
+    [data-material] [data-slot="sidebar"][data-variant="inset"][data-state="collapsed"] ~ [data-slot="sidebar-inset"] {
+      margin-left: var(--hx-sheet-gap);
+    }
+  }
+  [data-material="paper"] :is([data-hx-region="sheet"], [data-slot="sidebar"][data-variant="inset"] ~ [data-slot="sidebar-inset"]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-blend-mode: soft-light;
+    background-size: 160px;
+  }
+
+  /* 卡片: 档位投影; solid 换实线 */
+  [data-material] [data-slot="card"] {
+    box-shadow: var(--hx-elevation-card);
+  }
+  [data-material="solid"] [data-slot="card"] {
+    border-color: var(--hx-border-strong, var(--input));
+  }
+
+  /* 浮层: glass 时半透明加模糊, 其它档只换投影 */
+  [data-material] :is([data-hx-region="popover"], [data-hx-region="dialog"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="hover-card-content"], [data-slot="dialog-content"]) {
+    box-shadow: var(--hx-elevation-float);
+  }
+  [data-material="glass"] :is([data-hx-region="popover"], [data-hx-region="dialog"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="hover-card-content"], [data-slot="dialog-content"]) {
+    background-color: color-mix(in oklab, var(--popover) 82%, transparent);
+    backdrop-filter: blur(var(--hx-blur-overlay)) saturate(1.2);
+  }
+}
+
+/*
+ * 壁纸层 ShellBackdrop (components/ui/shell-backdrop.tsx): 外壳底色 + 图片 (--hx-wallpaper) 或用强调色画的抽象渐变 + 压暗 + 侧栏一侧渐隐.
+ * 和 data-material 无关, 单独也能用.
+ */
+[data-slot="shell-backdrop"] {
+  background-color: var(--canvas, var(--sidebar));
+  isolation: isolate;
+}
+[data-slot="shell-backdrop-image"] {
+  position: absolute;
+  inset: calc(var(--hx-wallpaper-blur, 0px) * -2);
+  background: var(--hx-wallpaper, none) center / cover no-repeat;
+  filter: blur(var(--hx-wallpaper-blur, 0px));
+}
+[data-slot="shell-backdrop"][data-variant="aurora"] [data-slot="shell-backdrop-image"] {
+  background-image: var(--hx-wallpaper,
+    radial-gradient(42% 52% at 72% 14%, color-mix(in oklab, var(--brand) 56%, transparent), transparent 70%),
+    radial-gradient(36% 46% at 96% 88%, color-mix(in oklab, oklch(from var(--brand) l c calc(h + 70)) 46%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 38% 96%, color-mix(in oklab, oklch(from var(--brand) calc(l * 0.8) c calc(h - 60)) 40%, transparent), transparent 72%));
+}
+[data-slot="shell-backdrop"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--canvas, var(--sidebar)) calc(var(--hx-wallpaper-dim, 0.2) * 100%), transparent);
+}
+[data-slot="shell-backdrop"][data-calm="start"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--canvas, var(--sidebar)) 0 10rem, color-mix(in oklab, var(--canvas, var(--sidebar)) 55%, transparent) 19rem, transparent 55%);
+}
+[dir="rtl"] [data-slot="shell-backdrop"][data-calm="start"]::before {
+  background: linear-gradient(270deg, var(--canvas, var(--sidebar)) 0 10rem, color-mix(in oklab, var(--canvas, var(--sidebar)) 55%, transparent) 19rem, transparent 55%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-slot="shell-backdrop-image"], [data-slot="shell-backdrop"]::before { display: none; }
+}
