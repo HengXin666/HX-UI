@@ -1,0 +1,138 @@
+/*
+ * Seed 皮肤 (data-skin="seed"): 全部颜色由 14 个 seed 推导, 给 "主题即插件" 用. 宿主只写输入变量:
+ *   --hx-seed-canvas --hx-seed-sidebar --hx-seed-sheet --hx-seed-card --hx-seed-border --hx-seed-text --hx-seed-text-muted
+ *   --hx-seed-accent --hx-seed-accent-text --hx-seed-link --hx-seed-success --hx-seed-warning --hx-seed-danger --hx-seed-code-bg
+ *   --hx-contrast (0 柔和 .. 1 清晰, 默认 0.5)
+ * 其余 HX-UI 令牌 (含 --accent 悬停底, --input, --ring, --sidebar-*, --brand-soft, 图表 5 色) 全部用 color-mix(in oklab, ...) 推出来,
+ * 换任何一套配色都没有残块. 公式与纯函数 deriveSeedTokens (src/hooks/seed-theme.ts) 一一对应, 不跑 CSS 的端用它算同样的色值.
+ * 没写的 seed 取默认值: 深色优先, 默认就是 HX-AIOA v4 外观原型的 "默认" 预设 (#17181a / #e6e6e3 / #5ed3c3) 经 seedsFrom3 扩成的 14 色;
+ * --hx-seed-d-* 是这份默认值, 由 scripts/seed-check.ts 核对与 seedsFrom3 一致, 宿主不要写它们.
+ * 宿主按当前明暗写对应模式的 seed (写在 <html> 上, 和 data-skin 同一个元素); 不写 data-skin="seed" 时这里一条都不生效.
+ */
+
+[data-skin="seed"] {
+  --hx-seed-d-canvas: #f0f0ef;
+  --hx-seed-d-sidebar: #f0f0ef;
+  --hx-seed-d-sheet: #fafaf9;
+  --hx-seed-d-card: #fdfdfd;
+  --hx-seed-d-border: #1c1d1f1c;
+  --hx-seed-d-text: #1c1d1f;
+  --hx-seed-d-text-muted: #505152;
+  --hx-seed-d-accent: #0b7d70;
+  --hx-seed-d-accent-text: #f2fdfb;
+  --hx-seed-d-link: #007182;
+  --hx-seed-d-success: #008942;
+  --hx-seed-d-warning: #bb7400;
+  --hx-seed-d-danger: #d02b31;
+  --hx-seed-d-code-bg: #ededed;
+}
+
+.dark[data-skin="seed"], .dark [data-skin="seed"], [data-skin="seed"] .dark {
+  --hx-seed-d-canvas: #17181a;
+  --hx-seed-d-sidebar: #17181a;
+  --hx-seed-d-sheet: #1d1e20;
+  --hx-seed-d-card: #222325;
+  --hx-seed-d-border: #e6e6e317;
+  --hx-seed-d-text: #e6e6e3;
+  --hx-seed-d-text-muted: #a1a2a1;
+  --hx-seed-d-accent: #5ed3c3;
+  --hx-seed-d-accent-text: #091110;
+  --hx-seed-d-link: #5bcee6;
+  --hx-seed-d-success: #63ca84;
+  --hx-seed-d-warning: #ebb353;
+  --hx-seed-d-danger: #f26966;
+  --hx-seed-d-code-bg: #1a1b1d;
+}
+
+/*
+ * 本文件由 theme.css 在开头 @import, 排在 :root / .dark / [data-theme] 之前, 同级时会被它们盖掉.
+ * 所以写在 <html> 上时再加一条 :root[data-skin="seed"][data-skin] (0,3,0), 高过 :root, .dark 与 .dark[data-theme="ink"] 一类 (0,2,0):
+ * seed 与任何 data-theme 强调色同开时都听 seed (强调色就是 --hx-seed-accent). 写在子元素上时那几条本来就碰不到它.
+ */
+[data-skin="seed"], .dark[data-skin="seed"], .dark [data-skin="seed"], [data-skin="seed"] .dark, :root[data-skin="seed"][data-skin] {
+  --radius: 0.5rem;
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  /* 输入: 宿主写的 seed, 没写就用默认 */
+  --hx-s-canvas: var(--hx-seed-canvas, var(--hx-seed-d-canvas));
+  --hx-s-sidebar: var(--hx-seed-sidebar, var(--hx-seed-d-sidebar));
+  --hx-s-sheet: var(--hx-seed-sheet, var(--hx-seed-d-sheet));
+  --hx-s-card: var(--hx-seed-card, var(--hx-seed-d-card));
+  --hx-s-border: var(--hx-seed-border, var(--hx-seed-d-border));
+  --hx-s-text: var(--hx-seed-text, var(--hx-seed-d-text));
+  --hx-s-text-muted: var(--hx-seed-text-muted, var(--hx-seed-d-text-muted));
+  --hx-s-accent: var(--hx-seed-accent, var(--hx-seed-d-accent));
+  --hx-s-accent-text: var(--hx-seed-accent-text, var(--hx-seed-d-accent-text));
+  --hx-s-link: var(--hx-seed-link, var(--hx-seed-d-link));
+  --hx-s-success: var(--hx-seed-success, var(--hx-seed-d-success));
+  --hx-s-warning: var(--hx-seed-warning, var(--hx-seed-d-warning));
+  --hx-s-danger: var(--hx-seed-danger, var(--hx-seed-d-danger));
+  --hx-s-code-bg: var(--hx-seed-code-bg, var(--hx-seed-d-code-bg));
+  --hx-k: var(--hx-contrast, 0.5);
+
+  /* 面: seed 直给; 浮层比卡片亮一级, 次级底 / 静音底往前景抬 */
+  --background: var(--hx-s-sheet);
+  --foreground: var(--hx-s-text);
+  --card: var(--hx-s-card);
+  --card-foreground: var(--hx-s-text);
+  --popover: color-mix(in oklab, var(--hx-s-text) calc(2% + var(--hx-k) * 2%), var(--hx-s-card));
+  --popover-foreground: var(--hx-s-text);
+  --secondary: color-mix(in oklab, var(--hx-s-text) calc(5% + var(--hx-k) * 3.5%), var(--hx-s-sheet));
+  --secondary-foreground: var(--hx-s-text);
+  --muted: color-mix(in oklab, var(--hx-s-text) calc(4% + var(--hx-k) * 3%), var(--hx-s-sheet));
+  --canvas: var(--hx-s-canvas);
+  --code-bg: var(--hx-s-code-bg);
+  --sidebar: var(--hx-s-sidebar);
+
+  /* 交互底: 前景的透明度, 叠在哪个面上都对 */
+  --hx-hover: color-mix(in oklab, var(--hx-s-text) calc(4% + var(--hx-k) * 3%), transparent);
+  --hx-selected: color-mix(in oklab, var(--hx-s-text) calc(7% + var(--hx-k) * 5%), transparent);
+  --accent: var(--hx-hover);
+  --accent-foreground: var(--hx-s-text);
+  --sidebar-accent: var(--hx-selected);
+  --sidebar-accent-foreground: var(--hx-s-text);
+
+  /* 线: seed 描边, 输入框与强描边用前景透明度 */
+  --border: var(--hx-s-border);
+  --input: color-mix(in oklab, var(--hx-s-text) calc(9% + var(--hx-k) * 6%), transparent);
+  --hx-border-subtle: color-mix(in oklab, var(--hx-s-text) calc(5% + var(--hx-k) * 4%), transparent);
+  --hx-border-strong: color-mix(in oklab, var(--hx-s-text) calc(15% + var(--hx-k) * 10%), transparent);
+  --sidebar-border: var(--hx-s-border);
+
+  /* 字级: 次文字在对比度 <= 0.5 时就是 seed (不往底退, 守住可读性), 往上朝前景收, 最多 30% */
+  --muted-foreground: color-mix(in oklab, var(--hx-s-text) clamp(0%, (var(--hx-k) - 0.5) * 60%, 30%), var(--hx-s-text-muted));
+  --hx-text-faint: color-mix(in oklab, var(--hx-s-text) calc(32% + var(--hx-k) * 12%), var(--hx-s-sheet));
+  --sidebar-foreground: color-mix(in oklab, var(--hx-s-text) calc(82% + var(--hx-k) * 12%), var(--hx-s-sidebar));
+
+  /* 强调: 主按钮, 品牌色, 焦点环都是 accent */
+  --primary: var(--hx-s-accent);
+  --primary-foreground: var(--hx-s-accent-text);
+  --brand: var(--hx-s-accent);
+  --brand-foreground: var(--hx-s-accent-text);
+  --brand-soft: color-mix(in oklab, var(--hx-s-accent) calc(13% + var(--hx-k) * 6%), transparent);
+  --ring: var(--hx-s-accent);
+  --sidebar-primary: var(--hx-s-accent);
+  --sidebar-primary-foreground: var(--hx-s-accent-text);
+  --sidebar-ring: var(--hx-s-accent);
+
+  /* 语义色; 链接走 info */
+  --destructive: var(--hx-s-danger);
+  --success: var(--hx-s-success);
+  --warning: var(--hx-s-warning);
+  --info: var(--hx-s-link);
+
+  /* 图表 5 色: 强调色绕色相环每 72 度取一个 */
+  --chart-1: var(--hx-s-accent);
+  --chart-2: oklch(from var(--hx-s-accent) l c calc(h + 72));
+  --chart-3: oklch(from var(--hx-s-accent) l c calc(h + 144));
+  --chart-4: oklch(from var(--hx-s-accent) l c calc(h + 216));
+  --chart-5: oklch(from var(--hx-s-accent) l c calc(h + 288));
+}
+
+@layer utilities {
+  /* 字体: body 的 font-sans 是内联的字面值, 所以皮肤自己写一次 (同 multica.css) */
+  :is([data-skin="seed"], [data-skin="seed"] body) {
+    font-family: var(--font-sans);
+    font-feature-settings: normal;
+  }
+}

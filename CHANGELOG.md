@@ -4,6 +4,18 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+主题即插件的底座 (HengXin666/HX-AIOA 主题插件方案 H1): seed 皮肤, 全部颜色由 14 个输入色推导。
+
+### 新增
+
+- 皮肤 `seed` (`data-skin="seed"`, `src/styles/seed.css`): 宿主写 14 个 `--hx-seed-*` (canvas sidebar sheet card border text text-muted accent accent-text link success warning danger code-bg) 与 `--hx-contrast` (0..1), 其余令牌 (含 `--accent` 悬停底, `--input`, `--ring`, `--sidebar-*`, `--brand-soft`, 图表 5 色) 用 `color-mix(in oklab, ...)` 推导; 没写的取默认 seed, 深色优先, 等于 HX-AIOA v4 外观原型的默认预设; 和 `data-theme` 强调色同开时听 seed (强调色就是 `--hx-seed-accent`); `ThemeSkin` 与 `THEME_SKINS` 多一个 `"seed"`
+- 纯函数 (`@hx/ui/theme`, 根入口也有): `seedsFrom3` (背景 / 前景 / 强调色扩成 14 个 seed, 次文字不够 4.5 时自动往前景收), `seedVars`, `deriveSeedTokens` (与 seed.css 同一套公式, 输出 hex), `themeContrast` (9 组可读性检查), `SEED_KEYS` / `SEED_VARS` / `SEED_DEFAULTS`
+- 令牌 `--canvas` (`bg-canvas`) 与 `--code-bg` (`bg-code-bg`), 外壳派生令牌 `--hx-hover` `--hx-selected` `--hx-border-subtle` `--hx-border-strong` `--hx-text-faint`; 已有皮肤里它们指向 `--sidebar` `--muted` `--accent` `--border` `--input` `--muted-foreground`, 画面不变
+- `dist/tokens.json`: `skins.seed` (默认 seed 推出的完整一套) 与新段 `seed` (`formula`, 输入变量名, 默认三色, 14 个默认 seed, 推导结果); 已有键的值不变
+- 文档站 `#/ui/seed-skin`: v4 的 8 个预设与自定义三色, 对比度滑块, 可读性表; 顶栏皮肤下拉多一项 Seed
+
 ## 2.31.0
 
 HX-Email 前端改用 HX-UI 时缺的两件进库, 业务特化 (HengXin666/HX-Email#48): 页头 PageHeader, 选项数组选择器 OptionSelect。统计块沿用已有的 `StatTile` (`@hx/ui/data`)。

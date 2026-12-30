@@ -5,16 +5,17 @@
 export type ThemeMode = "light" | "dark" | "system";
 export type ThemeAccent = "indigo" | "emerald" | "rose" | "amber" | "zinc" | "ink";
 /**
- * 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 和 multica 见 theme.css 与同名 css.
+ * 皮肤: 与强调色正交, 换材质 (中性色, 描边, 阴影, 圆角, 动效). default 是原样, quiet 和 multica 见 theme.css 与同名 css;
+ * seed 的颜色全部由宿主写的 14 个 --hx-seed-* 变量推导 (seed.css, 纯函数在 seed-theme.ts), 没写时是深色优先的默认 seed.
  * DSH 不是皮肤: Agent 组件的 --hx-agent-* 令牌默认就是 DSH 的值 (agent.css), 其他控件不受影响.
  */
-export type ThemeSkin = "default" | "quiet" | "multica";
+export type ThemeSkin = "default" | "quiet" | "multica" | "seed";
 
 /*
  * 全部皮肤的有序清单, 文档站的切换器与导出的 tokens.json 都以 theme.css 为准, 这里只给 TS 端枚举用.
  */
 export const THEME_ACCENTS: readonly ThemeAccent[] = ["indigo", "emerald", "rose", "amber", "zinc", "ink"];
-export const THEME_SKINS: readonly ThemeSkin[] = ["default", "quiet", "multica"];
+export const THEME_SKINS: readonly ThemeSkin[] = ["default", "quiet", "multica", "seed"];
 
 /** ThemeProvider 默认的 localStorage 键; themeScript 读的也是它. */
 export const THEME_STORAGE_KEY = "hx-theme";
