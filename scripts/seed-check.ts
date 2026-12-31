@@ -1,7 +1,8 @@
 /**
  * seed 皮肤的纯函数自检 (src/hooks/seed-theme.ts) 与 seed.css 的一致性.  Run: node scripts/seed-check.ts
  * 覆盖: hex 解析与 OKLab 混色 (预乘 alpha), 三色扩 14 seed, seed.css 里的默认 seed 与 seedsFrom3 一致, 推导出的令牌与 seed.css 声明的一一对应,
- * 对比度 (默认两套, v4 原型 8 个预设在对比度 0 / 0.5 / 1 下都达标), 输入变量.
+ * 对比度 (默认两套, v4 原型 8 个预设在对比度 0 / 0.5 / 1 下都达标), 输入变量,
+ * 图表 5 色 (固定分类色板, 近灰强调色不再让 5 个系列同色, 每个系列对 sheet >= 3:1, seed.css 的常数与纯函数一致).
  * 浏览器里 color-mix 的计算值与 deriveSeedTokens 的差别在文档站 #/ui/seed-skin 里看.
  */
 import assert from "node:assert/strict";
@@ -24,6 +25,7 @@ export async function resolve(spec, ctx, next) {
 const s = await import("../src/hooks/seed-theme.ts");
 const { THEME_SKINS } = await import("../src/hooks/theme-script.ts");
 const CSS = readFileSync(join(import.meta.dirname, "../src/styles/seed.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const THEME_CSS = readFileSync(join(import.meta.dirname, "../src/styles/theme.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /* HX-AIOA v4 外观原型的 8 个预设 (底, 前景, 强调色), 主题插件 T1 的出发点 */
 const PRESETS: Record<string, [string, string, string]> = {
@@ -175,6 +177,120 @@ check("seedVars: 14 个 --hx-seed-* 加 --hx-contrast, 值规范成小写 hex, �
   assert.equal(v["--hx-seed-accent"], "#5ed3c3");
   assert.equal(v["--hx-contrast"], "1");
   assert.ok(THEME_SKINS.includes("seed"));
+});
+
+/* ---------------- 图表 5 色 ---------------- */
+
+/** HX-AIOA 的默认深色强调色是近灰 #E4E4E7: 2.32.0 里 5 个系列都由强调色转色相得来, 全是同一个灰 */
+const GREY = { dark: { bg: "#17181A", fg: "#E6E6E3", accent: "#E4E4E7" }, light: { bg: "#FAFAF9", fg: "#1C1D1F", accent: "#18181B" } };
+const oklab = (hex: string) => {
+  const { l, c, h } = s.hexOklch(hex);
+  return [l, c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)];
+};
+/** OKLab 欧氏距离; 0.02 左右人眼刚能分清, 图表系列要大得多 */
+const deltaE = (x: string, y: string) => Math.hypot(...oklab(x).map((v, i) => v - oklab(y)[i]));
+const charts = (t: Record<string, string>) => [1, 2, 3, 4, 5].map((n) => t[`chart-${n}`]);
+const minPairDE = (c: string[]) => Math.min(...c.flatMap((x, i) => c.slice(i + 1).map((y) => deltaE(x, y))));
+const allThemes = () => [
+  ...Object.entries(PRESETS).map(([n, [bg, fg, accent]]) => [n, { bg, fg, accent }] as const),
+  ["浅色默认", s.SEED_DEFAULT_INPUT.light] as const,
+  ["HX-AIOA 灰 (深)", GREY.dark] as const,
+  ["HX-AIOA 灰 (浅)", GREY.light] as const,
+];
+
+check("图表: 色板与 default / quiet / multica 皮肤同一组色相; 深色一档就是 theme.css 的暗色值 (chart-1 = 暗色 brand)", () => {
+  const lch = (v: string) => v.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)!.slice(1).map(Number);
+  const [p1, ...rest] = s.SEED_CHART_PALETTE;
+  /* theme.css 里同一选择器的块合起来 (选择器前可能挂着上一条 @ 规则的尾巴, 取最后一段) */
+  const block = (sel: string) => Object.fromEntries([...THEME_CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(";").pop()!.trim() === sel).flatMap((m) => [...m[2].matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()])));
+  const themeRoot = block(":root");
+  assert.deepEqual(lch(block(".dark").brand), [p1.dark, p1.c, p1.h]);
+  rest.forEach((p, i) => assert.deepEqual(lch(themeRoot[`chart-${i + 2}`]), [p.dark, p.c, p.h], `chart-${i + 2}`));
+});
+
+check("图表: seed.css 的 --chart-1..5 用的常数与 SEED_CHART_* 一致 (亮度两档, 色度, 色相, 门槛, 底线, 撞色距离)", () => {
+  const rule = declared('[data-skin="seed"], .dark*');
+  const lift = s.SEED_CHART_LIFT;
+  assert.equal(rule["hx-s-chart-on"], `clamp(0, (c - ${s.SEED_CHART_CHROMA_MIN}) * 100000, 1)`);
+  assert.equal(rule["hx-s-chart-on-ab"], `clamp(0, (hypot(a, b) - ${s.SEED_CHART_CHROMA_MIN}) * 100000, 1)`);
+  assert.equal(rule["hx-s-chart-dk"], "clamp(0, (0.5 - l) * 100000, 1)");
+  const [p1, ...rest] = s.SEED_CHART_PALETTE;
+  const c1 = rule["chart-1"];
+  for (const frag of [`(1 - b * 2) * ${p1.dark}, (l * 2 - 0.5) + ${lift})`, `(1 - b * 2) * ${p1.light}, (l * 2 - 0.5) - ${lift})`, `* ${p1.c})`, `* ${p1.h})`]) assert.ok(c1.includes(frag), `chart-1 缺 ${frag}`);
+  rest.forEach((p, i) => {
+    const v = rule[`chart-${i + 2}`];
+    assert.ok(rule[`hx-s-chart-d${p.h}`]?.startsWith(`min(max(h - ${p.h}, ${p.h} - h)`), `d${p.h}`);
+    for (const frag of [`max(${p.dark}, l + ${lift})`, `min(${p.light}, l - ${lift})`, `calc(${p.c} + `, `calc(${p.h} + `, `(${s.SEED_CHART_HUE_GAP} - var(--hx-s-chart-d${p.h}))`, `* ${p.h === 330 ? -55 : p1.h - p.h})`]) {
+      assert.ok(v.includes(frag), `chart-${i + 2} 缺 ${frag}`);
+    }
+  });
+});
+
+check("图表: 近灰强调色 (#E4E4E7 / #18181B) 时 5 个系列两两分得清, chart-1 是色板的靛, 不再是强调色的灰 (2.32.0 的回归)", () => {
+  for (const m of ["dark", "light"] as const) {
+    const seeds = s.seedsFrom3(GREY[m], 0.5, m);
+    const c = charts(s.deriveSeedTokens(seeds));
+    assert.equal(new Set(c).size, 5, `${m}: ${c.join(" ")}`);
+    assert.ok(minPairDE(c) >= 0.08, `${m}: 最近两色 ΔE ${minPairDE(c).toFixed(3)}`);
+    const p1 = s.SEED_CHART_PALETTE[0];
+    assert.equal(c[0], s.oklchHex(p1[m], p1.c, p1.h), `${m} chart-1`);
+    for (const x of c) assert.ok(s.hexOklch(x).c > 0.08, `${m}: ${x} 太灰`);
+  }
+});
+
+check("图表: 强调色够鲜艳时 chart-1 就是强调色 (8 个预设 + 浅色默认); 门槛按 OKLCH 色度 0.04", () => {
+  for (const [name, input] of allThemes().filter(([n]) => !n.startsWith("HX-AIOA"))) {
+    const seeds = s.seedsFrom3(input);
+    assert.equal(s.deriveSeedTokens(seeds)["chart-1"], seeds.accent, name);
+  }
+  const sheet = s.SEED_DEFAULTS.dark.sheet, p1 = s.SEED_CHART_PALETTE[0];
+  assert.equal(s.seedChartColors(sheet, s.oklchHex(0.75, 0.035, 30))[0], s.oklchHex(p1.dark, p1.c, p1.h), "色度 0.035 不跟");
+  assert.equal(s.seedChartColors(sheet, s.oklchHex(0.75, 0.045, 30))[0], s.oklchHex(0.75, 0.045, 30), "色度 0.045 跟");
+});
+
+check("图表: 强调色色相撞上色板某色时那一色换成靛; 青绿都近时只换更近的一个", () => {
+  const sheet = s.SEED_DEFAULTS.dark.sheet;
+  const [p1, teal, amber, , green] = s.SEED_CHART_PALETTE;
+  const hue = (x: string) => Math.round(s.hexOklch(x).h);
+  const c = charts(s.deriveSeedTokens(s.SEED_DEFAULTS.dark));
+  assert.ok(Math.abs(hue(c[1]) - p1.h) <= 2, `默认青强调色: chart-2 ${c[1]} 应换成靛`);
+  assert.ok(Math.abs(hue(c[2]) - amber.h) <= 2 && Math.abs(hue(c[4]) - green.h) <= 2);
+  const between = (h: number) => s.seedChartColors(sheet, s.oklchHex(0.75, 0.12, h)).map(hue);
+  const near = between(165), far = between(178);
+  assert.ok(Math.abs(near[4] - p1.h) <= 2 && Math.abs(near[1] - teal.h) <= 2, `165: ${near}`);
+  assert.ok(Math.abs(far[1] - p1.h) <= 2 && Math.abs(far[4] - green.h) <= 2, `178: ${far}`);
+  const tie = between(170);
+  assert.equal([tie[1], tie[4]].filter((x) => Math.abs(x - p1.h) <= 2).length, 1, `170: ${tie}`);
+  const grey = s.seedChartColors(sheet, "#e4e4e7").map(hue);
+  assert.ok(Math.abs(grey[1] - teal.h) <= 2, "近灰时不换");
+});
+
+check(`图表: 每个系列对 sheet >= ${s.SEED_CHART_MIN_CONTRAST}:1, 两两 ΔE >= 0.06 (预设与灰强调色, 对比度 0 / 0.5 / 1)`, () => {
+  for (const [name, input] of allThemes()) {
+    for (const k of [0, 0.5, 1]) {
+      const seeds = s.seedsFrom3(input, k);
+      const c = charts(s.deriveSeedTokens(seeds, k));
+      for (const x of c) assert.ok(s.contrastRatio(x, seeds.sheet) >= s.SEED_CHART_MIN_CONTRAST, `${name} @${k}: ${x} 对 ${seeds.sheet} ${s.contrastRatio(x, seeds.sheet).toFixed(2)}`);
+      assert.ok(minPairDE(c) >= 0.06, `${name} @${k}: ${c.join(" ")} 最近 ${minPairDE(c).toFixed(3)}`);
+    }
+  }
+});
+
+check(`图表: 底线对任意灰度 sheet 都成立 (L 0..1 每 0.01, 74 个强调色), 系列对 sheet >= ${s.SEED_CHART_MIN_CONTRAST}:1`, () => {
+  const accents = ["#e4e4e7", "#18181b", ...[0.5, 0.75].flatMap((l) => Array.from({ length: 36 }, (_, i) => s.oklchHex(l, 0.13, i * 10)))];
+  let worst = 99, at = "";
+  for (let i = 0; i <= 100; i++) {
+    const sheet = s.oklchHex(i / 100, 0, 0);
+    for (const a of accents) {
+      const c = s.seedChartColors(sheet, a);
+      const fixed = s.hexOklch(a).c < s.SEED_CHART_CHROMA_MIN ? c : c.slice(1);
+      for (const x of fixed) {
+        const r = s.contrastRatio(x, sheet);
+        if (r < worst) { worst = r; at = `sheet ${sheet} accent ${a} -> ${x}`; }
+      }
+    }
+  }
+  assert.ok(worst >= s.SEED_CHART_MIN_CONTRAST, `${worst.toFixed(2)} at ${at}`);
 });
 
 console.log(`\n${passed} checks passed`);

@@ -22,7 +22,57 @@ const SEED_PRESETS: Record<string, [string, string, string]> = {
   vesper: ["#101010", "#FFFFFF", "#FFC799"],
   monokai: ["#272822", "#F8F8F2", "#A6E22E"],
   light: ["#FAFAF9", "#1C1D1F", "#0B7D70"],
+  /* HX-AIOA 的默认强调色是近灰: 图表不能跟着它变灰 */
+  grey: ["#17181A", "#E6E6E3", "#E4E4E7"],
+  "grey-light": ["#FAFAF9", "#1C1D1F", "#18181B"],
 };
+
+/** 图表样例: 5 个系列各一根柱, 4 个季度; 图例点与概览块也读 --chart-1..5 */
+const SERIES = ["输入", "缓存", "写入", "思考", "输出"];
+const QUARTERS = [
+  [42, 30, 18, 24, 12],
+  [48, 36, 14, 30, 16],
+  [38, 44, 22, 26, 20],
+  [56, 40, 26, 34, 24],
+];
+
+function ChartSample() {
+  const W = 320, H = 132, pad = 18, band = (W - pad) / QUARTERS.length, bar = 9;
+  return (
+    <div className="grid gap-3 rounded-lg border p-3" aria-label="图表样例">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        {SERIES.map((s, i) => (
+          <span key={s} className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full" style={{ background: `var(--chart-${i + 1})` }} />
+            {s}
+          </span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="5 个系列的分组柱状图">
+        {[0, 0.5, 1].map((f) => (
+          <line key={f} x1={pad} x2={W} y1={8 + f * (H - 26)} y2={8 + f * (H - 26)} stroke="var(--border)" />
+        ))}
+        {QUARTERS.map((q, qi) => (
+          <g key={qi}>
+            {q.map((v, si) => {
+              const h = (v / 60) * (H - 26);
+              return <rect key={si} x={pad + qi * band + 8 + si * (bar + 2)} y={H - 18 - h} width={bar} height={h} rx={2} fill={`var(--chart-${si + 1})`} />;
+            })}
+            <text x={pad + qi * band + 8 + 2.5 * (bar + 2)} y={H - 4} textAnchor="middle" fontSize={10} fill="var(--muted-foreground)">Q{qi + 1}</text>
+          </g>
+        ))}
+      </svg>
+      <div className="grid grid-cols-5 gap-2">
+        {SERIES.map((s, i) => (
+          <div key={s} className="rounded-md bg-muted/60 px-2 py-1.5">
+            <div className="text-sm font-semibold tabular" style={{ color: `var(--chart-${i + 1})` }}>{QUARTERS[3][i]}</div>
+            <div className="truncate text-[11px] text-muted-foreground">{s}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const NAV = ["收件箱", "Agent 看板", "全局进展", "落实总账"];
 
@@ -91,11 +141,7 @@ export default function SeedSkinDemo({ values }: DemoProps) {
                   {report.ok ? "9 组文字与底色全部达标" : `${report.failed} 组不达标`}
                 </AlertDescription>
               </Alert>
-              <div className="grid grid-cols-5 gap-2" aria-label="图表 5 色">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <div key={n} className="h-8 rounded-md" style={{ background: `var(--chart-${n})` }} />
-                ))}
-              </div>
+              <ChartSample />
               <div className="grid gap-1 rounded-lg border p-3 text-xs">
                 {report.checks.map((c) => (
                   <div key={c.name} className="flex justify-between gap-3">

@@ -4,6 +4,17 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## Unreleased
+
+seed 皮肤的图表配色修正 (HengXin666/HX-AIOA 主题插件 W1 接 seed 皮肤时发现): 强调色近灰时图表 5 色全是同一个灰。
+
+### 修复
+
+- 皮肤 `seed`: 图表 5 色 (`--chart-1..5`, 以及读它们的图例点, 概览块, Agent 用量图) 原来全由强调色转色相得来, 强调色近灰 (HX-AIOA 默认深色强调色 `#E4E4E7`) 时 5 个系列同一个灰, 多系列图分不清。改为固定的分类色板, 色相同 default / quiet / multica (靛 275, 青 190, 琥珀 75, 品红 330, 绿 150), 深色一档就是 `theme.css` 的暗色值, 浅色一档压暗; 强调色 OKLCH 色度 >= 0.04 时 chart-1 跟强调色, 色相离强调色 < 30 度的那一色换成靛; 亮度过底线 (深色至少 sheet + 0.34, 浅色至多 sheet - 0.34), 每个系列对 sheet >= 3:1。`seed.css` 与 `deriveSeedTokens` 同一套式子 (浏览器计算值与纯函数逐通道差 <= 1/255); default / quiet / multica 画面不变
+- 新纯函数 `seedChartColors(sheet, accent)` 与常数 `SEED_CHART_PALETTE` `SEED_CHART_CHROMA_MIN` `SEED_CHART_HUE_GAP` `SEED_CHART_LIFT` `SEED_CHART_MIN_CONTRAST` (`@hx/ui/theme`; `seedChartColors` 根入口也有)
+- `dist/tokens.json`: `seed.formula` 升到 `"hx-ui-seed/2"`, `seed` 段多 `chart` (色板与各常数); `skins.seed` 与 `seed.derived` 的 `chart-1..5` 换成新值, 其余键不变
+- 文档站 `#/ui/seed-skin`: 图表样例 (图例点, 分组柱, 概览块) 代替原来的 5 个色块, 预设多 "灰强调色 (HX-AIOA 默认)" 与浅色版
+
 ## 2.32.0
 
 主题即插件的底座 (HengXin666/HX-AIOA 主题插件方案 H1): seed 皮肤, 全部颜色由 14 个输入色推导。

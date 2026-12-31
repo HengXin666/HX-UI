@@ -7,7 +7,7 @@
 export { cn } from "./lib/utils";
 export { ThemeProvider, useTheme, themeScript, THEME_STORAGE_KEY } from "./hooks/theme";
 export type { ThemeMode, ThemeAccent, ThemeSkin } from "./hooks/theme";
-export { SEED_KEYS, SEED_VARS, SEED_DEFAULTS, seedsFrom3, deriveSeedTokens, seedVars, themeContrast } from "./hooks/seed-theme";
+export { SEED_KEYS, SEED_VARS, SEED_DEFAULTS, seedsFrom3, deriveSeedTokens, seedChartColors, seedVars, themeContrast } from "./hooks/seed-theme";
 export type { SeedKey, SeedMode, SeedInput, ThemeSeeds } from "./hooks/seed-theme";
 export * as Motion from "./motion";
 export * as Effects from "./effects";

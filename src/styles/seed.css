@@ -3,7 +3,7 @@
  *   --hx-seed-canvas --hx-seed-sidebar --hx-seed-sheet --hx-seed-card --hx-seed-border --hx-seed-text --hx-seed-text-muted
  *   --hx-seed-accent --hx-seed-accent-text --hx-seed-link --hx-seed-success --hx-seed-warning --hx-seed-danger --hx-seed-code-bg
  *   --hx-contrast (0 柔和 .. 1 清晰, 默认 0.5)
- * 其余 HX-UI 令牌 (含 --accent 悬停底, --input, --ring, --sidebar-*, --brand-soft, 图表 5 色) 全部用 color-mix(in oklab, ...) 推出来,
+ * 其余 HX-UI 令牌 (含 --accent 悬停底, --input, --ring, --sidebar-*, --brand-soft) 全部用 color-mix(in oklab, ...) 推出来, 图表 5 色是固定色板 (见推导块末尾),
  * 换任何一套配色都没有残块. 公式与纯函数 deriveSeedTokens (src/hooks/seed-theme.ts) 一一对应, 不跑 CSS 的端用它算同样的色值.
  * 没写的 seed 取默认值: 深色优先, 默认就是 HX-AIOA v4 外观原型的 "默认" 预设 (#17181a / #e6e6e3 / #5ed3c3) 经 seedsFrom3 扩成的 14 色;
  * --hx-seed-d-* 是这份默认值, 由 scripts/seed-check.ts 核对与 seedsFrom3 一致, 宿主不要写它们.
@@ -121,12 +121,25 @@
   --warning: var(--hx-s-warning);
   --info: var(--hx-s-link);
 
-  /* 图表 5 色: 强调色绕色相环每 72 度取一个 */
-  --chart-1: var(--hx-s-accent);
-  --chart-2: oklch(from var(--hx-s-accent) l c calc(h + 72));
-  --chart-3: oklch(from var(--hx-s-accent) l c calc(h + 144));
-  --chart-4: oklch(from var(--hx-s-accent) l c calc(h + 216));
-  --chart-5: oklch(from var(--hx-s-accent) l c calc(h + 288));
+  /*
+   * 图表 5 色: 固定的分类色板 (色相同 default / quiet / multica: 靛 青 琥珀 品红 绿), 与纯函数 seedChartColors 一一对应.
+   * - 亮度按模式取 (sheet 的 OKLab L < 0.5 算深色), 再过底线: 深色至少 sheet + 0.34, 浅色至多 sheet - 0.34, 每个系列对 sheet >= 3:1.
+   * - chart-1 跟强调色, 只在强调色 OKLCH 色度 >= 0.04 时; 近灰的强调色 (#E4E4E7 一类) 用靛. 强调色色相离某一色 < 30 度时那一色换成靛 (青绿都近时换更近的).
+   * - CSS 没有 if: clamp(0, x * 100000, 1) 当阶跃. 相对颜色一次只能读一个来源色, 要同时用 sheet 与强调色时,
+   *   把两边各编进一个 oklab 色 (另一个通道填 0 或 0.5), color-mix 各半是逐通道平均, 外层 calc(x * 2 [- 0.5]) 还原, 是精确算术.
+   */
+  --hx-s-chart-dk: clamp(0, (0.5 - l) * 100000, 1);
+  --hx-s-chart-on: clamp(0, (c - 0.04) * 100000, 1);
+  --hx-s-chart-on-ab: clamp(0, (hypot(a, b) - 0.04) * 100000, 1);
+  --hx-s-chart-d190: min(max(h - 190, 190 - h), 360 - max(h - 190, 190 - h));
+  --hx-s-chart-d75: min(max(h - 75, 75 - h), 360 - max(h - 75, 75 - h));
+  --hx-s-chart-d330: min(max(h - 330, 330 - h), 360 - max(h - 330, 330 - h));
+  --hx-s-chart-d150: min(max(h - 150, 150 - h), 360 - max(h - 150, 150 - h));
+  --chart-1: oklab(from color-mix(in oklab, oklab(from color-mix(in oklab, oklab(from var(--hx-s-sheet) l 0 0 / 1), oklab(from var(--hx-s-accent) 0.5 calc(var(--hx-s-chart-on-ab) * l) var(--hx-s-chart-on-ab) / 1)) calc(clamp(0, (0.5 - (l * 2 - 0.5)) * 100000, 1) * max(a * 2 + (1 - b * 2) * 0.68, (l * 2 - 0.5) + 0.34) + (1 - clamp(0, (0.5 - (l * 2 - 0.5)) * 100000, 1)) * min(a * 2 + (1 - b * 2) * 0.56, (l * 2 - 0.5) - 0.34)) 0 0 / 1), oklch(from var(--hx-s-accent) 0.5 calc(var(--hx-s-chart-on) * c + (1 - var(--hx-s-chart-on)) * 0.19) calc(var(--hx-s-chart-on) * h + (1 - var(--hx-s-chart-on)) * 275) / 1)) calc(l * 2 - 0.5) calc(a * 2) calc(b * 2) / 1);
+  --chart-2: oklab(from color-mix(in oklab, oklab(from var(--hx-s-sheet) calc(var(--hx-s-chart-dk) * max(0.7, l + 0.34) + (1 - var(--hx-s-chart-dk)) * min(0.56, l - 0.34)) 0 0 / 1), oklch(from var(--hx-s-accent) 0.5 calc(0.14 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d190)) * 100000, 1) * clamp(0, (var(--hx-s-chart-d150) - var(--hx-s-chart-d190)) * 100000, 1) * 0.05) calc(190 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d190)) * 100000, 1) * clamp(0, (var(--hx-s-chart-d150) - var(--hx-s-chart-d190)) * 100000, 1) * 85) / 1)) calc(l * 2 - 0.5) calc(a * 2) calc(b * 2) / 1);
+  --chart-3: oklab(from color-mix(in oklab, oklab(from var(--hx-s-sheet) calc(var(--hx-s-chart-dk) * max(0.75, l + 0.34) + (1 - var(--hx-s-chart-dk)) * min(0.6, l - 0.34)) 0 0 / 1), oklch(from var(--hx-s-accent) 0.5 calc(0.15 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d75)) * 100000, 1) * 0.04) calc(75 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d75)) * 100000, 1) * 200) / 1)) calc(l * 2 - 0.5) calc(a * 2) calc(b * 2) / 1);
+  --chart-4: oklab(from color-mix(in oklab, oklab(from var(--hx-s-sheet) calc(var(--hx-s-chart-dk) * max(0.65, l + 0.34) + (1 - var(--hx-s-chart-dk)) * min(0.56, l - 0.34)) 0 0 / 1), oklch(from var(--hx-s-accent) 0.5 calc(0.2 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d330)) * 100000, 1) * -0.01) calc(330 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d330)) * 100000, 1) * -55) / 1)) calc(l * 2 - 0.5) calc(a * 2) calc(b * 2) / 1);
+  --chart-5: oklab(from color-mix(in oklab, oklab(from var(--hx-s-sheet) calc(var(--hx-s-chart-dk) * max(0.6, l + 0.34) + (1 - var(--hx-s-chart-dk)) * min(0.54, l - 0.34)) 0 0 / 1), oklch(from var(--hx-s-accent) 0.5 calc(0.12 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d150)) * 100000, 1) * clamp(0, (var(--hx-s-chart-d190) - var(--hx-s-chart-d150)) * 100000 + 1, 1) * 0.07) calc(150 + var(--hx-s-chart-on) * clamp(0, (30 - var(--hx-s-chart-d150)) * 100000, 1) * clamp(0, (var(--hx-s-chart-d190) - var(--hx-s-chart-d150)) * 100000 + 1, 1) * 125) / 1)) calc(l * 2 - 0.5) calc(a * 2) calc(b * 2) / 1);
 }
 
 @layer utilities {
