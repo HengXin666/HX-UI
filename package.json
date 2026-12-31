@@ -153,12 +153,13 @@
     "check:budgets": "node --experimental-strip-types scripts/check-budgets.ts",
     "check:bp": "node scripts/bp-check.ts",
     "check:agent": "node scripts/agent-check.ts",
+    "check:material": "node scripts/material-check.ts",
     "check:client": "node scripts/check-client.ts",
     "check:dsh": "node scripts/dsh-skin.ts",
     "check:components": "node scripts/ui-check.ts && node scripts/option-select-check.ts && node scripts/file-icon-check.ts && node scripts/signature-check.ts && node scripts/storage-scan-check.ts && node scripts/seed-check.ts",
     "check:biz": "node scripts/biz-check.ts",
     "gen:file-icons": "node scripts/gen-file-icon-theme.ts",
-    "check": "npm run check:budgets && npm run check:client && npm run check:components && npm run check:biz"
+    "check": "npm run check:budgets && npm run check:client && npm run check:components && npm run check:material && npm run check:biz"
   },
   "peerDependencies": {
     "@react-three/drei": "^10.0.0",

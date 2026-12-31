@@ -8,6 +8,8 @@
 
 主题即插件的底座 (HengXin666/HX-AIOA 主题插件方案 H1): seed 皮肤, 全部颜色由 14 个输入色推导。
 
+主题即插件的外壳一层 (HengXin666/HX-AIOA 主题插件方案 H2): 窗口材质与基准字号, 和皮肤正交。
+
 ### 新增
 
 - 皮肤 `seed` (`data-skin="seed"`, `src/styles/seed.css`): 宿主写 14 个 `--hx-seed-*` (canvas sidebar sheet card border text text-muted accent accent-text link success warning danger code-bg) 与 `--hx-contrast` (0..1), 其余令牌 (含 `--accent` 悬停底, `--input`, `--ring`, `--sidebar-*`, `--brand-soft`, 图表 5 色) 用 `color-mix(in oklab, ...)` 推导; 没写的取默认 seed, 深色优先, 等于 HX-AIOA v4 外观原型的默认预设; 和 `data-theme` 强调色同开时听 seed (强调色就是 `--hx-seed-accent`); `ThemeSkin` 与 `THEME_SKINS` 多一个 `"seed"`
@@ -15,6 +17,12 @@
 - 令牌 `--canvas` (`bg-canvas`) 与 `--code-bg` (`bg-code-bg`), 外壳派生令牌 `--hx-hover` `--hx-selected` `--hx-border-subtle` `--hx-border-strong` `--hx-text-faint`; 已有皮肤里它们指向 `--sidebar` `--muted` `--accent` `--border` `--input` `--muted-foreground`, 画面不变
 - `dist/tokens.json`: `skins.seed` (默认 seed 推出的完整一套) 与新段 `seed` (`formula`, 输入变量名, 默认三色, 14 个默认 seed, 推导结果); 已有键的值不变
 - 文档站 `#/ui/seed-skin`: v4 的 8 个预设与自定义三色, 对比度滑块, 可读性表; 顶栏皮肤下拉多一项 Seed
+- 窗口材质 `data-material` (`src/styles/material.css`): `flat` `paper` `glass` `relief` `solid` 五档, 每档一组数值令牌 (`--hx-sheet-gap` `--hx-sheet-radius` `--hx-sheet-edge` `--hx-sheet-shadow` `--hx-sheet-bg` `--hx-sheet-alpha` `--hx-sidebar-alpha` `--hx-shell-alpha` `--hx-blur-sidebar` `--hx-blur-surface` `--hx-blur-overlay` `--hx-elevation-card` `--hx-elevation-float` `--hx-noise` `--hx-hairline`, 以及 `--radius`); 作用在 `Sidebar variant="inset"` + `SidebarInset`, 卡片, 浮层, `data-hx-region="window | sidebar | sheet | popover | dialog"`; 写在 `<html>` 上时 `--radius` 盖过 `:root` 与皮肤里的值; 不写时画面不变; 系统减少透明度时模糊归零, 面不透明
+- `SHELL_LOOKS` / `shellLookAttrs(look, fontSize?)` / `THEME_MATERIALS` / `FONT_SIZES` (`@hx/ui/theme`): 外观页 平面 (flat 无缝) / 嵌板 (flat) / 壁纸 (glass + 壁纸层) 的映射
+- `ShellBackdrop` (`@hx/ui/ui/shell-backdrop`): 壁纸层, 外壳底色 + 图片 (`--hx-wallpaper`) 或强调色抽象渐变 + 压暗 + 侧栏一侧渐隐; server-safe
+- 基准字号 `--hx-font-size`: `text-sm` 就是它, `text-xs` / `text-base` / `text-lg` / `text-xl` 按原来的差值跟着走; 不写时与 Tailwind 默认值相同
+- `dist/tokens.json` 新段 `material` (每档合并后的数值令牌, 字号变量名); 已有键不变
+- 文档站 `#/ui/material`: 三档与五档材质, 字号, 壁纸层
 
 ## 2.31.0
 

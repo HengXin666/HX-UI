@@ -11,3 +11,5 @@ export {
 export type { SeedKey, SeedMode, SeedInput, ThemeSeeds, SeedContrastCheck } from "./seed-theme";
 export { themeScript, THEME_STORAGE_KEY, THEME_ACCENTS, THEME_SKINS } from "./theme-script";
 export type { ThemeMode, ThemeAccent, ThemeSkin } from "./theme-script";
+export { THEME_MATERIALS, SHELL_LOOKS, FONT_SIZE_VAR, FONT_SIZES, shellLookAttrs } from "./material";
+export type { ThemeMaterial, ShellLook, ShellLookSpec } from "./material";
