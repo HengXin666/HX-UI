@@ -4,7 +4,7 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## Unreleased
+## 2.32.0
 
 主题即插件的底座 (HengXin666/HX-AIOA 主题插件方案 H1): seed 皮肤, 全部颜色由 14 个输入色推导。
 
