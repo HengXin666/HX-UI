@@ -4,7 +4,7 @@
  * (安卓, 图表 canvas, <meta name="theme-color">, 主题校验与测试) 算出同样的 sRGB 色值. 两边一致由 scripts/seed-check.ts 守.
  * 不写 "use client": 没有 hook 与浏览器全局, 服务端和 Node 脚本都能直接用.
  */
-import { SEED_DEFAULT_CONTRAST, SEED_DEFAULT_INPUT } from "../styles/seed-defaults";
+import { SEED_CHART_PALETTE, SEED_DEFAULT_CONTRAST, SEED_DEFAULT_INPUT } from "../styles/seed-defaults";
 
 export type SeedMode = "light" | "dark";
 
@@ -47,7 +47,7 @@ export const SEED_VARS = Object.fromEntries(SEED_KEYS.map((k) => [k, `--hx-seed-
 /** 对比度输入变量, 0..1, 不写时 0.5 */
 export const SEED_CONTRAST_VAR = "--hx-contrast";
 
-export { SEED_DEFAULT_CONTRAST, SEED_DEFAULT_INPUT };
+export { SEED_CHART_PALETTE, SEED_DEFAULT_CONTRAST, SEED_DEFAULT_INPUT };
 
 /* ---------------- 颜色: sRGB <-> OKLab, 与 CSS Color 4 / 5 同一套矩阵 ---------------- */
 
@@ -231,12 +231,60 @@ export const SEED_DEFAULTS: Record<SeedMode, ThemeSeeds> = {
   light: seedsFrom3(SEED_DEFAULT_INPUT.light, SEED_DEFAULT_CONTRAST, "light"),
 };
 
+/* ---------------- 图表 5 色 (与 seed.css 的 --chart-1..5 一一对应) ---------------- */
+
+/** chart-1 跟强调色的门槛: 强调色 OKLCH 色度不到它 (近灰, 如 HX-AIOA 默认深色强调色) 时 chart-1 用色板第一色 */
+export const SEED_CHART_CHROMA_MIN = 0.04;
+/** 强调色色相离色板某色不到这么多度时, 那一色让位给色板第一色 (靛), 免得和 chart-1 撞色 */
+export const SEED_CHART_HUE_GAP = 30;
+/** 亮度底线: 深色模式里每个系列至少比 sheet 亮这么多 (OKLab L), 浅色模式至少暗这么多 */
+export const SEED_CHART_LIFT = 0.34;
+/** 每个系列对 sheet 的最低对比度 (WCAG 1.4.11 非文字), 由 SEED_CHART_LIFT 保证, scripts/seed-check.ts 核对 */
+export const SEED_CHART_MIN_CONTRAST = 3;
+
+/* CSS 里没有 if: 用 clamp(0, x * 1e5, 1) 当阶跃, 两边写同一个式子, 结果才逐位一致 */
+const STEP = 100000;
+const step = (x: number) => clamp01(x * STEP);
+const hueDist = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+/** sheet 亮度 sL 上的系列亮度: 深色 (sL < 0.5) 取 max(深色一档, sL + LIFT), 浅色取 min(浅色一档, sL - LIFT) */
+function chartL(sL: number, dark: number, light: number): number {
+  const dk = step(0.5 - sL);
+  return dk * Math.max(dark, sL + SEED_CHART_LIFT) + (1 - dk) * Math.min(light, sL - SEED_CHART_LIFT);
+}
+
+/**
+ * 图表 5 色. chart-1 = 强调色 (色度够时) 或色板第一色; chart-2..5 = 色板后四色, 色相撞上强调色的那一色换成色板第一色
+ * (青和绿只差 40 度, 两个都近时让更近的那个换); 每一色的亮度都过 chartL 的底线, 所以对 sheet 至少 3:1.
+ */
+export function seedChartColors(sheet: string, accent: string): string[] {
+  const sL = hexOklch(sheet).l;
+  const a = hexOklch(accent);
+  const s = step(a.c - SEED_CHART_CHROMA_MIN);
+  const [p1, ...rest] = SEED_CHART_PALETTE;
+  const chart1 = oklchHex(
+    chartL(sL, s * a.l + (1 - s) * p1.dark, s * a.l + (1 - s) * p1.light),
+    s * a.c + (1 - s) * p1.c,
+    s * a.h + (1 - s) * p1.h,
+  );
+  const near = (p: { h: number }) => step(SEED_CHART_HUE_GAP - hueDist(a.h, p.h));
+  const dTeal = hueDist(a.h, rest[0].h), dGreen = hueDist(a.h, rest[3].h);
+  const tie = [step(dGreen - dTeal), 1, 1, step(dTeal - dGreen + 1 / STEP)];
+  return [
+    chart1,
+    ...rest.map((p, i) => {
+      const w = s * near(p) * tie[i];
+      return oklchHex(chartL(sL, p.dark, p.light), p.c + w * (p1.c - p.c), p.h + w * (p1.h - p.h));
+    }),
+  ];
+}
+
 /* ---------------- 14 seed -> 全部令牌 (与 seed.css 一一对应) ---------------- */
 
 /**
  * 推导 HX-UI 的全部颜色令牌, 键是不带 -- 的变量名, 值是 sRGB hex (半透明带 alpha).
  * 面 = seed 直给, 悬停 / 选中 / 输入框描边 = 前景的透明度, 字级 = 前景往内容面混, 都乘对比度系数;
- * 图表 5 色 = 强调色绕色相环每 72 度取一个.
+ * 图表 5 色 = 固定分类色板 (seedChartColors), 强调色够鲜艳时 chart-1 跟它.
  */
 export function deriveSeedTokens(seeds: ThemeSeeds, contrast = SEED_DEFAULT_CONTRAST): Record<string, string> {
   const k = clampK(contrast);
@@ -246,7 +294,7 @@ export function deriveSeedTokens(seeds: ThemeSeeds, contrast = SEED_DEFAULT_CONT
   const muted = mixOklab(s.text, Math.min(0.3, Math.max(0, (k - 0.5) * 0.6)), s.textMuted);
   const hover = text(0.04 + k * 0.03, TRANSPARENT);
   const selected = text(0.07 + k * 0.05, TRANSPARENT);
-  const a = hexOklch(s.accent);
+  const chart = seedChartColors(s.sheet, s.accent);
   return {
     background: s.sheet,
     foreground: s.text,
@@ -272,11 +320,11 @@ export function deriveSeedTokens(seeds: ThemeSeeds, contrast = SEED_DEFAULT_CONT
     brand: s.accent,
     "brand-foreground": s.accentText,
     "brand-soft": mixOklab(s.accent, 0.13 + k * 0.06, TRANSPARENT),
-    "chart-1": s.accent,
-    "chart-2": oklchHex(a.l, a.c, (a.h + 72) % 360),
-    "chart-3": oklchHex(a.l, a.c, (a.h + 144) % 360),
-    "chart-4": oklchHex(a.l, a.c, (a.h + 216) % 360),
-    "chart-5": oklchHex(a.l, a.c, (a.h + 288) % 360),
+    "chart-1": chart[0],
+    "chart-2": chart[1],
+    "chart-3": chart[2],
+    "chart-4": chart[3],
+    "chart-5": chart[4],
     sidebar: s.sidebar,
     "sidebar-foreground": text(0.82 + k * 0.12, s.sidebar),
     "sidebar-primary": s.accent,

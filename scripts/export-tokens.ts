@@ -37,7 +37,7 @@ const THEME_CSS = ["theme.css"].map((f) => join(ROOT, "src", "styles", f));
 const UI_DIR = join(ROOT, "src", "components", "ui");
 const SCHEMA = "hx-ui-tokens/1";
 /* seed 推导公式的版本: seed.css 与 deriveSeedTokens 的系数改了就加一 */
-const SEED_FORMULA = "hx-ui-seed/1";
+const SEED_FORMULA = "hx-ui-seed/2";
 const ROOT_FONT_PX = 16;
 const RADIUS_STEPS: Record<string, number> = { sm: -4, md: -2, lg: 0, xl: 4, "2xl": 10, "3xl": 16 };
 const SKIN = /\[data-(?:theme|skin)="([a-z]+)"\]/;
@@ -191,6 +191,13 @@ function tokens() {
     contrast: seedTheme.SEED_DEFAULT_CONTRAST,
     input: seedTheme.SEED_DEFAULT_INPUT,
     defaults: seedTheme.SEED_DEFAULTS,
+    chart: {
+      palette: seedTheme.SEED_CHART_PALETTE,
+      chromaMin: seedTheme.SEED_CHART_CHROMA_MIN,
+      hueGap: seedTheme.SEED_CHART_HUE_GAP,
+      lift: seedTheme.SEED_CHART_LIFT,
+      minContrast: seedTheme.SEED_CHART_MIN_CONTRAST,
+    },
     derived,
   };
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));

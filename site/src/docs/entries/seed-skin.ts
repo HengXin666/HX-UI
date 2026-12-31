@@ -10,6 +10,8 @@ const PRESET_OPTIONS = [
   { value: "vesper", label: "Vesper" },
   { value: "monokai", label: "Monokai" },
   { value: "light", label: "浅色默认" },
+  { value: "grey", label: "灰强调色 (HX-AIOA 默认)" },
+  { value: "grey-light", label: "灰强调色 (浅色)" },
   { value: "custom", label: "自定义三色" },
 ];
 
@@ -21,7 +23,7 @@ export const seedSkin: DocEntry = {
   section: "ui",
   group: "展示",
   description:
-    "第四套皮肤, 给 \"主题即插件\" 用: <html data-skin=\"seed\"> 之后, 宿主只写 14 个 --hx-seed-* 输入变量 (canvas sidebar sheet card border text text-muted accent accent-text link success warning danger code-bg) 和 --hx-contrast (0..1), 其余令牌 (含悬停底 --accent, --input, --ring, --sidebar-*, --brand-soft, 图表 5 色) 全部用 color-mix(in oklab, ...) 推导, 换任何配色都没有残块。没写的 seed 取默认值: 深色优先, 就是 HX-AIOA v4 外观原型的默认预设。纯函数 seedsFrom3 把用户给的 背景 / 前景 / 强调色 扩成 14 个 seed (次文字不够 4.5 时自动往前景收), deriveSeedTokens 算出与 CSS 同样的色值给安卓与图表, themeContrast 按 9 组文字与底色检查可读性。新令牌 --canvas (窗口外壳底) 与 --code-bg (代码块底), 其它皮肤里分别指向 --sidebar 与 --muted, 画面不变。",
+    "第四套皮肤, 给 \"主题即插件\" 用: <html data-skin=\"seed\"> 之后, 宿主只写 14 个 --hx-seed-* 输入变量 (canvas sidebar sheet card border text text-muted accent accent-text link success warning danger code-bg) 和 --hx-contrast (0..1), 其余令牌 (含悬停底 --accent, --input, --ring, --sidebar-*, --brand-soft) 全部用 color-mix(in oklab, ...) 推导, 换任何配色都没有残块。没写的 seed 取默认值: 深色优先, 就是 HX-AIOA v4 外观原型的默认预设。纯函数 seedsFrom3 把用户给的 背景 / 前景 / 强调色 扩成 14 个 seed (次文字不够 4.5 时自动往前景收), deriveSeedTokens 算出与 CSS 同样的色值给安卓与图表, themeContrast 按 9 组文字与底色检查可读性。图表 5 色是固定的分类色板 (靛 青 琥珀 品红 绿, 同其它皮肤), 强调色 OKLCH 色度 >= 0.04 时 chart-1 跟强调色, 近灰的强调色 (HX-AIOA 默认的 #E4E4E7) 不再让 5 个系列同色; 每个系列对 sheet 至少 3:1, seedChartColors 算出同样的色值。新令牌 --canvas (窗口外壳底) 与 --code-bg (代码块底), 其它皮肤里分别指向 --sidebar 与 --muted, 画面不变。",
   file: "src/styles/seed.css",
   importFrom: "@hx/ui/theme",
   demo: () => import("./seed-skin.demo"),
@@ -36,6 +38,7 @@ export const seedSkin: DocEntry = {
     { label: "Nord", values: { preset: "nord" } },
     { label: "Gruvbox", values: { preset: "gruvbox" } },
     { label: "浅色", values: { preset: "light" } },
+    { label: "灰强调色", values: { preset: "grey" } },
   ],
   controls: [
     { type: "select", key: "preset", label: "预设", options: PRESET_OPTIONS },
@@ -64,6 +67,7 @@ deriveSeedTokens(seeds, 0.5).background; // "#343a46"`,
     { name: "--hx-contrast", type: "0..1", default: "0.5", description: "悬停 / 选中底, 输入框与强描边, 第三级文字的深浅; 次文字在 0.5 以上往前景收。" },
     { name: "seedsFrom3(input, contrast?, mode?)", type: "(SeedInput, number, SeedMode) => ThemeSeeds", description: "三色扩成 14 个 seed; 模式不给时按底色亮度判断。" },
     { name: "deriveSeedTokens(seeds, contrast?)", type: "(ThemeSeeds, number) => Record<string, string>", description: "与 seed.css 同一套公式, 输出 sRGB hex (半透明带 alpha), 键是不带 -- 的变量名。" },
+    { name: "seedChartColors(sheet, accent)", type: "(string, string) => string[]", description: "图表 5 色: 固定色板, 亮度按 sheet 判模式并过底线 (对 sheet >= 3:1); 强调色色度 >= SEED_CHART_CHROMA_MIN (0.04) 时 chart-1 是强调色, 色相离它 < 30 度的那一色换成靛。deriveSeedTokens 的 chart-1..5 就是它。" },
     { name: "themeContrast(seeds, contrast?)", type: "(ThemeSeeds, number) => { ok, failed, checks }", description: "9 组可读性检查, 半透明的面先叠在 canvas 上。" },
     { name: "seedVars(seeds, contrast?)", type: "(ThemeSeeds, number) => Record<string, string>", description: "要写到根元素 style 上的 15 个变量。" },
     { name: "SEED_DEFAULTS / SEED_DEFAULT_INPUT", type: "Record<SeedMode, ThemeSeeds>", description: "默认 seed 与它们的出处三色; tokens.json 的 seed 段是同一份。" },
