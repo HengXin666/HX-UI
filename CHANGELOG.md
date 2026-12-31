@@ -4,7 +4,7 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
-## Unreleased
+## 2.33.0
 
 seed 皮肤的图表配色修正 (HengXin666/HX-AIOA 主题插件 W1 接 seed 皮肤时发现): 强调色近灰时图表 5 色全是同一个灰。
 
