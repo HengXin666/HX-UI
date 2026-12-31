@@ -3,13 +3,30 @@
  *   node scripts/export-tokens.ts [输出目录, 默认 dist]
  *
  *   dist/tokens.json      theme.css 里的亮 / 暗令牌, 每个皮肤 (data-theme 强调色, data-skin 材质) 合并后的完整一套, 颜色给 sRGB 十六进制;
- *                         圆角 (px), 动效时长与缓动, 字体, 字号阶与字距, 毛玻璃模糊 (px), 投影 (亮 / 暗, 皮肤改过的另列), 图标集版本
+ *                         圆角 (px), 动效时长与缓动, 字体, 字号阶与字距, 毛玻璃模糊 (px), 投影 (亮 / 暗, 皮肤改过的另列), 图标集版本;
+ *                         seed 皮肤 (seed.css 用 color-mix 推导, 这里解析不了) 用 deriveSeedTokens 按默认 seed 算出 skins.seed,
+ *                         另出 seed 段: 输入变量名, 默认三色与 14 个 seed, 推导结果, 给安卓按同一份数据核对
  *   dist/components.json  src/components/ui 下每个 cva 定义的变体与尺寸, 供其它端对照实现
  * 不引新依赖: CSS 与 cva 都只解析库里自己的写法.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { register } from "node:module";
 import { fileURLToPath } from "node:url";
+
+/* src 里的模块按打包器习惯省略 .ts 后缀, Node 直接跑时补上 (同 agent-check.ts) */
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`
+export async function resolve(spec, ctx, next) {
+  try { return await next(spec, ctx); }
+  catch (e) {
+    if (spec.startsWith(".") && !/\\.[cm]?[jt]sx?$/.test(spec)) return next(spec + ".ts", ctx);
+    throw e;
+  }
+}`),
+);
+const seedTheme = await import("../src/hooks/seed-theme.ts");
 
 type Vars = Record<string, string>;
 type Mode = "light" | "dark";
@@ -19,6 +36,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const THEME_CSS = ["theme.css"].map((f) => join(ROOT, "src", "styles", f));
 const UI_DIR = join(ROOT, "src", "components", "ui");
 const SCHEMA = "hx-ui-tokens/1";
+/* seed 推导公式的版本: seed.css 与 deriveSeedTokens 的系数改了就加一 */
+const SEED_FORMULA = "hx-ui-seed/1";
 const ROOT_FONT_PX = 16;
 const RADIUS_STEPS: Record<string, number> = { sm: -4, md: -2, lg: 0, xl: 4, "2xl": 10, "3xl": 16 };
 const SKIN = /\[data-(?:theme|skin)="([a-z]+)"\]/;
@@ -143,12 +162,25 @@ function tokens() {
       dark: prefixed({ ...base.light, ...base.dark, ...skin.light, ...skin.dark }, "shadow-"),
     };
   }
+  const derived = { light: seedTheme.deriveSeedTokens(seedTheme.SEED_DEFAULTS.light), dark: seedTheme.deriveSeedTokens(seedTheme.SEED_DEFAULTS.dark) };
+  skins.seed = { light: { ...colors(base.light), ...derived.light }, dark: { ...colors({ ...base.light, ...base.dark }), ...derived.dark } };
+  const seed = {
+    formula: SEED_FORMULA,
+    keys: seedTheme.SEED_KEYS,
+    vars: seedTheme.SEED_VARS,
+    contrastVar: seedTheme.SEED_CONTRAST_VAR,
+    contrast: seedTheme.SEED_DEFAULT_CONTRAST,
+    input: seedTheme.SEED_DEFAULT_INPUT,
+    defaults: seedTheme.SEED_DEFAULTS,
+    derived,
+  };
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   return {
     $schema: SCHEMA,
     version: pkg.version as string,
     colors: { light: colors(base.light), dark: colors({ ...base.light, ...base.dark }) },
     skins,
+    seed,
     radius: radius(base.light),
     motion: motion(base.light),
     font: { sans: font["font-sans"] ?? "", mono: font["font-mono"] ?? "" },

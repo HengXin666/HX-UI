@@ -96,6 +96,7 @@ const copies: [string, string][] = [
   ["src/styles/spectrum.css", "dist/styles/spectrum.css"],
   ["src/styles/quiet.css", "dist/styles/quiet.css"],
   ["src/styles/multica.css", "dist/styles/multica.css"],
+  ["src/styles/seed.css", "dist/styles/seed.css"],
   ["src/blueprint/ui/blueprint.css", "dist/blueprint/ui/blueprint.css"],
   ["src/agent/agent.css", "dist/agent/agent.css"],
   ["src/agent/flow.css", "dist/agent/flow.css"],
@@ -134,7 +135,7 @@ writeFileSync(
  *   @import "@hx/ui/tailwind.css";
  *   @import "@hx/ui/blueprint.css";   (只在用蓝图时)
  *   @import "@hx/ui/agent.css";       (只在用 Agent 界面时)
- * 带上令牌 (:root / .dark, quiet 与 multica 皮肤), @theme 映射, 基础样式, 特效关键帧, Spin 的样式;
+ * 带上令牌 (:root / .dark, quiet, multica 与 seed 皮肤), @theme 映射, 基础样式, 特效关键帧, Spin 的样式;
  * 组件用到的工具类由你的 Tailwind 扫描下面的 @source 生成 (不要再引 styles.css). 不含蓝图和 Agent.
  */
 @import "./styles/theme.css";
