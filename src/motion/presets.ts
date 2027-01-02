@@ -1,13 +1,16 @@
 import type { Transition, Variants } from "motion/react";
+import { SPRING_TOKENS, springOf } from "./springs";
 
-/** 弹簧档位: 统一手感, 组件里不写裸数字. */
+/** 弹簧档位: 统一手感, 组件里不写裸数字. 前四档由令牌 (springs.ts) 换算, follow 只有 Web 的指针跟随用, 不进令牌. */
 export const spring = {
   /** 按压 / 小控件: 快, 几乎不过冲 */
-  snappy: { type: "spring", stiffness: 520, damping: 34, mass: 0.8 },
+  snappy: springOf(SPRING_TOKENS.snappy, 0.8),
   /** 默认: 入场 / 布局变化 */
-  smooth: { type: "spring", stiffness: 260, damping: 30 },
+  smooth: springOf(SPRING_TOKENS.smooth),
   /** 有弹性: 徽标 / 数字 / 强调 */
-  bouncy: { type: "spring", stiffness: 300, damping: 16 },
+  bouncy: springOf(SPRING_TOKENS.bouncy),
+  /** 大面积, 慢: 材质渐入, 图表首次描线 */
+  gentle: springOf(SPRING_TOKENS.gentle),
   /** 慢跟随: 指针跟随 / 视差 */
   follow: { type: "spring", stiffness: 150, damping: 20, mass: 0.6 },
 } satisfies Record<string, Transition>;

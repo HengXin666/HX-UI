@@ -4,6 +4,19 @@
 
 每个版本按 Added / Changed / Deprecated / Removed / Fixed / Security 分段, 没有内容的段省略. 0.x 期间 minor 允许破坏性变更, 但凡有破坏, 该版本必须带 `### Migration` 段.
 
+## 2.34.0
+
+弹簧进令牌 (HX-UI-Qt 0.27.0 三库评审 Top10 第 2 条): 三端都叫 snappy / smooth / bouncy, 物理参数却各是一套, `tokens.json` 里也没有弹簧, 非 Web 端只能各自抄。
+
+### 新增
+
+- `dist/tokens.json` 的 `motion.spring`: `snappy` `smooth` `bouncy` `gentle` 四档, 每档 `response` (无阻尼周期, 秒) 与 `dampingRatio` (阻尼比), 平台无关; Compose 换算为 `spring(dampingRatio, stiffness = (2π / response)²)`。已有键不变
+- `@hx/ui/motion`: `SPRING_TOKENS`, `springOf(token, mass?)` (换算成 motion/react 的 `stiffness` / `damping` / `mass`), 类型 `SpringToken` `SpringName`; 新档 `spring.gentle` (大面积慢动: 材质渐入, 图表首次描线, stiffness 110 damping 21)
+
+### 变更
+
+- `spring.snappy` / `smooth` / `bouncy` 改由令牌换算, 数值与之前相同 (520/34/0.8, 260/30, 300/16; smooth 与 bouncy 多写了默认的 `mass: 1`), 画面不变; `spring.follow` 只给 Web 指针跟随用, 不进令牌
+
 ## 2.33.0
 
 seed 皮肤的图表配色修正 (HengXin666/HX-AIOA 主题插件 W1 接 seed 皮肤时发现): 强调色近灰时图表 5 色全是同一个灰。
