@@ -3,7 +3,7 @@
  *   node scripts/export-tokens.ts [输出目录, 默认 dist]
  *
  *   dist/tokens.json      theme.css 里的亮 / 暗令牌, 每个皮肤 (data-theme 强调色, data-skin 材质) 合并后的完整一套, 颜色给 sRGB 十六进制;
- *                         圆角 (px), 动效时长与缓动, 字体, 字号阶与字距, 毛玻璃模糊 (px), 投影 (亮 / 暗, 皮肤改过的另列), 图标集版本;
+ *                         圆角 (px), 动效时长, 缓动与弹簧 (motion.spring: 响应秒数 + 阻尼比, src/motion/springs.ts), 字体, 字号阶与字距, 毛玻璃模糊 (px), 投影 (亮 / 暗, 皮肤改过的另列), 图标集版本;
  *                         seed 皮肤 (seed.css 用 color-mix 推导, 这里解析不了) 用 deriveSeedTokens 按默认 seed 算出 skins.seed,
  *                         另出 seed 段: 输入变量名, 默认三色与 14 个 seed, 推导结果, 给安卓按同一份数据核对
  *   dist/components.json  src/components/ui 下每个 cva 定义的变体与尺寸, 供其它端对照实现
@@ -27,6 +27,7 @@ export async function resolve(spec, ctx, next) {
 }`),
 );
 const seedTheme = await import("../src/hooks/seed-theme.ts");
+const springs = await import("../src/motion/springs.ts");
 
 type Vars = Record<string, string>;
 type Mode = "light" | "dark";
@@ -127,7 +128,7 @@ function motion(base: Vars) {
     const bez = v.match(/^cubic-bezier\(([^)]+)\)$/);
     if (k.startsWith("ease-") && bez) easing[k.slice(5)] = bez[1].split(",").map((x) => parseFloat(x));
   }
-  return { duration, easing };
+  return { duration, easing, spring: springs.SPRING_TOKENS };
 }
 
 /** 取某个前缀的变量, 去掉前缀; 投影这类不是纯颜色的值先展开 var() 再原样保留. */

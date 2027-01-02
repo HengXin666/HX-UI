@@ -1,4 +1,6 @@
 export { spring, ease, duration, reveal } from "./presets";
+export { SPRING_TOKENS, springOf } from "./springs";
+export type { SpringToken, SpringName } from "./springs";
 export type { RevealPreset } from "./presets";
 export { Reveal, Stagger, StaggerItem } from "./reveal";
 export type { RevealProps, StaggerProps } from "./reveal";

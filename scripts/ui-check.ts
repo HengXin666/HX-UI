@@ -5,7 +5,8 @@
  * 终端 (terminal-model.ts): 令牌配色映射, 高度夹取, 快捷键条按键序列与粘住的 Ctrl;
  * 瀑布流 (masonry-model.ts): 断点列数, 追加不换列, 列数变化重排, 高度变化只推同列后续;
  * 展开动效 (motion/unfold.ts): 缓动与反解, 参数归一, 列表合并, 逐行关键帧规划 (自上而下揭示, 反向收起, 打断接续, 视口裁剪);
- * 指标卡 (metric-model.ts): 走势线归一与收口, 涨跌语气.
+ * 指标卡 (metric-model.ts): 走势线归一与收口, 涨跌语气;
+ * 弹簧令牌 (motion/springs.ts): 换算回 motion/react 参数不变.
  * 组件的渲染在文档站里看. 没有测试框架, node:assert, 第一个失败就 exit 1.
  */
 import assert from "node:assert/strict";
@@ -594,6 +595,16 @@ await check("metric trendTone: 涨 success 跌 destructive 平 muted, invert 互
   assert.equal(mtm.trendTone("down", true), "success");
   assert.equal(mtm.trendTone("up", false, "warning"), "warning");
   assert.equal(mtm.TREND_LABEL.up, "上升");
+});
+
+const sp = await import("../src/motion/springs.ts");
+await check("弹簧令牌: 换算回 motion/react 参数与 2.33.0 手写值相同, gentle 与 KT 的 (2π/0.6)² 一致", () => {
+  const km = (t: { stiffness: number; damping: number; mass: number }) => [t.stiffness, t.damping, t.mass];
+  assert.deepEqual(km(sp.springOf(sp.SPRING_TOKENS.snappy, 0.8)), [520, 34, 0.8]);
+  assert.deepEqual(km(sp.springOf(sp.SPRING_TOKENS.smooth)), [260, 30, 1]);
+  assert.deepEqual(km(sp.springOf(sp.SPRING_TOKENS.bouncy)), [300, 16, 1]);
+  assert.deepEqual(km(sp.springOf(sp.SPRING_TOKENS.gentle)), [110, 21, 1]);
+  assert.deepEqual(Object.keys(sp.SPRING_TOKENS), ["snappy", "smooth", "bouncy", "gentle"]);
 });
 
 console.log(`\n${passed} checks passed`);
